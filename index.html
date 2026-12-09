@@ -2512,6 +2512,1131 @@
             }
         }
         
+        /* =========================================================================
+           GIAO DIỆN MỚI V2: BẢN ĐỒ 7 CHẶNG + CHẾ ĐỘ 1 THẺ + BOTTOM SHEET GHI LỖI
+           ========================================================================= */
+        .sample-modal-overlay { z-index: 18000 !important; }
+        #confirmActionModal { z-index: 18500 !important; }
+
+        /* Giữ bố cục gọn gàng, tập trung cả trên Desktop lẫn Mobile */
+        .app-container {
+            max-width: 860px !important;
+            padding: 0 12px 92px 12px !important;
+        }
+        @media (max-width: 640px) {
+            .app-container {
+                padding: 0 8px 86px 8px !important;
+            }
+        }
+
+        /* Ẩn hoàn toàn khung Header/Tab 9 nút cũ & ngăn kéo inline nặng nề trong danh sách */
+        .modern-header,
+        .mobile-compact-header,
+        .step-tabs-wrapper,
+        .floating-quick-jump {
+            display: none !important;
+        }
+        .row-item .inline-issue-drawer,
+        .row-item .sub-items-picker {
+            display: none !important;
+        }
+
+        /* === THANH TOP BAR HỢP NHẤT (54PX, STICKY) === */
+        .app-topbar-v2 {
+            position: sticky;
+            top: 0;
+            z-index: 950;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 54px;
+            padding: 8px 12px;
+            margin: 0 -12px 12px -12px;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid #e2e8f0;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+        }
+        @media (max-width: 640px) {
+            .app-topbar-v2 {
+                margin: 0 -8px 10px -8px;
+                padding: 7px 10px;
+            }
+        }
+        .topbar-v2-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 7px 11px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #0f172a;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: all 0.15s;
+        }
+        .topbar-v2-left:hover { background: #eff6ff; border-color: #93c5fd; color: #0052cc; }
+        .topbar-v2-center {
+            flex: 1;
+            min-width: 0;
+            text-align: left;
+            background: transparent;
+            border: none;
+            padding: 2px 4px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background 0.15s;
+        }
+        .topbar-v2-center:hover { background: #f1f5f9; }
+        .topbar-v2-title {
+            display: block;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.25;
+        }
+        .topbar-v2-sub {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px;
+        }
+        .topbar-v2-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .btn-topbar-v2 {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 35px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #1e293b;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+        .btn-topbar-v2:hover { background: #f1f5f9; border-color: #94a3b8; }
+        .btn-topbar-v2.focus-pill {
+            background: #eff6ff;
+            border-color: #93c5fd;
+            color: #0052cc;
+        }
+        .btn-topbar-v2.focus-pill.is-focus {
+            background: #0052cc;
+            border-color: #0052cc;
+            color: #fff;
+        }
+        .btn-topbar-v2.admin-pill {
+            background: #fffbeb;
+            border-color: #fcd34d;
+            color: #b45309;
+        }
+        @media (max-width: 640px) {
+            .btn-topbar-v2.admin-pill { display: none !important; }
+            .topbar-v2-left { padding: 6px 9px; font-size: 12px; }
+        }
+
+        /* Thẻ sửa nhanh thông tin ĐVKD (chỉ xổ ra khi bấm vào tên ĐVKD trên Top Bar) */
+        #unit_info_card {
+            display: none;
+            margin-bottom: 12px;
+            border-radius: 14px;
+            border: 1.5px solid #bfdbfe;
+            box-shadow: 0 6px 18px rgba(0, 82, 204, 0.08);
+        }
+        #unit_info_card.expanded {
+            display: block !important;
+        }
+        #unit_info_card .info-summary-bar { display: none !important; }
+        #unit_info_card .info-body { display: block !important; padding: 12px 14px; }
+
+        /* === VIEW A: BẢN ĐỒ HÀNH TRÌNH 7 CHẶNG (#auditMapView) === */
+        .audit-map-view {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+        .audit-map-view.active { display: block; }
+
+        .map-hero-card {
+            background: linear-gradient(135deg, #003a8c 0%, #0052cc 58%, #0284c7 100%);
+            color: #fff;
+            border-radius: 18px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+            box-shadow: 0 10px 26px rgba(0, 82, 204, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        .map-hero-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .map-hero-unit {
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+        }
+        .map-hero-meta {
+            font-size: 12px;
+            opacity: 0.9;
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .map-score-badge {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 12px;
+            padding: 6px 11px;
+            text-align: center;
+            flex-shrink: 0;
+            backdrop-filter: blur(4px);
+        }
+        .map-score-num {
+            font-size: 17px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+        .map-score-lbl {
+            font-size: 10px;
+            opacity: 0.88;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        .map-progress-wrap {
+            margin-top: 12px;
+        }
+        .map-progress-labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .map-progress-track {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.22);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .map-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #34d399, #a7f3d0);
+            border-radius: 99px;
+            transition: width 0.3s ease;
+        }
+        .map-hero-cta-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 13px;
+            flex-wrap: wrap;
+        }
+        .btn-map-continue {
+            flex: 1;
+            min-width: 180px;
+            background: #fff;
+            color: #0043a8;
+            border: none;
+            border-radius: 11px;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+            transition: transform 0.12s, background 0.15s;
+        }
+        .btn-map-continue:hover { background: #f0f9ff; transform: translateY(-1px); }
+        .btn-map-save-ghost {
+            background: rgba(255, 255, 255, 0.16);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            border-radius: 11px;
+            padding: 10px 13px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-map-save-ghost:hover { background: rgba(255, 255, 255, 0.25); }
+
+        /* Thanh tìm kiếm & lọc lỗi toàn cục trên Bản đồ */
+        .map-search-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 10px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .map-search-top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .map-search-box {
+            position: relative;
+            flex: 1;
+            min-width: 200px;
+        }
+        .map-search-box input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 9px 32px 9px 34px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            font-size: 13px;
+            font-family: inherit;
+            color: #0f172a;
+            outline: none;
+            transition: all 0.15s;
+        }
+        .map-search-box input:focus {
+            background: #fff;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+        }
+        .map-filter-chips {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .btn-map-chip {
+            padding: 7px 11px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s;
+        }
+        .btn-map-chip:hover { background: #f8fafc; }
+        .btn-map-chip.active-filter {
+            background: #fef2f2;
+            border-color: #f87171;
+            color: #b91c1c;
+        }
+        .btn-map-chip.active-unverified {
+            background: #fffbeb;
+            border-color: #fbbf24;
+            color: #b45309;
+        }
+
+        .map-filter-active-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #eff6ff;
+            border: 1.5px solid #93c5fd;
+            border-radius: 12px;
+            padding: 9px 12px;
+            margin-bottom: 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #1e3a8a;
+        }
+        .map-filter-active-banner.show { display: flex; }
+
+        .map-section-title {
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            margin: 4px 2px 10px 2px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Lưới 7 Chặng */
+        .map-stages-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 9px;
+            margin-bottom: 16px;
+        }
+        @media (min-width: 680px) {
+            .map-stages-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 11px;
+            }
+        }
+        .map-stage-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #fff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 13px 14px;
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+            box-sizing: border-box;
+            transition: transform 0.14s, border-color 0.15s, box-shadow 0.15s;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+        .map-stage-card:hover {
+            border-color: #93c5fd;
+            box-shadow: 0 6px 16px rgba(0, 82, 204, 0.09);
+            transform: translateY(-1px);
+        }
+        .map-stage-card.is-done {
+            border-color: #a7f3d0;
+            background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+        }
+        .map-stage-card.has-issue {
+            border-color: #fecaca;
+            background: linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
+        }
+        .map-stage-card.is-skipped {
+            opacity: 0.72;
+            background: #f8fafc;
+            border-style: dashed;
+        }
+        .map-stage-card.is-locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .map-stage-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+            background: #eff6ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+            flex-shrink: 0;
+        }
+        .map-stage-card.is-done .map-stage-icon { background: #dcfce7; }
+        .map-stage-card.has-issue .map-stage-icon { background: #fee2e2; }
+        .map-stage-card.is-skipped .map-stage-icon { background: #e2e8f0; }
+
+        .map-stage-body {
+            flex: 1;
+            min-width: 0;
+        }
+        .map-stage-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.3;
+        }
+        .map-stage-sub {
+            font-size: 11.5px;
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        .map-mini-bar {
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 7px;
+        }
+        .map-mini-bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            background: #3b82f6;
+            transition: width 0.25s ease;
+        }
+        .map-stage-card.is-done .map-mini-bar-fill { background: #10b981; }
+        .map-stage-card.has-issue .map-mini-bar-fill { background: #ef4444; }
+
+        .map-stage-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .map-stage-pill {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 8px;
+            border-radius: 99px;
+            background: #f1f5f9;
+            color: #475569;
+            white-space: nowrap;
+        }
+        .map-stage-pill.done { background: #dcfce7; color: #15803d; }
+        .map-stage-pill.issue { background: #fee2e2; color: #b91c1c; }
+        .map-stage-pill.prog { background: #dbeafe; color: #1d4ed8; }
+        .map-stage-chevron {
+            font-size: 18px;
+            color: #94a3b8;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        /* 2 Thẻ Bước 3 & Bước 4 cuối Bản đồ */
+        .map-final-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 9px;
+        }
+        @media (min-width: 680px) {
+            .map-final-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 11px;
+            }
+        }
+        .map-final-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 15px;
+            border-radius: 15px;
+            border: 1.5px solid #cbd5e1;
+            background: #fff;
+            cursor: pointer;
+            text-align: left;
+            width: 100%;
+            box-sizing: border-box;
+            transition: all 0.15s;
+        }
+        .map-final-card:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); }
+        .map-final-card.export-cta {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            border-color: #059669;
+            color: #fff;
+            box-shadow: 0 8px 20px rgba(5, 150, 105, 0.22);
+        }
+        .map-final-card.export-cta .map-stage-name,
+        .map-final-card.export-cta .map-stage-sub,
+        .map-final-card.export-cta .map-stage-chevron { color: #fff; }
+        .map-final-card.export-cta .map-stage-icon { background: rgba(255, 255, 255, 0.2); }
+        .map-final-card.export-cta .map-stage-pill { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+        /* === THANH ĐIỀU KHIỂN TRONG CHẶNG (LIST / 1-CARD SWITCH) === */
+        .stage-mode-toolbar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            padding: 7px 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .stage-mode-toolbar.show { display: flex; }
+        .mode-segmented {
+            display: inline-flex;
+            background: #f1f5f9;
+            padding: 3px;
+            border-radius: 10px;
+            gap: 2px;
+        }
+        .mode-seg-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 11px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .mode-seg-btn.active {
+            background: #fff;
+            color: #0052cc;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+        }
+        .btn-stage-quick-pass {
+            border: 1px solid #a7f3d0;
+            background: #ecfdf5;
+            color: #047857;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 11px;
+            border-radius: 9px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+        .btn-stage-quick-pass:hover { background: #d1fae5; }
+
+        /* === VIÊN TÓM TẮT LỖI SIÊU GỌN 1 DÒNG TRONG DANH SÁCH (.row-issue-pill) === */
+        .row-issue-pill {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 8px 11px;
+            border-radius: 10px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .row-issue-pill:hover { background: #fee2e2; }
+        .row-issue-pill.show { display: flex; }
+        .row-issue-pill.pending {
+            background: #fffbeb;
+            border-color: #fde68a;
+        }
+        .row-issue-pill.pending:hover { background: #fef3c7; }
+        .row-issue-pill-left {
+            flex: 1;
+            min-width: 0;
+            font-size: 12.5px;
+            color: #991b1b;
+            line-height: 1.35;
+        }
+        .row-issue-pill.pending .row-issue-pill-left { color: #92400e; }
+        .row-issue-pill-meta {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 3px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .row-issue-tag {
+            padding: 1px 6px;
+            border-radius: 6px;
+            background: rgba(220, 38, 38, 0.12);
+            color: #b91c1c;
+        }
+        .row-issue-pill.pending .row-issue-tag {
+            background: rgba(217, 119, 6, 0.15);
+            color: #b45309;
+        }
+        .row-issue-edit-btn {
+            padding: 5px 10px;
+            border-radius: 8px;
+            border: 1px solid #fca5a5;
+            background: #fff;
+            color: #b91c1c;
+            font-size: 11.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .row-issue-pill.pending .row-issue-edit-btn {
+            border-color: #fcd34d;
+            color: #b45309;
+        }
+
+        /* Nâng cấp diện mạo từng dòng tiêu chí trong chế độ Danh sách cho thoáng và hiện đại */
+        .section-box {
+            border-radius: 16px !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04) !important;
+        }
+        .row-item {
+            border-radius: 13px !important;
+            padding: 12px 13px !important;
+            margin-bottom: 9px !important;
+            border: 1px solid #e2e8f0 !important;
+            background: #fff !important;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .row-item.is-issue-row {
+            border-color: #fca5a5 !important;
+            background: #fffafa !important;
+        }
+        .row-item.is-verified-row:not(.is-issue-row) {
+            border-color: #bbf7d0 !important;
+        }
+
+        /* === CHẾ ĐỘ 1 THẺ TẬP TRUNG (#focusCardStageView - MẪU 1) === */
+        .focus-stage-view {
+            display: none;
+            animation: fadeIn 0.2s ease;
+        }
+        .focus-stage-view.show { display: block; }
+
+        .focus-progress-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 6px;
+            padding: 0 2px;
+        }
+        .focus-progress-track {
+            height: 7px;
+            background: #e2e8f0;
+            border-radius: 99px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+        .focus-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #0052cc, #0ea5e9);
+            border-radius: 99px;
+            transition: width 0.25s ease;
+        }
+        .focus-card {
+            background: #fff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 20px 18px;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+            margin-bottom: 12px;
+        }
+        .focus-card.status-pass { border-color: #86efac; }
+        .focus-card.status-fail { border-color: #fca5a5; }
+        .focus-card.status-pending { border-color: #fcd34d; }
+
+        .focus-card-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .focus-id-chip {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #0052cc;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 3px 10px;
+            border-radius: 99px;
+        }
+        .focus-status-chip {
+            font-size: 11.5px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 99px;
+            background: #f1f5f9;
+            color: #64748b;
+        }
+        .focus-status-chip.pass { background: #dcfce7; color: #15803d; }
+        .focus-status-chip.fail { background: #fee2e2; color: #b91c1c; }
+        .focus-status-chip.pending { background: #fef3c7; color: #b45309; }
+        .focus-status-chip.na { background: #e2e8f0; color: #475569; }
+
+        .focus-card-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+        .focus-helper-row {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .btn-focus-helper {
+            padding: 6px 11px;
+            border-radius: 9px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-focus-helper:hover { background: #eff6ff; border-color: #93c5fd; color: #0052cc; }
+        .focus-spec-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #3b82f6;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 12.5px;
+            color: #334155;
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+        .focus-primary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .btn-focus-big {
+            height: 58px;
+            border-radius: 14px;
+            border: 2px solid transparent;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: transform 0.1s, box-shadow 0.15s, background 0.15s;
+        }
+        .btn-focus-big:active { transform: scale(0.97); }
+        .btn-focus-big.pass {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+            color: #047857;
+        }
+        .btn-focus-big.pass:hover,
+        .btn-focus-big.pass.active {
+            background: #059669;
+            border-color: #059669;
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(5, 150, 105, 0.28);
+        }
+        .btn-focus-big.fail {
+            background: #fef2f2;
+            border-color: #fca5a5;
+            color: #b91c1c;
+        }
+        .btn-focus-big.fail:hover,
+        .btn-focus-big.fail.active {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+        }
+        .focus-secondary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 9px;
+        }
+        .btn-focus-sec {
+            height: 42px;
+            border-radius: 11px;
+            border: 1.5px solid #e2e8f0;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-focus-sec.pending.active {
+            background: #f59e0b;
+            border-color: #f59e0b;
+            color: #fff;
+        }
+        .btn-focus-sec.na.active {
+            background: #64748b;
+            border-color: #64748b;
+            color: #fff;
+        }
+        .focus-nav-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .btn-focus-nav {
+            flex: 1;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-focus-nav:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* === SLIDE-UP BOTTOM SHEET GHI NHẬN LỖI (#issueBottomSheet) === */
+        .issue-sheet-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.56);
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+            z-index: 16000;
+            justify-content: center;
+            align-items: flex-end;
+            padding: 0;
+        }
+        .issue-sheet-overlay.open { display: flex; }
+        @media (min-width: 680px) {
+            .issue-sheet-overlay {
+                align-items: center;
+                padding: 20px;
+            }
+        }
+        .issue-sheet-panel {
+            width: 100%;
+            max-width: 560px;
+            max-height: 90vh;
+            background: #fff;
+            border-radius: 22px 22px 0 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.25);
+            animation: slideUpSheet 0.22s ease;
+        }
+        @media (min-width: 680px) {
+            .issue-sheet-panel {
+                border-radius: 20px;
+                max-height: 86vh;
+                box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+            }
+        }
+        @keyframes slideUpSheet {
+            from { transform: translateY(36px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .issue-sheet-handle {
+            width: 40px;
+            height: 4px;
+            border-radius: 99px;
+            background: #cbd5e1;
+            margin: 9px auto 4px auto;
+            flex-shrink: 0;
+        }
+        .issue-sheet-header {
+            padding: 8px 16px 10px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .issue-sheet-title {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.35;
+        }
+        .issue-sheet-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 19px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .issue-sheet-body {
+            padding: 12px 16px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            flex: 1;
+        }
+        .sheet-status-pills {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .sheet-status-btn {
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1.5px solid #e2e8f0;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .sheet-status-btn.fail.active {
+            background: #fef2f2;
+            border-color: #ef4444;
+            color: #b91c1c;
+        }
+        .sheet-status-btn.pending.active {
+            background: #fffbeb;
+            border-color: #f59e0b;
+            color: #b45309;
+        }
+        .sheet-field-lbl {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 5px;
+        }
+        .sheet-chips-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 9px;
+        }
+        .sheet-note-area {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border-radius: 11px;
+            border: 1.5px solid #cbd5e1;
+            font-size: 13.5px;
+            font-family: inherit;
+            color: #0f172a;
+            resize: vertical;
+            min-height: 62px;
+            margin-bottom: 11px;
+            outline: none;
+        }
+        .sheet-note-area:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+        }
+        .sheet-cam-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .sheet-cam-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 12px;
+            border-radius: 11px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1.5px dashed #93c5fd;
+            background: #eff6ff;
+            color: #0052cc;
+            margin: 0;
+        }
+        .sheet-cam-btn.cam {
+            border-color: #fca5a5;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+        .sheet-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .sheet-adv-toggle {
+            width: 100%;
+            text-align: left;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 8px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+        .sheet-adv-panel {
+            display: none;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 11px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .sheet-adv-panel.open { display: block; }
+        .issue-sheet-footer {
+            padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)) 16px;
+            border-top: 1px solid #e2e8f0;
+            background: #fff;
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .btn-sheet-secondary {
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-sheet-save {
+            flex: 1;
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(220, 38, 38, 0.25);
+        }
+        .btn-sheet-save.pending-mode {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.28);
+        }
+
+        /* Menu trượt hỗ trợ đẹp cả trên Desktop (căn giữa gọn) lẫn Mobile */
+        @media (min-width: 680px) {
+            .mobile-menu-overlay {
+                align-items: center !important;
+                padding: 20px;
+            }
+            .mobile-menu-sheet {
+                max-width: 440px !important;
+                border-radius: 20px !important;
+                padding: 16px 18px 18px 18px !important;
+            }
+        }
+
         @media print {
             @page {
                 size: A4 portrait;
@@ -2526,7 +3651,7 @@
                 height: auto !important;
                 -webkit-text-size-adjust: 100% !important;
             }
-            .app-container, .fab-bar, .print-controls, .preview-top-bar, .sample-modal-overlay, #toast_msg, .sig-placeholder-hint, .floating-quick-jump {
+            .app-container, .fab-bar, .print-controls, .preview-top-bar, .sample-modal-overlay, .issue-sheet-overlay, .mobile-menu-overlay, #toast_msg, .sig-placeholder-hint, .floating-quick-jump {
                 display: none !important;
             }
             .sig-box-interactive { border: none !important; }
@@ -3096,85 +4221,59 @@
 </div>
 
 <div class="app-container" id="inputScreen" style="display:none;">
-    <!-- HEADER SIÊU GỌN 1 DÒNG CHỈ HIỆN TRÊN ĐIỆN THOẠI (~52PX) -->
-    <div class="mobile-compact-header" id="mobileCompactHeader">
-        <button type="button" class="btn-mob-hdr" onclick="backToStartHubScreen()" title="Về màn hình Khởi tạo / Đổi ĐVKD" style="min-width:34px; padding:0 8px;">
-            🏠
+    <!-- THANH TOP BAR HỢP NHẤT SIÊU GỌN (54PX, STICKY) CHO CẢ ĐIỆN THOẠI & MÁY TÍNH -->
+    <div class="app-topbar-v2" id="appTopbarV2">
+        <button type="button" class="topbar-v2-left" id="topbar_left_btn" onclick="handleTopbarLeftAction()">
+            🏠 Sảnh
         </button>
-        <button type="button" class="mob-unit-trigger" onclick="toggleUnitInfoCard()" title="Chạm để sửa nhanh ĐVKD, ngày &amp; cán bộ">
-            <span class="mob-unit-main" id="mob_unit_name">🏢 Chọn ĐVKD... ▾</span>
-            <span class="mob-unit-sub" id="mob_unit_sub">📅 --/--/---- • 👤 Chưa chọn CB</span>
+        <button type="button" class="topbar-v2-center" id="topbar_center_btn" onclick="handleTopbarCenterAction()" title="Chạm để sửa nhanh ĐVKD, ngày &amp; cán bộ">
+            <span class="topbar-v2-title" id="topbar_v2_title">🏢 Chưa chọn ĐVKD ▾</span>
+            <span class="topbar-v2-sub" id="topbar_v2_sub">📅 --/--/---- • 👤 Chưa chọn CB</span>
         </button>
-        <div class="mob-hdr-actions">
-            <button type="button" class="btn-mob-hdr" onclick="openBasketModal()" title="Mở Giỏ hồ sơ ĐVKD">
-                📂 <span id="mob_basket_badge">0</span>
+        <div class="topbar-v2-actions">
+            <button type="button" class="btn-topbar-v2 focus-pill" id="btn_topbar_focus_toggle" style="display:none;" onclick="toggleStageViewMode()" title="Chuyển nhanh giữa Danh sách &amp; Chế độ 1 thẻ">
+                🃏 1 thẻ
             </button>
-            <button type="button" class="btn-mob-hdr" id="btn_mob_menu_open" onclick="openMobileMenuSheet()" title="Mở Menu tiện ích">
-                ☰<span class="mob-dot"></span>
+            <button type="button" class="btn-topbar-v2" id="btn_topbar_basket" onclick="openBasketModal()" title="Mở Giỏ hồ sơ ĐVKD">
+                📂 <span id="basket_count_badge">0</span>
+            </button>
+            <button type="button" class="btn-topbar-v2 admin-pill" id="btn_open_admin_center" style="display:none;" onclick="openAdminCenterModal()" title="Trung tâm Quản trị Admin">
+                ⚙️ Quản trị
+            </button>
+            <button type="button" class="btn-topbar-v2" id="btn_mob_menu_open" onclick="openMobileMenuSheet()" title="Mở Menu tiện ích">
+                ☰
             </button>
         </div>
     </div>
 
-    <!-- HEADER HIỆN ĐẠI TÍCH HỢP TOOLBAR TINH GỌN (DESKTOP) -->
-    <div class="modern-header">
-        <div class="header-main-row">
-            <div class="brand-left">
-                <div class="header-logo-box">
-                    <img src="Logo.png" id="main_logo" alt="VAB Logo" onerror="this.style.display='none'; this.parentElement.innerHTML='<b style=\'color:#004a99;font-size:13px;\'>VIETABANK</b>';">
-                </div>
-                <div class="brand-title">
-                    <h1>ĐÁNH GIÁ CHẤT LƯỢNG DỊCH VỤ TẠI ĐƠN VỊ KINH DOANH</h1>
-                    <div class="brand-subtitle">
-                        <span id="header_subtitle_label">Tiêu chuẩn 2026</span>
-                        <span class="draft-pill" id="draft_status_text">✨ Phiếu đánh giá mới</span>
-                        <span class="user-session-pill" id="header_user_badge" onclick="openUserProfileModal()" style="cursor:pointer;" title="Bấm để xem thông tin tài khoản hoặc Đăng xuất">
-                            👤 <span id="cur_user_display_name">Chưa đăng nhập</span>
-                            <span class="role-tag" id="cur_user_role_tag">USER</span>
-                        </span>
-                    </div>
-                </div>
-            </div>
-            <div class="header-actions">
-                <button type="button" class="btn-glass" id="btn_filter_issues" onclick="toggleFilterIssues()" title="Chỉ hiển thị các tiêu chí Không đạt / Đang xử lý">
-                    🔍 Lọc lỗi (<span id="filter_issue_count">0</span>)
-                </button>
-                <button type="button" class="btn-glass" id="btn_filter_unverified" onclick="toggleFilterUnverified()" title="Lọc các tiêu chí chưa bấm kiểm tra thực tế">
-                    👁️ Chưa kiểm (<span id="unverified_count_badge">0</span>)
-                </button>
-                <button type="button" class="btn-glass" onclick="saveCurrentToBasket()" title="Lưu nhanh phiếu của ĐVKD này vào Giỏ hồ sơ">
-                    📥 Lưu Giỏ
-                </button>
-                <button type="button" class="btn-glass" onclick="openBasketModal()">
-                    📂 Giỏ (<span id="basket_count_badge">0</span>)
-                </button>
-                <button type="button" class="btn-glass danger" onclick="openResetModal()" title="Làm mới toàn bộ phiếu đánh giá">
-                    🔄 Làm mới
-                </button>
-                <button type="button" class="btn-glass" id="btn_toggle_admin_inline_edit" style="display:none;" onclick="toggleAdminInlineEditMode()" title="Bật/Tắt các nút Sửa/Xóa/Ẩn Mẫu ngay trên từng dòng tiêu chí">
-                    🛠️ Sửa tiêu chí
-                </button>
-                <button type="button" class="btn-glass" id="btn_open_admin_center" style="display:none; background:#f59e0b; border-color:#fcd34d; color:#fff;" onclick="openAdminCenterModal()" title="Quản lý User, Phân quyền & Thêm/Bớt Tiêu chuẩn">
-                    ⚙️ Quản trị
-                </button>
-                <button type="button" class="btn-glass" onclick="logoutCurrentUser()" title="Đăng xuất / Đổi tài khoản">
-                    🚪 Thoát
-                </button>
-            </div>
-        </div>
+    <!-- CÁC PHẦN TỬ TƯƠNG THÍCH NGẦM CHO JS HIỆN HÀNH (KHÔNG CHIẾM KHÔNG GIAN) -->
+    <div style="display:none;" aria-hidden="true">
+        <span id="header_subtitle_label">Tiêu chuẩn 2026</span>
+        <span id="cur_user_display_name">Chưa đăng nhập</span>
+        <span id="cur_user_role_tag">USER</span>
+        <span id="mob_basket_badge">0</span>
+        <span id="mob_unit_name"></span>
+        <span id="mob_unit_sub"></span>
+        <span id="mob_filter_issue_count">0</span>
+        <span id="mob_unverified_count_badge">0</span>
+        <button type="button" id="btn_toggle_admin_inline_edit" onclick="toggleAdminInlineEditMode()"></button>
+        <input type="checkbox" id="chk_watermark_img" checked onchange="syncWatermarkCheckbox(this.checked)">
     </div>
 
-    <!-- KHỐI THÔNG TIN ĐƠN VỊ (MẶC ĐỊNH THU GỌN 1 DÒNG VÌ ĐÃ CHỌN Ở MÀN HÌNH KHỞI TẠO) -->
+    <!-- KHỐI SỬA NHANH THÔNG TIN ĐVKD (CHỈ XỔ RA KHI CHẠM VÀO TÊN ĐVKD TRÊN TOP BAR) -->
     <div class="info-card" id="unit_info_card">
         <div class="info-summary-bar" onclick="toggleUnitInfoCard()">
-            <div class="info-summary-text" id="unit_summary_label">
-                <span>🏢 <b>Chưa chọn ĐVKD</b></span> <span style="color:#94a3b8;">•</span> <span>📅 --/--/----</span> <span style="color:#94a3b8;">•</span> <span>👤 Chưa chọn CB</span>
-            </div>
-            <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
-                <button type="button" class="btn-back-hub-pill" onclick="event.stopPropagation(); backToStartHubScreen();" title="Quay về màn hình Khởi tạo để đổi ĐVKD hoặc tạo phiếu mới">🏠 Đổi ĐVKD</button>
-                <button type="button" class="info-toggle-btn" id="unit_toggle_btn">Sửa ▼</button>
-            </div>
+            <div class="info-summary-text" id="unit_summary_label"></div>
+            <button type="button" class="info-toggle-btn" id="unit_toggle_btn">Sửa ▼</button>
         </div>
         <div class="info-body">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span style="font-size:13px; font-weight:800; color:#0f172a;">✏️ Sửa nhanh thông tin phiên đánh giá</span>
+                <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn-basket-sm" onclick="backToStartHubScreen()">🏠 Đổi phiếu</button>
+                    <button type="button" class="btn-basket-sm" style="background:#eff6ff; color:#0052cc; border-color:#bfdbfe;" onclick="toggleUnitInfoCard()">Đóng ▲</button>
+                </div>
+            </div>
             <div class="info-grid">
                 <div>
                     <label class="input-label">🏢 Đơn vị kinh doanh (<span id="unit_count_label">98</span> ĐVKD):</label>
@@ -3201,82 +4300,118 @@
         </div>
     </div>
 
-    <!-- THANH TIẾN ĐỘ 4 GIAI ĐOẠN + 9 CHẶNG HƯỚNG DẪN + TÌM KIẾM (STICKY) -->
-    <div class="step-tabs-wrapper" id="step_tabs_wrapper">
-        <div class="wizard-progress-strip" id="wizard_progress_strip">
-            <div class="wizard-phases-row">
-                <button type="button" class="wiz-phase-btn done" id="wiz_phase_1" onclick="backToStartHubScreen()" title="Bước 1: Đã chọn ĐVKD & Ngày (Bấm để đổi)">
-                    ✓ 1. Chọn ĐVKD
+    <!-- VIEW A: BẢN ĐỒ HÀNH TRÌNH 7 CHẶNG (MÀN HÌNH TRUNG TÂM SIÊU THOÁNG) -->
+    <div class="audit-map-view active" id="auditMapView">
+        <div class="map-hero-card">
+            <div class="map-hero-top">
+                <div style="min-width:0; flex:1;">
+                    <div class="map-hero-unit" id="map_hero_unit">🏢 Chưa chọn ĐVKD</div>
+                    <div class="map-hero-meta">
+                        <span id="map_hero_meta_text">📅 --/--/---- • 👤 Chưa chọn CB</span>
+                        <span class="draft-pill" id="draft_status_text" style="background:rgba(255,255,255,0.18); color:#fff; border:none;">✨ Phiếu mới</span>
+                    </div>
+                </div>
+                <div class="map-score-badge">
+                    <div class="map-score-num" id="map_hero_score">100/100</div>
+                    <div class="map-score-lbl" id="map_hero_deduct">Đạt chuẩn</div>
+                </div>
+            </div>
+
+            <div class="map-progress-wrap">
+                <div class="map-progress-labels">
+                    <span id="map_progress_text">Tiến độ: 0/70 tiêu chí (0%)</span>
+                    <span id="map_issues_text">0 tồn tại</span>
+                </div>
+                <div class="map-progress-track">
+                    <div class="map-progress-fill" id="map_progress_fill"></div>
+                </div>
+            </div>
+
+            <div class="map-hero-cta-row">
+                <button type="button" class="btn-map-continue" id="btn_map_continue" onclick="continueNextIncompleteStage()">
+                    ▶ Bắt đầu Chặng 1: Tiền sảnh ➔
                 </button>
-                <button type="button" class="wiz-phase-btn active" id="wiz_phase_2" onclick="switchStepTab(lastCriteriaStage || 1)" title="Bước 2: Chấm 7 chặng tiêu chuẩn">
-                    2. Chấm (<span id="wiz_stage_lbl">1/7</span>)
-                </button>
-                <button type="button" class="wiz-phase-btn" id="wiz_phase_3" onclick="switchStepTab(8)" title="Bước 3: Nhân sự & Ý kiến 2 bên">
-                    3. Nhân sự &amp; YK
-                </button>
-                <button type="button" class="wiz-phase-btn" id="wiz_phase_4" onclick="switchStepTab(9)" title="Bước 4: Rà soát chống sót & Xuất file">
-                    4. Chốt &amp; Xuất
+                <button type="button" class="btn-map-save-ghost" onclick="saveCurrentToBasket()">
+                    📥 Lưu Giỏ
                 </button>
             </div>
-            <div class="wiz-bar-track"><div class="wiz-bar-fill" id="wiz_progress_fill"></div></div>
         </div>
 
-        <div class="step-tabs-row">
-            <div class="step-tabs" id="main_step_tabs">
-                <button type="button" class="step-tab-btn active" id="tab_btn_1" onclick="switchStepTab(1)">
-                    1. Tiền sảnh <span class="tab-badge" id="tab_badge_1">0/14</span>
-                </button>
-                <button type="button" class="step-tab-btn" id="tab_btn_2" onclick="switchStepTab(2)">
-                    2. Sảnh &amp; Niêm yết <span class="tab-badge" id="tab_badge_2">0/13</span>
-                </button>
-                <button type="button" class="step-tab-btn" id="tab_btn_3" onclick="switchStepTab(3)">
-                    3. Tiện ích KH <span class="tab-badge" id="tab_badge_3">0/11</span>
-                </button>
-                <button type="button" class="step-tab-btn" id="tab_btn_4" onclick="switchStepTab(4)">
-                    4. Quầy GD <span class="tab-badge" id="tab_badge_4">0/16</span>
-                </button>
-                <button type="button" class="step-tab-btn" id="tab_btn_5" onclick="switchStepTab(5)">
-                    5. Tác phong <span class="tab-badge" id="tab_badge_5">0/6</span>
-                </button>
-                <button type="button" class="step-tab-btn" id="tab_btn_6" onclick="switchStepTab(6)">
-                    6. KV phụ trợ <span class="tab-badge" id="tab_badge_6">0/8</span>
-                </button>
-                <button type="button" class="step-tab-btn" id="tab_btn_7" onclick="switchStepTab(7)">
-                    7. Chuyên đề <span class="tab-badge" id="tab_badge_7">0/2</span>
-                </button>
-                <button type="button" class="step-tab-btn" id="tab_btn_8" onclick="switchStepTab(8)">
-                    8. Nhân sự &amp; YK <span class="tab-badge" id="tab_badge_8">0</span>
-                </button>
-                <button type="button" class="step-tab-btn" id="tab_btn_9" onclick="switchStepTab(9)">
-                    9. Chốt &amp; Xuất <span class="tab-badge" id="tab_badge_9">🏁</span>
-                </button>
+        <!-- TÌM KIẾM & LỌC NHANH TOÀN PHIẾU -->
+        <div class="map-search-card">
+            <div class="map-search-top">
+                <div class="map-search-box" id="search_input_wrap">
+                    <span class="search-icon-left">🔎</span>
+                    <input type="text" id="inp_search_criteria" placeholder="Tìm nhanh tiêu chí (VD: biển đồng, lãi suất, ATM, wifi...)" oninput="handleSearchCriteria(this.value)">
+                    <button type="button" class="search-clear-btn" id="btn_clear_search" onclick="clearSearchCriteria()">×</button>
+                </div>
+                <div class="map-filter-chips">
+                    <button type="button" class="btn-map-chip" id="btn_filter_issues" onclick="toggleFilterIssues()">
+                        🔴 Lọc lỗi (<span id="filter_issue_count">0</span>)
+                    </button>
+                    <button type="button" class="btn-map-chip" id="btn_filter_unverified" onclick="toggleFilterUnverified()">
+                        👁️ Chưa kiểm (<span id="unverified_count_badge">0</span>)
+                    </button>
+                </div>
             </div>
-            <button type="button" class="btn-mob-search-toggle" id="btn_mob_search_toggle" onclick="toggleMobileSearchBar()" title="Tìm kiếm &amp; Lọc tiêu chí">
-                🔎
-            </button>
         </div>
 
-        <!-- THANH TÌM KIẾM TIÊU CHÍ TỨC THÌ & TÙY CHỌN ĐÓNG DẤU NGÀY GIỜ LÊN ẢNH -->
-        <div class="quick-search-bar" id="quick_search_bar">
-            <div class="search-input-wrap" id="search_input_wrap">
-                <span class="search-icon-left">🔎</span>
-                <input type="text" id="inp_search_criteria" placeholder="Tìm nhanh tiêu chí (VD: biển đồng, lãi suất, ATM, két sắt, wifi...)" oninput="handleSearchCriteria(this.value)">
-                <button type="button" class="search-clear-btn" id="btn_clear_search" onclick="clearSearchCriteria()">×</button>
+        <div class="map-filter-active-banner" id="map_filter_active_banner">
+            <span id="map_filter_banner_text">🔎 Đang hiển thị kết quả lọc trên toàn phiếu</span>
+            <button type="button" class="btn-basket-sm" style="background:#fff; color:#0052cc; border-color:#93c5fd;" onclick="clearAllMapFilters()">✖ Đóng lọc</button>
+        </div>
+
+        <div id="map_journey_sections">
+            <div class="map-section-title">
+                <span>🗺️ Chọn khu vực kiểm tra (7 chặng)</span>
+                <span style="font-size:11px; font-weight:600; color:#94a3b8; text-transform:none;">Chạm từng chặng để chấm</span>
             </div>
-            <div class="mob-filter-row" id="mob_filter_row">
-                <button type="button" class="btn-mob-filter" id="btn_mob_filter_issues" onclick="toggleFilterIssues()">
-                    🔍 Lọc lỗi (<span id="mob_filter_issue_count">0</span>)
+            <div class="map-stages-grid" id="map_stages_grid"></div>
+
+            <div class="map-section-title">
+                <span>🏁 Tổng kết &amp; Xuất hồ sơ</span>
+            </div>
+            <div class="map-final-grid">
+                <button type="button" class="map-final-card" onclick="openAuditStage(8)">
+                    <div class="map-stage-icon" style="background:#fef3c7;">👥</div>
+                    <div class="map-stage-body">
+                        <div class="map-stage-name">Bước 3: Nhân sự &amp; Ý kiến</div>
+                        <div class="map-stage-sub" id="map_step3_sub">Vi phạm nhân sự, tổng hợp lỗi &amp; nhận xét</div>
+                    </div>
+                    <div class="map-stage-right">
+                        <span class="map-stage-pill" id="map_step3_pill">0 mục</span>
+                        <span class="map-stage-chevron">›</span>
+                    </div>
                 </button>
-                <button type="button" class="btn-mob-filter" id="btn_mob_filter_unverified" onclick="toggleFilterUnverified()">
-                    👁️ Chưa kiểm (<span id="mob_unverified_count_badge">0</span>)
+                <button type="button" class="map-final-card export-cta" onclick="openAuditStage(9)">
+                    <div class="map-stage-icon">📤</div>
+                    <div class="map-stage-body">
+                        <div class="map-stage-name">Bước 4: Chốt &amp; Xuất File</div>
+                        <div class="map-stage-sub" id="map_step4_sub">Rà soát chống sót, ký tên, xuất PDF / Excel</div>
+                    </div>
+                    <div class="map-stage-right">
+                        <span class="map-stage-pill" id="map_step4_pill">Xuất ➔</span>
+                        <span class="map-stage-chevron">›</span>
+                    </div>
                 </button>
             </div>
-            <label class="Watermark-switch-pill" title="Tự động in Tên ĐVKD &amp; Ngày giờ chụp lên góc ảnh minh chứng">
-                <input type="checkbox" id="chk_watermark_img" checked="" onchange="syncWatermarkCheckbox(this.checked)">
-                🕒 Đóng dấu
-            </label>
         </div>
     </div>
+
+    <!-- THANH CHUYỂN CHẾ ĐỘ TRONG CHẶNG 1-7 (DANH SÁCH ↔ 1 THẺ TẬP TRUNG) -->
+    <div class="stage-mode-toolbar" id="stageModeToolbar">
+        <div class="mode-segmented">
+            <button type="button" class="mode-seg-btn active" id="btn_seg_list" onclick="setStageViewMode('list')">📋 Danh sách</button>
+            <button type="button" class="mode-seg-btn" id="btn_seg_focus" onclick="setStageViewMode('focus')">🃏 1 thẻ (Tập trung)</button>
+        </div>
+        <button type="button" class="btn-stage-quick-pass" id="btn_stage_quick_pass" onclick="completeCurrentStageAndNext()">
+            ⚡ Đạt hết &amp; Chặng tiếp
+        </button>
+    </div>
+
+    <!-- VIEW B2: CHẾ ĐỘ 1 THẺ TẬP TRUNG (MẪU 1) -->
+    <div class="focus-stage-view" id="focusCardStageView"></div>
+
 
     <!-- KHU VỰC 1 (CHẶNG 1) -->
     <div id="grp1" class="section-box criteria-group show">
@@ -3318,6 +4453,7 @@
             ✔ Xác nhận các mục còn lại Đạt &amp; Sang Chặng 2 ➔
         </button>
         <div class="stage-smart-sub-nav">
+            <button type="button" class="btn-step-nav" onclick="openAuditMap()">🗺️ Về Bản đồ</button>
             <button type="button" class="btn-step-nav" id="btn_stage_prev" onclick="goPrevAuditStage()" style="display:none;">⬅ Chặng trước</button>
             <button type="button" class="btn-step-nav" id="btn_stage_skip_next" onclick="goNextAuditStage()">Chuyển chặng (chưa chốt hết) ➔</button>
         </div>
@@ -3714,6 +4850,120 @@
         <button type="button" class="mob-sheet-logout" onclick="closeMobileMenuSheet(); logoutCurrentUser();">
             🚪 Đăng xuất / Đổi tài khoản
         </button>
+    </div>
+</div>
+
+<!-- BOTTOM SHEET GHI NHẬN LỖI & CHỤP ẢNH SIÊU GỌN (TRƯỢT TỪ DƯỚI LÊN) -->
+<div class="issue-sheet-overlay" id="issueBottomSheet" onclick="if(event.target===this) closeIssueBottomSheet()">
+    <div class="issue-sheet-panel">
+        <div class="issue-sheet-handle"></div>
+        <div class="issue-sheet-header">
+            <div style="min-width:0; flex:1;">
+                <div style="font-size:11px; font-weight:800; color:#dc2626; text-transform:uppercase; letter-spacing:0.03em;" id="sheet_kicker">🔴 Ghi nhận tồn tại</div>
+                <div class="issue-sheet-title" id="sheet_crit_title">Tiêu chí đánh giá</div>
+            </div>
+            <button type="button" class="issue-sheet-close" onclick="closeIssueBottomSheet()" title="Đóng">×</button>
+        </div>
+        <div class="issue-sheet-body">
+            <!-- Chuyển nhanh Không đạt / Đang khắc phục -->
+            <div class="sheet-status-pills">
+                <button type="button" class="sheet-status-btn fail active" id="sheet_st_fail" onclick="sheetSetStatus('Không đạt')">✖ Không đạt (Lỗi)</button>
+                <button type="button" class="sheet-status-btn pending" id="sheet_st_pending" onclick="sheetSetStatus('Đang khắc phục')">⏳ Đang khắc phục</button>
+            </div>
+
+            <!-- Chọn nhanh 13 vị trí mặt quầy (Chỉ hiện cho mục 3_1_6) -->
+            <div id="sheet_sub316_wrap" style="display:none; background:#fff7ed; border:1px solid #fed7aa; border-radius:11px; padding:9px 10px; margin-bottom:11px;">
+                <div class="sheet-field-lbl" style="color:#c2410c;">📌 Chạm chọn vật dụng sai quy chuẩn trên mặt quầy:</div>
+                <div class="sub-item-chips" id="sheet_sub316_chips"></div>
+            </div>
+
+            <!-- Gợi ý nhanh theo ngữ cảnh -->
+            <div class="sheet-field-lbl">⚡ Gợi ý mô tả nhanh (chạm để điền):</div>
+            <div class="sheet-chips-wrap" id="sheet_quick_chips"></div>
+
+            <!-- Mô tả thực tế -->
+            <label class="sheet-field-lbl" for="sheet_note">✍️ Hiện trạng thực tế ghi nhận tại ĐVKD:</label>
+            <textarea id="sheet_note" class="sheet-note-area" rows="2" placeholder="Nhập mô tả chi tiết lỗi hoặc chạm các gợi ý nhanh phía trên..."></textarea>
+
+            <!-- Chụp / Chọn ảnh & Ảnh thu nhỏ (chạm để vẽ khoanh đỏ!) -->
+            <div class="sheet-field-lbl">📸 Hình ảnh minh chứng (<span id="sheet_img_cnt">0</span> ảnh — chạm ảnh để khoanh đỏ):</div>
+            <div class="sheet-cam-row">
+                <label class="sheet-cam-btn cam">
+                    📸 Chụp trực tiếp
+                    <input type="file" id="sheet_cam_inp" accept="image/*" capture="environment" style="display:none;" onchange="sheetHandleImgUpload(event)">
+                </label>
+                <label class="sheet-cam-btn">
+                    🖼️ Chọn từ thư viện
+                    <input type="file" id="sheet_gal_inp" accept="image/*" multiple style="display:none;" onchange="sheetHandleImgUpload(event)">
+                </label>
+            </div>
+            <div class="inline-thumbs" id="sheet_thumbs" style="margin-bottom:11px;"></div>
+
+            <!-- Hình thức & Mức điểm trừ / Nhắc nhở -->
+            <div class="sheet-grid-2">
+                <div>
+                    <label class="sheet-field-lbl" for="sheet_type">Hình thức ghi nhận:</label>
+                    <select id="sheet_type" class="drawer-select" style="width:100%; padding:8px;" onchange="sheetOnTypeChange()">
+                        <option value="Ghi nhận trừ điểm tuân thủ">🔴 Trừ điểm</option>
+                        <option value="Nhắc nhở (không trừ điểm)">🟡 Nhắc nhở</option>
+                        <option value="Theo dõi">🔵 Theo dõi</option>
+                    </select>
+                </div>
+                <div id="sheet_pt_wrap">
+                    <label class="sheet-field-lbl" for="sheet_pt">Mức trừ điểm:</label>
+                    <select id="sheet_pt" class="drawer-select deduct" style="width:100%; padding:8px;">
+                        <option value="Trừ 1 điểm">-1 điểm</option>
+                        <option value="Trừ 2 điểm">-2 điểm</option>
+                        <option value="Trừ 3 điểm">-3 điểm</option>
+                        <option value="Trừ 4 điểm">-4 điểm</option>
+                        <option value="Trừ 5 điểm">-5 điểm</option>
+                    </select>
+                </div>
+                <div id="sheet_rmd_wrap" style="display:none;">
+                    <label class="sheet-field-lbl" for="sheet_rmd">Số lần nhắc:</label>
+                    <select id="sheet_rmd" class="drawer-select" style="width:100%; padding:8px;">
+                        <option value="Lần 1">Nhắc Lần 1</option>
+                        <option value="Lần 2">Nhắc Lần 2</option>
+                        <option value="Lần 3">Nhắc Lần 3</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tùy chọn nâng cao: Hạn khắc phục & Hướng xử lý -->
+            <button type="button" class="sheet-adv-toggle" id="sheet_adv_btn" onclick="sheetToggleAdv()">
+                ⚙️ Thời hạn khắc phục &amp; Đề xuất xử lý ▾
+            </button>
+            <div class="sheet-adv-panel" id="sheet_adv_panel">
+                <div class="sheet-grid-2" style="margin-bottom:7px;">
+                    <div>
+                        <label class="sheet-field-lbl" for="sheet_dtype">Loại thời hạn:</label>
+                        <select id="sheet_dtype" class="drawer-select" style="width:100%; padding:7px;" onchange="sheetOnDateTypeChange()">
+                            <option value="date">📅 Chọn ngày cụ thể</option>
+                            <option value="Khắc phục ngay trong ngày">⚡ Khắc phục ngay</option>
+                            <option value="Đang trình xin ý kiến Lãnh đạo">⏳ Trình Lãnh đạo</option>
+                            <option value="Cần phối hợp Phòng ban liên quan">🏢 Phối hợp P.Ban</option>
+                        </select>
+                    </div>
+                    <div id="sheet_date_wrap">
+                        <label class="sheet-field-lbl" for="sheet_date">Ngày hạn:</label>
+                        <input type="date" id="sheet_date" class="drawer-select" style="width:100%; padding:6px;">
+                    </div>
+                </div>
+                <div class="deadline-quick-pills" id="sheet_dl_pills" style="margin-bottom:9px;">
+                    <span style="font-size:11px; color:#64748b; font-weight:600;">Chọn nhanh:</span>
+                    <button type="button" class="btn-dl-chip" onclick="sheetSetQuickDeadline(0)">Hôm nay</button>
+                    <button type="button" class="btn-dl-chip" onclick="sheetSetQuickDeadline(3)">+3 ngày</button>
+                    <button type="button" class="btn-dl-chip" onclick="sheetSetQuickDeadline(7)">+7 ngày</button>
+                    <button type="button" class="btn-dl-chip" onclick="sheetSetQuickDeadline(15)">+15 ngày</button>
+                </div>
+                <label class="sheet-field-lbl" for="sheet_sol">🛠️ Hướng xử lý / Đề xuất khắc phục:</label>
+                <input type="text" id="sheet_sol" class="drawer-input" style="width:100%; box-sizing:border-box;" placeholder="Đơn vị chủ động khắc phục theo đúng quy chuẩn.">
+            </div>
+        </div>
+        <div class="issue-sheet-footer">
+            <button type="button" class="btn-sheet-secondary" onclick="sheetRevertToPass()">↩ Đổi lại Đạt</button>
+            <button type="button" class="btn-sheet-save" id="btn_sheet_save" onclick="saveIssueBottomSheet()">💾 Lưu ghi nhận</button>
+        </div>
     </div>
 </div>
 
@@ -4644,6 +5894,7 @@
                 </div>
             </div>
             ${parts.specDetail ? `<div class="spec-detail-collapse" id="spec_box_${id}">${parts.specDetail}</div>` : ''}
+            <div class="row-issue-pill" id="isum_${id}" onclick="openIssueBottomSheet('${id}')"></div>
             ${createInlineIssueDrawer(id, finalLabel)}
             <input type="hidden" id="s_${id}" class="val-storage" data-id="${id}" value="Đạt">
         </div>`;
@@ -4747,6 +5998,7 @@
                 </div>
             </div>
 
+            <div class="row-issue-pill" id="isum_${id}" onclick="openIssueBottomSheet('${id}')"></div>
             ${createInlineIssueDrawer(id, fullTitle)}
             <input type="hidden" id="s_${id}" class="val-storage" data-id="${id}" value="Đạt">
         </div>`;
@@ -5179,7 +6431,7 @@
         } catch (e) {}
     }
 
-    function setAppScreen(screenName) {
+    function setAppScreen(screenName, options = {}) {
         const loginEl = document.getElementById('loginOverlay');
         const hubEl = document.getElementById('startHubScreen');
         const inputEl = document.getElementById('inputScreen');
@@ -5189,6 +6441,7 @@
 
         if (screenName === 'login') {
             isAuditSessionActive = false;
+            if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet();
             if (loginEl) loginEl.style.display = 'flex';
             if (hubEl) hubEl.style.display = 'none';
             if (inputEl) inputEl.style.display = 'none';
@@ -5198,6 +6451,7 @@
             document.body.classList.add('login-locked');
         } else if (screenName === 'hub') {
             isAuditSessionActive = false;
+            if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet();
             if (loginEl) loginEl.style.display = 'none';
             if (hubEl) hubEl.style.display = 'block';
             if (inputEl) inputEl.style.display = 'none';
@@ -5214,13 +6468,18 @@
             if (hubEl) hubEl.style.display = 'none';
             if (inputEl) inputEl.style.display = 'block';
             if (printEl) printEl.style.display = 'none';
-            if (fabEl) fabEl.style.display = 'flex';
-            if (jumpEl) jumpEl.style.display = 'flex';
+            if (jumpEl) jumpEl.style.display = 'none';
             document.body.classList.remove('login-locked');
             persistSessionState();
+            if (!options.preserveSubView && typeof openAuditMap === 'function') {
+                openAuditMap(true);
+            } else if (typeof syncFabVisibility === 'function') {
+                syncFabVisibility();
+            }
             window.scrollTo(0, 0);
         } else if (screenName === 'print') {
             isAuditSessionActive = true;
+            if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet();
             if (loginEl) loginEl.style.display = 'none';
             if (hubEl) hubEl.style.display = 'none';
             if (inputEl) inputEl.style.display = 'none';
@@ -6760,6 +8019,12 @@
         const mobSub = document.getElementById('mob_unit_sub');
         if (mobName) mobName.innerText = `🏢 ${rawDvkd || 'Chọn ĐVKD...'} ▾`;
         if (mobSub) mobSub.innerText = `📅 ${dateStr} • 👤 ${user}`;
+
+        const mapUnit = document.getElementById('map_hero_unit');
+        const mapMeta = document.getElementById('map_hero_meta_text');
+        if (mapUnit) mapUnit.innerText = `🏢 ${dvkd}`;
+        if (mapMeta) mapMeta.innerText = `📅 ${dateStr} • 👤 ${user}`;
+        if (typeof updateTopbarV2 === 'function') updateTopbarV2();
         refreshStaffDatalistForUnit();
     }
 
@@ -7011,10 +8276,10 @@
             p4.classList.toggle('active', currentActiveTab === 9);
         }
 
-        // 2. Cập nhật thanh chân chặng thông minh (chỉ hiện ở Chặng 1-7 khi không lọc)
+        // 2. Cập nhật thanh chân chặng thông minh (chỉ hiện ở Chặng 1-7 chế độ Danh sách khi không lọc)
         const footer = document.getElementById('stage_smart_footer');
         if (!footer) return;
-        if (currentActiveTab < 1 || currentActiveTab > 7 || isFiltering) {
+        if (auditSubView !== 'stage' || stageViewMode !== 'list' || currentActiveTab < 1 || currentActiveTab > 7 || isFiltering) {
             footer.style.display = 'none';
             return;
         }
@@ -7160,59 +8425,964 @@
         );
     }
 
-    function switchStepTab(stepNum) {
-        const targetStep = Math.max(1, Math.min(9, parseInt(stepNum, 10) || 1));
-        currentActiveTab = targetStep;
-        if (targetStep >= 1 && targetStep <= 7) {
-            lastCriteriaStage = targetStep;
+    // =========================================================================
+    // ENGINE GIAO DIỆN MỚI V2: BẢN ĐỒ 7 CHẶNG + CHẾ ĐỘ 1 THẺ + BOTTOM SHEET
+    // =========================================================================
+    const STAGE_ICONS_V2 = {
+        1: '🚪',
+        2: '🏛️',
+        3: '🛋️',
+        4: '💼',
+        5: '👔',
+        6: '🏢',
+        7: '🎯'
+    };
+
+    let auditSubView = 'map';        // 'map' | 'stage' | 'summary' | 'export'
+    let stageViewMode = 'list';      // 'list' | 'focus'
+    let focusCardIndex = 0;
+    let focusShowSpec = false;
+    let focusShowDesk13 = false;
+    let activeSheetCritId = null;
+    let sheetStatusValue = 'Không đạt';
+    let sheetAdvanceAfterSave = false;
+
+    function isStageAllowedForCurrentUser(permSec) {
+        if (!currentUser || currentUser.role === 'admin') return true;
+        const allowed = currentUser.perms && currentUser.perms.allowedSecs;
+        if (!Array.isArray(allowed)) return true;
+        return allowed.includes(permSec);
+    }
+
+    function syncFabVisibility() {
+        const fabEl = document.querySelector('.fab-bar');
+        if (!fabEl) return;
+        if (!isAuditSessionActive) {
+            fabEl.style.display = 'none';
+            return;
         }
-        const st = AUDIT_STAGES.find(s => s.step === targetStep) || AUDIT_STAGES[0];
         const isFiltering = isFilterIssuesOnly || isFilterUnverifiedOnly || (currentSearchQuery && currentSearchQuery.length > 0);
-        const isCriteriaStep = (targetStep >= 1 && targetStep <= 7);
+        const shouldShow = (auditSubView === 'summary')
+            || (auditSubView === 'stage' && stageViewMode === 'list')
+            || (auditSubView === 'map' && isFiltering);
+        fabEl.style.display = shouldShow ? 'flex' : 'none';
+    }
 
-        ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
-            const grp = document.getElementById(gId);
-            if (!grp) return;
-            if (isFiltering && isCriteriaStep && ['grp1','grp2','grp3','grp4','grp5'].includes(gId)) {
-                grp.classList.add('show');
-            } else {
-                grp.classList.toggle('show', gId === st.grpId);
+    function updateTopbarV2() {
+        const leftBtn = document.getElementById('topbar_left_btn');
+        const titleEl = document.getElementById('topbar_v2_title');
+        const subEl = document.getElementById('topbar_v2_sub');
+        const focusBtn = document.getElementById('btn_topbar_focus_toggle');
+        const basketBtn = document.getElementById('btn_topbar_basket');
+        if (!leftBtn || !titleEl || !subEl) return;
+
+        const rawDvkd = document.getElementById('inp_dvkd')?.value.trim() || 'Chọn ĐVKD...';
+        const rawDate = document.getElementById('inp_date')?.value || '';
+        const dateStr = rawDate ? rawDate.split('-').reverse().join('/') : '--/--/----';
+        const user = document.getElementById('inp_user')?.value || 'Chưa chọn CB';
+
+        if (auditSubView === 'map') {
+            leftBtn.innerText = '🏠 Sảnh';
+            titleEl.innerText = `🏢 ${rawDvkd} ▾`;
+            subEl.innerText = `📅 ${dateStr} • 👤 ${user}`;
+            if (focusBtn) focusBtn.style.display = 'none';
+            if (basketBtn) basketBtn.style.display = 'inline-flex';
+        } else if (auditSubView === 'stage') {
+            const st = AUDIT_STAGES.find(s => s.step === currentActiveTab) || AUDIT_STAGES[0];
+            const rows = getStageRows(st.step);
+            let checked = 0, issues = 0;
+            rows.forEach(r => {
+                const el = r.querySelector('.val-storage');
+                if (!el) return;
+                const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
+                if (verifiedCriteriaMap[rid]) checked++;
+                if (el.value === 'Không đạt' || el.value === 'Đang khắc phục') issues++;
+            });
+            leftBtn.innerText = '⬅ Bản đồ';
+            titleEl.innerText = `${STAGE_ICONS_V2[st.step] || '📍'} ${st.shortName}`;
+            subEl.innerText = `Chặng ${st.step}/7 • Đã kiểm ${checked}/${rows.length}${issues > 0 ? ` • ${issues} lỗi` : ''}`;
+            if (focusBtn) {
+                focusBtn.style.display = 'inline-flex';
+                focusBtn.classList.toggle('is-focus', stageViewMode === 'focus');
+                focusBtn.innerText = stageViewMode === 'focus' ? '📋 DS' : '🃏 1 thẻ';
             }
-        });
+            if (basketBtn) basketBtn.style.display = 'none';
+        } else if (auditSubView === 'summary') {
+            leftBtn.innerText = '⬅ Bản đồ';
+            titleEl.innerText = '👥 Bước 3: Nhân sự & Ý kiến';
+            subEl.innerText = `🏢 ${rawDvkd} • Tổng hợp lỗi & nhận xét`;
+            if (focusBtn) focusBtn.style.display = 'none';
+            if (basketBtn) basketBtn.style.display = 'none';
+        } else if (auditSubView === 'export') {
+            leftBtn.innerText = '⬅ Bản đồ';
+            titleEl.innerText = '📤 Bước 4: Chốt & Xuất File';
+            subEl.innerText = `🏢 ${rawDvkd} • Rà soát chống sót & xuất hồ sơ`;
+            if (focusBtn) focusBtn.style.display = 'none';
+            if (basketBtn) basketBtn.style.display = 'none';
+        }
+    }
 
-        for (let i = 1; i <= 9; i++) {
-            const btn = document.getElementById('tab_btn_' + i);
-            if (btn) {
-                btn.classList.toggle('active', i === targetStep);
-                if (i === targetStep && btn.scrollIntoView) {
-                    btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    function handleTopbarLeftAction() {
+        if (auditSubView === 'map') {
+            backToStartHubScreen();
+        } else {
+            openAuditMap();
+        }
+    }
+
+    function handleTopbarCenterAction() {
+        if (auditSubView === 'map') {
+            toggleUnitInfoCard();
+        } else {
+            openAuditMap();
+        }
+    }
+
+    function clearAllMapFilters() {
+        if (isFilterIssuesOnly) {
+            isFilterIssuesOnly = false;
+            document.getElementById('btn_filter_issues')?.classList.remove('active-filter');
+        }
+        if (isFilterUnverifiedOnly) {
+            isFilterUnverifiedOnly = false;
+            document.getElementById('btn_filter_unverified')?.classList.remove('active-unverified');
+        }
+        currentSearchQuery = '';
+        const inp = document.getElementById('inp_search_criteria');
+        if (inp) inp.value = '';
+        const clr = document.getElementById('btn_clear_search');
+        if (clr) clr.style.display = 'none';
+        applyFilterIssuesView();
+    }
+
+    function openAuditMap(silentScroll = false) {
+        auditSubView = 'map';
+        if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet();
+
+        const mapEl = document.getElementById('auditMapView');
+        const modeBar = document.getElementById('stageModeToolbar');
+        const focusEl = document.getElementById('focusCardStageView');
+        const footerEl = document.getElementById('stage_smart_footer');
+        const isFiltering = isFilterIssuesOnly || isFilterUnverifiedOnly || (currentSearchQuery && currentSearchQuery.length > 0);
+
+        if (mapEl) mapEl.classList.add('active');
+        if (modeBar) modeBar.classList.remove('show');
+        if (focusEl) focusEl.classList.remove('show');
+        if (footerEl) footerEl.style.display = 'none';
+
+        if (!isFiltering) {
+            ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
+                document.getElementById(gId)?.classList.remove('show');
+            });
+            const journeySec = document.getElementById('map_journey_sections');
+            const filterBanner = document.getElementById('map_filter_active_banner');
+            if (journeySec) journeySec.style.display = 'block';
+            if (filterBanner) filterBanner.classList.remove('show');
+        } else {
+            applyFilterIssuesView();
+        }
+
+        renderAuditMapCards();
+        updateTopbarV2();
+        syncFabVisibility();
+        if (!silentScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAuditMapCards() {
+        const gridEl = document.getElementById('map_stages_grid');
+        if (!gridEl) return;
+
+        const m = calculateScoreMetrics();
+        let totalActive = 0;
+        let totalChecked = 0;
+        let firstIncompleteStage = null;
+
+        const cardsHtml = AUDIT_STAGES.filter(st => st.step >= 1 && st.step <= 7).map(st => {
+            const isAllowed = isStageAllowedForCurrentUser(st.permSec);
+            const isSecEval = document.getElementById(`${st.secKey}_eval_status`)?.value === 'Yes';
+            const rows = getStageRows(st.step);
+            const total = rows.length;
+            let checked = 0;
+            let issues = 0;
+
+            if (isSecEval) {
+                rows.forEach(r => {
+                    const el = r.querySelector('.val-storage');
+                    if (!el) return;
+                    totalActive++;
+                    const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
+                    if (verifiedCriteriaMap[rid]) {
+                        checked++;
+                        totalChecked++;
+                    }
+                    if (el.value === 'Không đạt' || el.value === 'Đang khắc phục') issues++;
+                });
+                if (isAllowed && checked < total && !firstIncompleteStage) {
+                    firstIncompleteStage = st;
                 }
             }
+
+            const pct = (isSecEval && total > 0) ? Math.round((checked / total) * 100) : (isSecEval ? 100 : 0);
+            const isDone = isSecEval && total > 0 && checked === total;
+
+            let cardCls = 'map-stage-card';
+            if (!isAllowed) cardCls += ' is-locked';
+            else if (!isSecEval) cardCls += ' is-skipped';
+            else if (issues > 0) cardCls += ' has-issue';
+            else if (isDone) cardCls += ' is-done';
+
+            let pillCls = 'map-stage-pill';
+            let pillText = `${checked}/${total}`;
+            let subText = checked === 0 ? `Chưa kiểm • ${total} tiêu chí` : `Đang kiểm • còn ${total - checked} mục`;
+
+            if (!isAllowed) {
+                pillText = '🔒 Khóa';
+                subText = 'Tài khoản chưa được phân quyền';
+            } else if (!isSecEval) {
+                pillText = 'Bỏ qua';
+                subText = 'Khu vực đang đặt chế độ Bỏ qua';
+            } else if (issues > 0) {
+                pillCls += ' issue';
+                pillText = `🔴 ${issues} lỗi`;
+                subText = isDone ? `Đã kiểm đủ ${checked}/${total} • Có ${issues} tồn tại` : `Đã kiểm ${checked}/${total} • ${issues} tồn tại`;
+            } else if (isDone) {
+                pillCls += ' done';
+                pillText = `✔ ${checked}/${total}`;
+                subText = 'Hoàn tất • Tất cả đều đạt chuẩn';
+            } else if (checked > 0) {
+                pillCls += ' prog';
+            }
+
+            const cleanName = st.shortName.replace(/^\d+\.\s*/, '');
+            return `
+                <button type="button" class="${cardCls}" onclick="openAuditStage(${st.step})">
+                    <div class="map-stage-icon">${STAGE_ICONS_V2[st.step] || '📍'}</div>
+                    <div class="map-stage-body">
+                        <div class="map-stage-name">${st.step}. ${escapeHtml(cleanName)}</div>
+                        <div class="map-stage-sub">${subText}</div>
+                        <div class="map-mini-bar"><div class="map-mini-bar-fill" style="width:${pct}%;"></div></div>
+                    </div>
+                    <div class="map-stage-right">
+                        <span class="${pillCls}">${pillText}</span>
+                        <span class="map-stage-chevron">›</span>
+                    </div>
+                </button>
+            `;
+        }).join('');
+
+        gridEl.innerHTML = cardsHtml;
+
+        // Cập nhật Hero Card trên Bản đồ
+        const totalIssues = m.totalFail + m.pendingCount + (document.getElementById('staff_eval_status')?.value === 'Yes' ? staffList.length : 0);
+        const pctAll = totalActive > 0 ? Math.round((totalChecked / totalActive) * 100) : 100;
+
+        const scoreEl = document.getElementById('map_hero_score');
+        const deductEl = document.getElementById('map_hero_deduct');
+        const progTextEl = document.getElementById('map_progress_text');
+        const issTextEl = document.getElementById('map_issues_text');
+        const progFillEl = document.getElementById('map_progress_fill');
+        const ctaBtn = document.getElementById('btn_map_continue');
+
+        if (scoreEl) scoreEl.innerText = `${m.remainingScore}/${m.baseScore}`;
+        if (deductEl) deductEl.innerText = m.totalDeducted > 0 ? `Trừ -${m.totalDeducted}đ` : m.rankLabel;
+        if (progTextEl) progTextEl.innerText = `Tiến độ: ${totalChecked}/${totalActive} tiêu chí (${pctAll}%)`;
+        if (issTextEl) issTextEl.innerText = totalIssues > 0 ? `⚠️ ${totalIssues} tồn tại` : '✔ 0 tồn tại';
+        if (progFillEl) progFillEl.style.width = `${pctAll}%`;
+
+        if (ctaBtn) {
+            if (firstIncompleteStage) {
+                ctaBtn.innerText = totalChecked === 0
+                    ? `▶ Bắt đầu ${firstIncompleteStage.shortName} ➔`
+                    : `▶ Tiếp tục ${firstIncompleteStage.shortName} ➔`;
+            } else {
+                ctaBtn.innerText = '📤 Đã kiểm đủ 7 chặng • Sang Xuất hồ sơ ➔';
+            }
+        }
+
+        // Cập nhật thẻ Bước 3 & Bước 4
+        const stfActive = document.getElementById('staff_eval_status')?.value === 'Yes';
+        const stfCnt = stfActive ? staffList.length : 0;
+        const step3Sub = document.getElementById('map_step3_sub');
+        const step3Pill = document.getElementById('map_step3_pill');
+        if (step3Sub) step3Sub.innerText = `${stfCnt} nhân sự • ${errorList.length} tồn tại CSVC/5S`;
+        if (step3Pill) {
+            step3Pill.innerText = `${stfCnt + errorList.length} mục`;
+            step3Pill.className = 'map-stage-pill' + ((stfCnt + errorList.length) > 0 ? ' issue' : '');
+        }
+
+        const unverified = Math.max(0, totalActive - totalChecked);
+        const step4Sub = document.getElementById('map_step4_sub');
+        const step4Pill = document.getElementById('map_step4_pill');
+        if (step4Sub) {
+            step4Sub.innerText = unverified === 0
+                ? 'Đã kiểm đủ 100% — sẵn sàng ký & xuất PDF'
+                : `Còn ${unverified} mục chưa kiểm • Kiểm tra chống sót`;
+        }
+        if (step4Pill) {
+            step4Pill.innerText = unverified === 0 ? '✅ Sẵn sàng' : 'Xuất ➔';
+        }
+    }
+
+    function continueNextIncompleteStage() {
+        for (const st of AUDIT_STAGES) {
+            if (st.step < 1 || st.step > 7) continue;
+            if (!isStageAllowedForCurrentUser(st.permSec)) continue;
+            if (document.getElementById(`${st.secKey}_eval_status`)?.value !== 'Yes') continue;
+            const rows = getStageRows(st.step);
+            const hasUnchecked = rows.some(r => {
+                const el = r.querySelector('.val-storage');
+                const rid = el ? (el.getAttribute('data-id') || el.id.replace('s_', '')) : '';
+                return rid && !verifiedCriteriaMap[rid];
+            });
+            if (hasUnchecked) {
+                openAuditStage(st.step);
+                return;
+            }
+        }
+        openAuditStage(9);
+    }
+
+    function openAuditStage(stepNum) {
+        switchStepTab(stepNum);
+    }
+
+    function switchStepTab(stepNum) {
+        const targetStep = Math.max(0, Math.min(9, parseInt(stepNum, 10) || 0));
+        if (targetStep === 0) {
+            openAuditMap();
+            return;
+        }
+        const st = AUDIT_STAGES.find(s => s.step === targetStep) || AUDIT_STAGES[0];
+        if (!isStageAllowedForCurrentUser(st.permSec)) {
+            showToast("⛔ Tài khoản của bạn chưa được phân quyền chấm khu vực này!");
+            return;
+        }
+
+        // Tự động tắt lọc toàn cục khi người dùng chủ động mở 1 chặng cụ thể
+        if (isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery) {
+            isFilterIssuesOnly = false;
+            isFilterUnverifiedOnly = false;
+            currentSearchQuery = '';
+            document.getElementById('btn_filter_issues')?.classList.remove('active-filter');
+            document.getElementById('btn_filter_unverified')?.classList.remove('active-unverified');
+            const sInp = document.getElementById('inp_search_criteria');
+            if (sInp) sInp.value = '';
+            const clr = document.getElementById('btn_clear_search');
+            if (clr) clr.style.display = 'none';
+            document.body.classList.remove('is-filtering-active');
+            document.querySelectorAll('.filtered-hidden').forEach(el => el.classList.remove('filtered-hidden'));
+        }
+
+        currentActiveTab = targetStep;
+        const isCriteriaStep = (targetStep >= 1 && targetStep <= 7);
+        if (isCriteriaStep) {
+            lastCriteriaStage = targetStep;
+            auditSubView = 'stage';
+            focusCardIndex = 0;
+            focusShowSpec = false;
+            focusShowDesk13 = false;
+        } else if (targetStep === 8) {
+            auditSubView = 'summary';
+        } else {
+            auditSubView = 'export';
+        }
+
+        const mapEl = document.getElementById('auditMapView');
+        const modeBar = document.getElementById('stageModeToolbar');
+        const focusEl = document.getElementById('focusCardStageView');
+
+        if (mapEl) mapEl.classList.remove('active');
+        if (modeBar) modeBar.classList.toggle('show', isCriteriaStep);
+
+        // Kiểm tra quyền dùng nút Đạt hết nhanh
+        const quickPassBtn = document.getElementById('btn_stage_quick_pass');
+        if (quickPassBtn) {
+            const allowBatch = !currentUser || currentUser.role === 'admin' || !currentUser.perms || currentUser.perms.batchPass !== false;
+            quickPassBtn.style.display = (isCriteriaStep && allowBatch) ? 'inline-flex' : 'none';
         }
 
         applyStageSubFiltering(targetStep);
 
-        // Ẩn ô tìm kiếm tiêu chí & nút kính lúp Mobile khi ở Bước 3 (Nhân sự) hoặc Bước 4 (Xuất file)
-        const searchWrap = document.getElementById('search_input_wrap');
-        const quickBar = document.getElementById('quick_search_bar');
-        const mobSearchBtn = document.getElementById('btn_mob_search_toggle');
-        if (searchWrap) searchWrap.style.display = isCriteriaStep ? 'block' : 'none';
-        if (quickBar) quickBar.style.justifyContent = isCriteriaStep ? 'flex-start' : 'flex-end';
-        if (mobSearchBtn) mobSearchBtn.style.visibility = isCriteriaStep ? 'visible' : 'hidden';
-        if (!isCriteriaStep) {
-            document.getElementById('step_tabs_wrapper')?.classList.remove('mobile-search-open');
-            updateMobileSearchToggleUI();
+        if (isCriteriaStep) {
+            // Đặt vị trí thẻ đầu tiên chưa kiểm nếu đang ở chế độ 1 thẻ
+            const rows = getStageRows(targetStep);
+            const firstUncheckedIdx = rows.findIndex(r => {
+                const el = r.querySelector('.val-storage');
+                const rid = el ? (el.getAttribute('data-id') || el.id.replace('s_', '')) : '';
+                return rid && !verifiedCriteriaMap[rid];
+            });
+            focusCardIndex = firstUncheckedIdx >= 0 ? firstUncheckedIdx : 0;
+            applyStageViewModeUI();
+        } else {
+            if (focusEl) focusEl.classList.remove('show');
+            ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
+                document.getElementById(gId)?.classList.toggle('show', gId === st.grpId);
+            });
         }
 
-        if (isFiltering && isCriteriaStep) {
-            applyFilterIssuesView();
-        }
         updateWizardAndStageFooter();
         if (targetStep === 9) {
             refreshExportHubPanel();
         }
+        updateTopbarV2();
+        syncFabVisibility();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
+    function applyStageViewModeUI() {
+        const st = AUDIT_STAGES.find(s => s.step === currentActiveTab) || AUDIT_STAGES[0];
+        const focusEl = document.getElementById('focusCardStageView');
+        const footerEl = document.getElementById('stage_smart_footer');
+        const btnList = document.getElementById('btn_seg_list');
+        const btnFocus = document.getElementById('btn_seg_focus');
+
+        if (btnList) btnList.classList.toggle('active', stageViewMode === 'list');
+        if (btnFocus) btnFocus.classList.toggle('active', stageViewMode === 'focus');
+
+        if (stageViewMode === 'focus') {
+            ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
+                document.getElementById(gId)?.classList.remove('show');
+            });
+            if (footerEl) footerEl.style.display = 'none';
+            if (focusEl) {
+                focusEl.classList.add('show');
+                renderFocusCard();
+            }
+        } else {
+            if (focusEl) focusEl.classList.remove('show');
+            ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
+                document.getElementById(gId)?.classList.toggle('show', gId === st.grpId);
+            });
+            updateWizardAndStageFooter();
+        }
+        updateTopbarV2();
+        syncFabVisibility();
+    }
+
+    function setStageViewMode(mode) {
+        stageViewMode = (mode === 'focus') ? 'focus' : 'list';
+        if (stageViewMode === 'focus') {
+            const rows = getStageRows(currentActiveTab);
+            if (focusCardIndex >= rows.length) focusCardIndex = 0;
+        }
+        applyStageViewModeUI();
+    }
+
+    function toggleStageViewMode() {
+        setStageViewMode(stageViewMode === 'focus' ? 'list' : 'focus');
+    }
+
+    // === CHẾ ĐỘ 1 THẺ TẬP TRUNG (MẪU 1) ===
+    function renderFocusCard() {
+        const wrap = document.getElementById('focusCardStageView');
+        if (!wrap || auditSubView !== 'stage' || stageViewMode !== 'focus') return;
+
+        const st = AUDIT_STAGES.find(s => s.step === currentActiveTab);
+        if (!st || !st.filterFn) return;
+
+        const isSecEval = document.getElementById(`${st.secKey}_eval_status`)?.value === 'Yes';
+        if (!isSecEval) {
+            wrap.innerHTML = `
+                <div class="focus-card" style="text-align:center; padding:28px 18px;">
+                    <div style="font-size:36px; margin-bottom:8px;">⏭️</div>
+                    <div style="font-size:16px; font-weight:800; color:#0f172a; margin-bottom:6px;">${escapeHtml(st.fullName)} đang Bỏ qua</div>
+                    <div style="font-size:13px; color:#64748b; margin-bottom:16px;">Bạn có thể bật lại khu vực này nếu muốn chấm điểm thực tế.</div>
+                    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                        <button type="button" class="btn-step-nav" onclick="toggleSectionState('${st.secKey}', true); renderFocusCard();">✔ Bật lại khu vực</button>
+                        <button type="button" class="btn-stage-complete-next blue-cta" style="width:auto; padding:10px 18px;" onclick="openAuditMap()">🗺️ Về Bản đồ</button>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        const rows = getStageRows(st.step);
+        if (!rows.length) {
+            wrap.innerHTML = `<div class="focus-card" style="text-align:center;">Không có tiêu chí nào trong chặng này.</div>`;
+            return;
+        }
+        if (focusCardIndex < 0) focusCardIndex = 0;
+        if (focusCardIndex >= rows.length) focusCardIndex = rows.length - 1;
+
+        const row = rows[focusCardIndex];
+        const storage = row.querySelector('.val-storage');
+        const id = storage ? (storage.getAttribute('data-id') || storage.id.replace('s_', '')) : '';
+        const val = storage ? storage.value : 'Đạt';
+        const isVer = !!verifiedCriteriaMap[id];
+
+        let checkedCnt = 0, issueCnt = 0;
+        rows.forEach(r => {
+            const el = r.querySelector('.val-storage');
+            if (!el) return;
+            const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
+            if (verifiedCriteriaMap[rid]) checkedCnt++;
+            if (el.value === 'Không đạt' || el.value === 'Đang khắc phục') issueCnt++;
+        });
+        const remaining = Math.max(0, rows.length - checkedCnt);
+        const pct = Math.round(((focusCardIndex + 1) / rows.length) * 100);
+
+        const shortTitle = document.getElementById('short_lbl_' + id)?.innerText || extractCriteriaItemName(id, document.getElementById('lbl_' + id), false);
+        const specText = getCriteriaStandardRequirement(id);
+        const showSample = isSampleVisibleForCriterion(id);
+
+        let statusChipCls = 'focus-status-chip';
+        let statusChipTxt = '○ Chưa kiểm';
+        let cardStatusCls = '';
+        if (val === 'Không đạt') {
+            statusChipCls += ' fail'; statusChipTxt = '🔴 Không đạt'; cardStatusCls = 'status-fail';
+        } else if (val === 'Đang khắc phục') {
+            statusChipCls += ' pending'; statusChipTxt = '⏳ Đang xử lý'; cardStatusCls = 'status-pending';
+        } else if (val === 'K.Áp dụng') {
+            statusChipCls += ' na'; statusChipTxt = '— Không có';
+        } else if (isVer) {
+            statusChipCls += ' pass'; statusChipTxt = '✔ Đạt chuẩn'; cardStatusCls = 'status-pass';
+        }
+
+        // Khối tóm tắt lỗi đã ghi (nếu câu này đang là Không đạt / Đang khắc phục)
+        let issueSummaryHtml = '';
+        if (val === 'Không đạt' || val === 'Đang khắc phục') {
+            const note = (document.getElementById('inote_' + id)?.value || '').trim();
+            const imgs = inlineCriteriaImages[id] || [];
+            const typeVal = document.getElementById('itype_' + id)?.value || '';
+            const detailTag = typeVal === 'Ghi nhận trừ điểm tuân thủ'
+                ? (document.getElementById('ipt_' + id)?.value || 'Trừ 1 điểm')
+                : (typeVal === 'Nhắc nhở (không trừ điểm)' ? `Nhắc ${document.getElementById('irmd_' + id)?.value || 'Lần 1'}` : 'Theo dõi');
+            issueSummaryHtml = `
+                <div class="row-issue-pill show ${val === 'Đang khắc phục' ? 'pending' : ''}" onclick="openIssueBottomSheet('${id}', '${val}', true)" style="margin-top:0; margin-bottom:12px;">
+                    <div class="row-issue-pill-left">
+                        <div><b>${note ? escapeHtml(note) : 'Chưa nhập mô tả thực tế'}</b></div>
+                        <div class="row-issue-pill-meta">
+                            <span class="row-issue-tag">${escapeHtml(detailTag)}</span>
+                            ${imgs.length > 0 ? `<span class="row-issue-tag">📷 ${imgs.length} ảnh</span>` : ''}
+                        </div>
+                    </div>
+                    <button type="button" class="row-issue-edit-btn">✏️ Sửa lỗi</button>
+                </div>
+            `;
+        }
+
+        // Bảng 13 vị trí nếu là mục 3_1_6
+        let desk13Html = '';
+        if (id === '3_1_6' && focusShowDesk13) {
+            const deskDetailEl = document.getElementById('desk_detail_3_1_6');
+            if (deskDetailEl) {
+                desk13Html = `<div class="focus-spec-box" style="border-left-color:#d97706;">${deskDetailEl.innerHTML}</div>`;
+            }
+        }
+
+        const nextStage = AUDIT_STAGES.find(s => s.step === st.step + 1);
+        const finishBtnText = remaining > 0
+            ? `✔ Đạt hết ${remaining} câu còn lại & Sang ${nextStage ? nextStage.shortName : 'Bước tiếp'} ➔`
+            : `✅ Chặng hoàn tất! Sang ${nextStage ? nextStage.shortName : 'Bước tiếp'} ➔`;
+
+        wrap.innerHTML = `
+            <div class="focus-progress-head">
+                <span>Câu <b>${focusCardIndex + 1} / ${rows.length}</b> • Đã kiểm ${checkedCnt}/${rows.length}</span>
+                <span>${issueCnt > 0 ? `<b style="color:#dc2626;">🔴 ${issueCnt} lỗi</b>` : '<b style="color:#059669;">✔ Chưa có lỗi</b>'}</span>
+            </div>
+            <div class="focus-progress-track">
+                <div class="focus-progress-fill" style="width:${pct}%;"></div>
+            </div>
+
+            <div class="focus-card ${cardStatusCls}">
+                <div class="focus-card-meta">
+                    <span class="focus-id-chip">Mục ${escapeHtml(id.replace(/_/g, '.'))}</span>
+                    <span class="${statusChipCls}">${statusChipTxt}</span>
+                </div>
+
+                <div class="focus-card-title">${escapeHtml(shortTitle)}</div>
+
+                <div class="focus-helper-row">
+                    ${specText ? `<button type="button" class="btn-focus-helper" onclick="focusToggleSpec()">ⓘ ${focusShowSpec ? 'Ẩn quy chuẩn' : 'Xem quy chuẩn'}</button>` : ''}
+                    ${showSample ? `<button type="button" class="btn-focus-helper" onclick="openSampleModal('${id}')">👁️ Ảnh mẫu</button>` : ''}
+                    ${id === '3_1_6' ? `<button type="button" class="btn-focus-helper" onclick="focusToggleDesk13()">📋 ${focusShowDesk13 ? 'Ẩn 13 vị trí' : '13 vị trí chuẩn'}</button>` : ''}
+                </div>
+
+                ${(focusShowSpec && specText) ? `<div class="focus-spec-box"><b>Quy chuẩn VAB:</b> ${escapeHtml(specText)}</div>` : ''}
+                ${desk13Html}
+                ${issueSummaryHtml}
+
+                <div class="focus-primary-grid">
+                    <button type="button" class="btn-focus-big pass ${val === 'Đạt' && isVer ? 'active' : ''}" onclick="focusRate('${id}', 'Đạt')">
+                        ✔ ĐẠT
+                    </button>
+                    <button type="button" class="btn-focus-big fail ${val === 'Không đạt' ? 'active' : ''}" onclick="focusRate('${id}', 'Không đạt')">
+                        ✖ CÓ LỖI
+                    </button>
+                </div>
+
+                <div class="focus-secondary-grid">
+                    <button type="button" class="btn-focus-sec pending ${val === 'Đang khắc phục' ? 'active' : ''}" onclick="focusRate('${id}', 'Đang khắc phục')">
+                        ⏳ Đang xử lý
+                    </button>
+                    <button type="button" class="btn-focus-sec na ${val === 'K.Áp dụng' ? 'active' : ''}" onclick="focusRate('${id}', 'K.Áp dụng')">
+                        — Không có
+                    </button>
+                </div>
+            </div>
+
+            <div class="focus-nav-bar">
+                <button type="button" class="btn-focus-nav" onclick="focusPrev()" ${focusCardIndex === 0 ? 'disabled' : ''}>← Câu trước</button>
+                <button type="button" class="btn-focus-nav" onclick="openAuditMap()">🗺️ Bản đồ</button>
+                <button type="button" class="btn-focus-nav" onclick="focusNext()" ${focusCardIndex >= rows.length - 1 ? 'disabled' : ''}>Câu sau →</button>
+            </div>
+
+            <button type="button" class="btn-stage-complete-next ${remaining === 0 ? 'blue-cta' : ''}" onclick="completeCurrentStageAndNext()">
+                ${finishBtnText}
+            </button>
+        `;
+    }
+
+    function focusToggleSpec() {
+        focusShowSpec = !focusShowSpec;
+        renderFocusCard();
+    }
+
+    function focusToggleDesk13() {
+        focusShowDesk13 = !focusShowDesk13;
+        renderFocusCard();
+    }
+
+    function focusPrev() {
+        if (focusCardIndex > 0) {
+            focusCardIndex--;
+            focusShowSpec = false;
+            focusShowDesk13 = false;
+            renderFocusCard();
+        }
+    }
+
+    function focusNext() {
+        const rows = getStageRows(currentActiveTab);
+        if (focusCardIndex < rows.length - 1) {
+            focusCardIndex++;
+            focusShowSpec = false;
+            focusShowDesk13 = false;
+            renderFocusCard();
+        }
+    }
+
+    function focusRate(id, value) {
+        const rowBox = document.getElementById('row_box_' + id);
+        if (!rowBox) return;
+        let btnSel = '.btn-eval.pass';
+        if (value === 'Không đạt') btnSel = '.btn-eval.fail';
+        else if (value === 'Đang khắc phục') btnSel = '.btn-eval.pending';
+        else if (value === 'K.Áp dụng') btnSel = '.btn-eval.na';
+        const btn = rowBox.querySelector(btnSel);
+        if (!btn) return;
+
+        const isIssue = (value === 'Không đạt' || value === 'Đang khắc phục');
+        setRate(id, value, btn, true); // silentSheet = true để ta chủ động mở sheet kèm cờ auto-advance
+
+        if (isIssue) {
+            renderFocusCard();
+            openIssueBottomSheet(id, value, true);
+        } else {
+            const rows = getStageRows(currentActiveTab);
+            if (focusCardIndex < rows.length - 1) {
+                focusCardIndex++;
+                focusShowSpec = false;
+                focusShowDesk13 = false;
+                renderFocusCard();
+            } else {
+                renderFocusCard();
+                showToast("✅ Bạn đã tới câu cuối của chặng này!");
+            }
+        }
+    }
+
+    // === VIÊN TÓM TẮT LỖI GỌN 1 DÒNG TRONG DANH SÁCH (#isum_${id}) ===
+    function syncRowIssueSummaryPill(id) {
+        const pill = document.getElementById('isum_' + id);
+        const sInput = document.getElementById('s_' + id);
+        if (!pill || !sInput) return;
+
+        const val = sInput.value || 'Đạt';
+        if (val !== 'Không đạt' && val !== 'Đang khắc phục') {
+            pill.classList.remove('show', 'pending');
+            pill.innerHTML = '';
+            return;
+        }
+
+        const isPending = (val === 'Đang khắc phục');
+        const note = (document.getElementById('inote_' + id)?.value || '').trim();
+        const typeVal = document.getElementById('itype_' + id)?.value || 'Ghi nhận trừ điểm tuân thủ';
+        let scoreTag = 'Theo dõi';
+        if (typeVal === 'Ghi nhận trừ điểm tuân thủ') {
+            scoreTag = document.getElementById('ipt_' + id)?.value || 'Trừ 1 điểm';
+        } else if (typeVal === 'Nhắc nhở (không trừ điểm)') {
+            scoreTag = `Nhắc ${document.getElementById('irmd_' + id)?.value || 'Lần 1'}`;
+        }
+        const imgs = inlineCriteriaImages[id] || [];
+        let sub316Count = 0;
+        if (id === '3_1_6') {
+            sub316Count = document.querySelectorAll('.sub-check-3_1_6:checked').length;
+        }
+
+        pill.classList.add('show');
+        pill.classList.toggle('pending', isPending);
+        pill.innerHTML = `
+            <div class="row-issue-pill-left">
+                <div><b>${isPending ? '⏳' : '🔴'} ${note ? escapeHtml(note) : 'Chạm để nhập mô tả lỗi &amp; chụp ảnh...'}</b></div>
+                <div class="row-issue-pill-meta">
+                    <span class="row-issue-tag">${escapeHtml(scoreTag)}</span>
+                    ${imgs.length > 0 ? `<span class="row-issue-tag">📷 ${imgs.length} ảnh</span>` : ''}
+                    ${sub316Count > 0 ? `<span class="row-issue-tag">📌 ${sub316Count} vị trí</span>` : ''}
+                </div>
+            </div>
+            <button type="button" class="row-issue-edit-btn">✏️ Sửa lỗi</button>
+        `;
+    }
+
+    // === BOTTOM SHEET GHI NHẬN LỖI & CHỤP ẢNH (#issueBottomSheet) ===
+    function openIssueBottomSheet(id, initialStatus = null, advanceFocusOnSave = false) {
+        if (!id) return;
+        activeSheetCritId = id;
+        sheetAdvanceAfterSave = !!advanceFocusOnSave;
+
+        const curStatus = initialStatus || document.getElementById('s_' + id)?.value || 'Không đạt';
+        sheetStatusValue = (curStatus === 'Đang khắc phục') ? 'Đang khắc phục' : 'Không đạt';
+
+        const shortTitle = document.getElementById('short_lbl_' + id)?.innerText || extractCriteriaItemName(id, document.getElementById('lbl_' + id), false);
+        const fullLabel = document.getElementById('lbl_' + id)?.innerText || shortTitle;
+
+        const titleEl = document.getElementById('sheet_crit_title');
+        if (titleEl) titleEl.innerText = `${id.replace(/_/g, '.')} • ${shortTitle}`;
+
+        // Populate quick tags
+        const chipsWrap = document.getElementById('sheet_quick_chips');
+        if (chipsWrap) {
+            const tags = getContextQuickTags(id, fullLabel);
+            chipsWrap.innerHTML = tags.map(t => `<button type="button" class="quick-chip-btn" onclick="sheetAddQuickTag('${t.replace(/'/g, "\\'")}')">+ ${escapeHtml(t)}</button>`).join('');
+        }
+
+        // Special 13-position picker for 3_1_6
+        const sub316Wrap = document.getElementById('sheet_sub316_wrap');
+        const sub316Chips = document.getElementById('sheet_sub316_chips');
+        if (sub316Wrap && sub316Chips) {
+            if (id === '3_1_6') {
+                const origBoxes = Array.from(document.querySelectorAll('.sub-check-3_1_6'));
+                sub316Chips.innerHTML = origBoxes.map((cb, idx) => `
+                    <label>
+                        <input type="checkbox" class="sub-chip-check sheet-sub-316" data-orig-idx="${idx}" ${cb.checked ? 'checked' : ''} onchange="sheetSyncSub316(${idx}, this.checked)">
+                        <span class="sub-chip-label">+ ${escapeHtml(cb.value.split(' (')[0])}</span>
+                    </label>
+                `).join('');
+                sub316Wrap.style.display = 'block';
+            } else {
+                sub316Wrap.style.display = 'none';
+                sub316Chips.innerHTML = '';
+            }
+        }
+
+        // Load values from real underlying criterion inputs
+        const noteEl = document.getElementById('sheet_note');
+        const typeEl = document.getElementById('sheet_type');
+        const ptEl = document.getElementById('sheet_pt');
+        const rmdEl = document.getElementById('sheet_rmd');
+        const dtypeEl = document.getElementById('sheet_dtype');
+        const dateEl = document.getElementById('sheet_date');
+        const solEl = document.getElementById('sheet_sol');
+
+        if (noteEl) noteEl.value = document.getElementById('inote_' + id)?.value || '';
+        if (typeEl) typeEl.value = document.getElementById('itype_' + id)?.value || 'Ghi nhận trừ điểm tuân thủ';
+        if (ptEl) {
+            ptEl.value = document.getElementById('ipt_' + id)?.value || 'Trừ 1 điểm';
+            const canCustomDeduct = !currentUser || currentUser.role === 'admin' || !currentUser.perms || currentUser.perms.customDeduct !== false;
+            ptEl.disabled = !canCustomDeduct;
+        }
+        if (rmdEl) rmdEl.value = document.getElementById('irmd_' + id)?.value || 'Lần 1';
+        if (dtypeEl) dtypeEl.value = document.getElementById('idtype_' + id)?.value || 'date';
+        if (dateEl) dateEl.value = document.getElementById('idate_' + id)?.value || getOffsetDateISO(systemSettings.defaultDeadlineDays ?? 7);
+        if (solEl) solEl.value = document.getElementById('isol_' + id)?.value || DEFAULT_SOL_FAIL;
+
+        // Reset advanced panel to collapsed for clean look
+        document.getElementById('sheet_adv_panel')?.classList.remove('open');
+        const advBtn = document.getElementById('sheet_adv_btn');
+        if (advBtn) advBtn.innerText = '⚙️ Thời hạn khắc phục & Đề xuất xử lý ▾';
+
+        sheetRefreshStatusUI();
+        sheetOnTypeChange();
+        sheetOnDateTypeChange();
+        sheetRenderThumbs();
+
+        const saveBtn = document.getElementById('btn_sheet_save');
+        if (saveBtn) {
+            saveBtn.innerText = sheetAdvanceAfterSave ? '💾 Lưu & Sang câu tiếp ➔' : '💾 Lưu ghi nhận';
+        }
+
+        const overlay = document.getElementById('issueBottomSheet');
+        if (overlay) overlay.classList.add('open');
+    }
+
+    function sheetRefreshStatusUI() {
+        const isPending = (sheetStatusValue === 'Đang khắc phục');
+        document.getElementById('sheet_st_fail')?.classList.toggle('active', !isPending);
+        document.getElementById('sheet_st_pending')?.classList.toggle('active', isPending);
+        const kicker = document.getElementById('sheet_kicker');
+        if (kicker) {
+            kicker.innerText = isPending ? '⏳ Đang theo dõi / Khắc phục' : '🔴 Ghi nhận lỗi không đạt';
+            kicker.style.color = isPending ? '#d97706' : '#dc2626';
+        }
+        document.getElementById('btn_sheet_save')?.classList.toggle('pending-mode', isPending);
+    }
+
+    function sheetSetStatus(val) {
+        sheetStatusValue = (val === 'Đang khắc phục') ? 'Đang khắc phục' : 'Không đạt';
+        const typeEl = document.getElementById('sheet_type');
+        const solEl = document.getElementById('sheet_sol');
+        if (sheetStatusValue === 'Đang khắc phục') {
+            if (typeEl) typeEl.value = 'Theo dõi';
+            if (solEl && (!solEl.value.trim() || solEl.value.trim() === DEFAULT_SOL_FAIL)) solEl.value = DEFAULT_SOL_PENDING;
+        } else {
+            if (typeEl && typeEl.value === 'Theo dõi') typeEl.value = 'Ghi nhận trừ điểm tuân thủ';
+            if (solEl && (!solEl.value.trim() || solEl.value.trim() === DEFAULT_SOL_PENDING)) solEl.value = DEFAULT_SOL_FAIL;
+        }
+        sheetRefreshStatusUI();
+        sheetOnTypeChange();
+    }
+
+    function sheetSyncSub316(origIdx, checked) {
+        const origBoxes = document.querySelectorAll('.sub-check-3_1_6');
+        if (origBoxes[origIdx]) {
+            origBoxes[origIdx].checked = !!checked;
+        }
+    }
+
+    function sheetAddQuickTag(text) {
+        const noteEl = document.getElementById('sheet_note');
+        if (!noteEl) return;
+        const cur = noteEl.value.trim();
+        if (!cur) {
+            noteEl.value = text;
+        } else if (!cur.toLowerCase().includes(text.toLowerCase())) {
+            noteEl.value = cur + ', ' + text.toLowerCase();
+        }
+        noteEl.focus();
+    }
+
+    function sheetOnTypeChange() {
+        const typeVal = document.getElementById('sheet_type')?.value || '';
+        const ptWrap = document.getElementById('sheet_pt_wrap');
+        const rmdWrap = document.getElementById('sheet_rmd_wrap');
+        if (ptWrap) ptWrap.style.display = (typeVal === 'Ghi nhận trừ điểm tuân thủ') ? 'block' : 'none';
+        if (rmdWrap) rmdWrap.style.display = (typeVal === 'Nhắc nhở (không trừ điểm)') ? 'block' : 'none';
+    }
+
+    function sheetOnDateTypeChange() {
+        const dtVal = document.getElementById('sheet_dtype')?.value || 'date';
+        const isDate = (dtVal === 'date');
+        const dWrap = document.getElementById('sheet_date_wrap');
+        const pills = document.getElementById('sheet_dl_pills');
+        if (dWrap) dWrap.style.display = isDate ? 'block' : 'none';
+        if (pills) pills.style.display = isDate ? 'flex' : 'none';
+    }
+
+    function sheetToggleAdv() {
+        const panel = document.getElementById('sheet_adv_panel');
+        const btn = document.getElementById('sheet_adv_btn');
+        if (!panel) return;
+        const isOpen = panel.classList.toggle('open');
+        if (btn) btn.innerText = isOpen ? '⚙️ Thu gọn Thời hạn & Hướng xử lý ▲' : '⚙️ Thời hạn khắc phục & Đề xuất xử lý ▾';
+    }
+
+    function sheetSetQuickDeadline(days) {
+        const dtypeEl = document.getElementById('sheet_dtype');
+        const dateEl = document.getElementById('sheet_date');
+        if (dtypeEl) dtypeEl.value = 'date';
+        if (dateEl) dateEl.value = getOffsetDateISO(days);
+        sheetOnDateTypeChange();
+        showToast(`📅 Hạn khắc phục: ${days === 0 ? 'Hôm nay' : '+' + days + ' ngày'}`);
+    }
+
+    function sheetHandleImgUpload(event) {
+        if (!activeSheetCritId) return;
+        handleInlineImgUpload(activeSheetCritId, event);
+    }
+
+    function sheetRenderThumbs() {
+        const thumbsEl = document.getElementById('sheet_thumbs');
+        const cntEl = document.getElementById('sheet_img_cnt');
+        if (!thumbsEl || !activeSheetCritId) return;
+        const id = activeSheetCritId;
+        const imgs = inlineCriteriaImages[id] || [];
+        const tags = inlineCriteriaImgTags[id] || [];
+        if (cntEl) cntEl.innerText = imgs.length;
+        thumbsEl.innerHTML = imgs.map((src, i) => {
+            const tag = tags[i] || 'Trước KP';
+            const isAfter = tag === 'Sau KP';
+            return `
+                <div class="inline-thumb-wrap" title="Chạm vào ảnh để vẽ khoanh đỏ vị trí lỗi">
+                    <img src="${src}" onclick="openAnnotatorModal('inline', '${id}', ${i})">
+                    <button type="button" class="inline-thumb-tag ${isAfter ? 'after' : ''}" onclick="toggleInlineImgTag('${id}', ${i})">${tag}</button>
+                    <button type="button" class="inline-thumb-edit" onclick="openAnnotatorModal('inline', '${id}', ${i})">🖍️ Vẽ</button>
+                    <button type="button" class="inline-thumb-del" onclick="removeInlineThumb('${id}', ${i})">×</button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function closeIssueBottomSheet() {
+        const overlay = document.getElementById('issueBottomSheet');
+        if (overlay) overlay.classList.remove('open');
+        activeSheetCritId = null;
+        sheetAdvanceAfterSave = false;
+    }
+
+    function sheetRevertToPass() {
+        const id = activeSheetCritId;
+        if (!id) { closeIssueBottomSheet(); return; }
+        const rowBox = document.getElementById('row_box_' + id);
+        const passBtn = rowBox ? rowBox.querySelector('.btn-eval.pass') : null;
+        if (passBtn) setRate(id, 'Đạt', passBtn, true);
+        closeIssueBottomSheet();
+        if (auditSubView === 'stage' && stageViewMode === 'focus') renderFocusCard();
+        showToast("✔ Đã đổi tiêu chí về trạng thái Đạt!");
+    }
+
+    function saveIssueBottomSheet() {
+        const id = activeSheetCritId;
+        const shouldAdvance = sheetAdvanceAfterSave;
+        if (!id) { closeIssueBottomSheet(); return; }
+
+        // Đồng bộ trạng thái nếu người dùng đổi giữa Không đạt / Đang khắc phục trong sheet
+        const curVal = document.getElementById('s_' + id)?.value || '';
+        if (curVal !== sheetStatusValue) {
+            const rowBox = document.getElementById('row_box_' + id);
+            const targetBtn = rowBox ? rowBox.querySelector(sheetStatusValue === 'Đang khắc phục' ? '.btn-eval.pending' : '.btn-eval.fail') : null;
+            if (targetBtn) setRate(id, sheetStatusValue, targetBtn, true);
+        }
+
+        // Ghi ngược toàn bộ dữ liệu từ Bottom Sheet vào DOM chuẩn của tiêu chí
+        const setVal = (domId, val) => { const el = document.getElementById(domId); if (el) el.value = val; };
+        setVal('inote_' + id, (document.getElementById('sheet_note')?.value || '').trim());
+        setVal('itype_' + id, document.getElementById('sheet_type')?.value || 'Ghi nhận trừ điểm tuân thủ');
+        setVal('ipt_' + id, document.getElementById('sheet_pt')?.value || 'Trừ 1 điểm');
+        setVal('irmd_' + id, document.getElementById('sheet_rmd')?.value || 'Lần 1');
+        setVal('idtype_' + id, document.getElementById('sheet_dtype')?.value || 'date');
+        setVal('idate_' + id, document.getElementById('sheet_date')?.value || '');
+        setVal('isol_' + id, (document.getElementById('sheet_sol')?.value || '').trim() || DEFAULT_SOL_FAIL);
+
+        onInlineTypeChange(id, true);
+        onInlineDateTypeChange(id, true);
+        onInlineIssueChange(id, false);
+        syncRowIssueSummaryPill(id);
+
+        closeIssueBottomSheet();
+        showToast("💾 Đã lưu ghi nhận tồn tại!");
+
+        if (shouldAdvance && auditSubView === 'stage' && stageViewMode === 'focus') {
+            const rows = getStageRows(currentActiveTab);
+            if (focusCardIndex < rows.length - 1) {
+                focusCardIndex++;
+                focusShowSpec = false;
+                focusShowDesk13 = false;
+            }
+            renderFocusCard();
+        }
+    }
+
 
     // === BƯỚC 4: EXPORT HUB (RÀ SOÁT CHỐNG SÓT, TÙY CHỌN XUẤT PDF, EXCEL LẺ, COPY ZALO, CHẤM ĐV TIẾP) ===
     function syncExportOptionToPreview(type, checked) {
@@ -7982,7 +10152,7 @@
     const DEFAULT_SOL_LEGACY = 'Đơn vị chủ động khắc phục theo quy định.';
     const DEFAULT_SOL_PENDING = 'Đơn vị đã báo/chủ động phối hợp xử lý, tiếp tục theo dõi tiến độ.';
 
-    function setRate(id, value, btn) {
+    function setRate(id, value, btn, silentSheet = false) {
         if (currentUser && currentUser.role !== 'admin' && currentUser.perms && currentUser.perms.eval === false) {
             showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền chấm điểm!");
             return;
@@ -8063,9 +10233,13 @@
             removeInlineRowFromErrorList(id);
         }
 
+        syncRowIssueSummaryPill(id);
         countFail();
         saveDraft();
         if (isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery) applyFilterIssuesView();
+        if (!isRestoringDraft && !silentSheet && isIssue && typeof openIssueBottomSheet === 'function') {
+            openIssueBottomSheet(id, value, false);
+        }
     }
 
     function onInlineTypeChange(id, skipSync) {
@@ -8150,22 +10324,26 @@
         const cntEl = document.getElementById('icam_cnt_' + id);
         const thumbsEl = document.getElementById('ithumbs_' + id);
         if (cntEl) cntEl.innerText = imgs.length;
-        if (!thumbsEl) return;
-        thumbsEl.innerHTML = imgs.map((src, i) => {
-            const tag = tags[i] || 'Trước KP';
-            const isAfter = tag === 'Sau KP';
-            return `
-            <div class="inline-thumb-wrap" title="Chạm vào ảnh để vẽ khoanh đỏ vị trí lỗi">
-                <img src="${src}" onclick="openAnnotatorModal('inline', '${id}', ${i})">
-                <button type="button" class="inline-thumb-tag ${isAfter ? 'after' : ''}" onclick="toggleInlineImgTag('${id}', ${i})" title="Chạm để đổi nhãn Trước KP / Sau KP">${tag}</button>
-                <button type="button" class="inline-thumb-edit" onclick="openAnnotatorModal('inline', '${id}', ${i})">🖍️ Vẽ</button>
-                <button type="button" class="inline-thumb-del" onclick="removeInlineThumb('${id}', ${i})">×</button>
-            </div>
-        `}).join('');
+        if (thumbsEl) {
+            thumbsEl.innerHTML = imgs.map((src, i) => {
+                const tag = tags[i] || 'Trước KP';
+                const isAfter = tag === 'Sau KP';
+                return `
+                <div class="inline-thumb-wrap" title="Chạm vào ảnh để vẽ khoanh đỏ vị trí lỗi">
+                    <img src="${src}" onclick="openAnnotatorModal('inline', '${id}', ${i})">
+                    <button type="button" class="inline-thumb-tag ${isAfter ? 'after' : ''}" onclick="toggleInlineImgTag('${id}', ${i})" title="Chạm để đổi nhãn Trước KP / Sau KP">${tag}</button>
+                    <button type="button" class="inline-thumb-edit" onclick="openAnnotatorModal('inline', '${id}', ${i})">🖍️ Vẽ</button>
+                    <button type="button" class="inline-thumb-del" onclick="removeInlineThumb('${id}', ${i})">×</button>
+                </div>
+            `}).join('');
+        }
+        if (typeof syncRowIssueSummaryPill === 'function') syncRowIssueSummaryPill(id);
+        if (activeSheetCritId === id && typeof sheetRenderThumbs === 'function') sheetRenderThumbs();
     }
 
     function onInlineIssueChange(id, useDebounce = false) {
         syncInlineRowToErrorList(id);
+        if (typeof syncRowIssueSummaryPill === 'function') syncRowIssueSummaryPill(id);
         countFail();
         if (useDebounce) {
             scheduleSaveDraft(400);
@@ -8506,6 +10684,11 @@
         }
         updateSubHeaderBadges();
         updateWizardAndStageFooter();
+        if (typeof renderAuditMapCards === 'function') renderAuditMapCards();
+        if (typeof updateTopbarV2 === 'function') updateTopbarV2();
+        if (auditSubView === 'stage' && stageViewMode === 'focus' && typeof renderFocusCard === 'function') {
+            renderFocusCard();
+        }
         if (currentActiveTab === 9) {
             refreshExportHubPanel();
         }
@@ -8526,10 +10709,22 @@
     function applyFilterIssuesView() {
         const isFiltering = isFilterIssuesOnly || isFilterUnverifiedOnly || (currentSearchQuery && currentSearchQuery.length > 0);
         document.body.classList.toggle('is-filtering-active', !!isFiltering);
+
+        // Khi lọc từ Bản đồ, ẩn tạm lưới 7 chặng và hiện kết quả lọc ngay bên dưới ô tìm kiếm
+        const journeySec = document.getElementById('map_journey_sections');
+        const filterBanner = document.getElementById('map_filter_active_banner');
+        const bannerText = document.getElementById('map_filter_banner_text');
+
+        let totalMatched = 0;
+
         ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach((secId, idx) => {
             const container = document.getElementById(`${secId}_container`);
             const grp = document.getElementById(`grp${idx + 1}`);
             if (!container) return;
+
+            if (isFiltering) {
+                container.querySelectorAll('.stage-hidden').forEach(el => el.classList.remove('stage-hidden'));
+            }
 
             let hasVisibleInSec = false;
             let currentSubHeader = null;
@@ -8558,6 +10753,7 @@
                     if (shouldShow) {
                         hasVisibleInSec = true;
                         currentSubHasVisible = true;
+                        totalMatched++;
                     }
                     if (isFiltering) {
                         child.classList.toggle('filtered-hidden', !shouldShow);
@@ -8573,17 +10769,32 @@
 
             const activeStage = AUDIT_STAGES.find(s => s.step === currentActiveTab);
             if (grp) {
-                if (isFiltering && currentActiveTab >= 1 && currentActiveTab <= 7) {
+                if (isFiltering) {
                     grp.classList.toggle('show', hasVisibleInSec);
-                } else {
+                } else if (auditSubView === 'stage' && stageViewMode === 'list') {
                     grp.classList.toggle('show', !!(activeStage && grp.id === activeStage.grpId));
+                } else {
+                    grp.classList.remove('show');
                 }
             }
         });
-        if (!isFiltering) {
+
+        if (auditSubView === 'map') {
+            if (journeySec) journeySec.style.display = isFiltering ? 'none' : 'block';
+            if (filterBanner) filterBanner.classList.toggle('show', !!isFiltering);
+            if (bannerText && isFiltering) {
+                const modeLabel = isFilterIssuesOnly
+                    ? 'các tiêu chí có lỗi'
+                    : (isFilterUnverifiedOnly ? 'các tiêu chí chưa kiểm' : `từ khóa "${currentSearchQuery}"`);
+                bannerText.innerText = `🔎 Tìm thấy ${totalMatched} mục khớp ${modeLabel}`;
+            }
+        }
+
+        if (!isFiltering && auditSubView === 'stage') {
             applyStageSubFiltering(currentActiveTab);
         }
         updateWizardAndStageFooter();
+        if (typeof syncFabVisibility === 'function') syncFabVisibility();
     }
 
     function renderStagedErrorImages() {
@@ -9801,7 +12012,10 @@
         renderStaff();
         renderErrors();
         countFail();
-        switchStepTab(1);
+        stageViewMode = 'list';
+        focusCardIndex = 0;
+        if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet();
+        if (typeof openAuditMap === 'function') openAuditMap(true);
         isRestoringDraft = false;
 
         const statusEl = document.getElementById('draft_status_text');
@@ -10094,33 +12308,28 @@
 
     function focusMissingCriterion(rid) {
         const targetStage = getStageForCriterionId(rid);
+        stageViewMode = 'list';
         switchStepTab(targetStage);
 
         const rowBox = document.getElementById('row_box_' + rid);
         if (!rowBox) return;
 
         if (rowBox.classList.contains('filtered-hidden')) {
-            clearSearchCriteria();
-            if (isFilterUnverifiedOnly) {
-                isFilterUnverifiedOnly = false;
-                document.getElementById('btn_filter_unverified')?.classList.remove('active-unverified');
-                updateMobileSearchToggleUI();
-                applyFilterIssuesView();
-            }
+            clearAllMapFilters();
         }
         if (rowBox.classList.contains('collapsed-by-sub')) {
             const subId = rowBox.getAttribute('data-parent-sub');
             if (subId) toggleSubHeaderGroup(subId);
         }
 
+        const curVal = document.getElementById('s_' + rid)?.value || 'Đạt';
         setTimeout(() => {
             rowBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
             rowBox.classList.remove('row-focus-pulse');
             void rowBox.offsetWidth;
             rowBox.classList.add('row-focus-pulse');
-            const noteEl = document.getElementById('inote_' + rid);
-            if (noteEl && noteEl.offsetParent !== null) {
-                noteEl.focus({ preventScroll: true });
+            if (curVal === 'Không đạt' || curVal === 'Đang khắc phục') {
+                openIssueBottomSheet(rid, curVal, false);
             }
             setTimeout(() => rowBox.classList.remove('row-focus-pulse'), 2400);
         }, 120);
@@ -10441,7 +12650,7 @@
     }
 
     function closePreview() {
-        setAppScreen('audit');
+        setAppScreen('audit', { preserveSubView: true });
         document.title = "Phiếu Đánh Giá CLDV tại ĐVKD";
     }
 
