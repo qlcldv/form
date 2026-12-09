@@ -1069,6 +1069,184 @@
         }
         .quick-acc-btn.admin { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
 
+        /* === MÀN HÌNH 2: SẢNH KHỞI TẠO PHIÊN ĐÁNH GIÁ (START HUB) === */
+        .start-hub-screen {
+            display: none;
+            min-height: 100vh;
+            padding: 16px 12px 32px 12px;
+            background: linear-gradient(180deg, #eff6ff 0%, #f1f5f9 45%, #f8fafc 100%);
+        }
+        .start-hub-container {
+            max-width: 520px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            animation: fadeIn 0.2s ease-out;
+        }
+        .hub-hero-bar {
+            background: linear-gradient(135deg, #002b6b 0%, #0052cc 65%, #0284c7 100%);
+            color: #fff;
+            border-radius: 16px;
+            padding: 14px 16px;
+            box-shadow: 0 8px 20px rgba(0, 51, 128, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .hub-hero-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .hub-logo-chip {
+            background: #fff;
+            border-radius: 9px;
+            padding: 5px 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .hub-logo-chip img {
+            max-height: 24px;
+            max-width: 84px;
+            object-fit: contain;
+        }
+        .hub-card {
+            background: #fff;
+            border: 1px solid var(--slate-200);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--shadow-md);
+        }
+        .hub-resume-card {
+            background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+            border: 1.5px solid #fcd34d;
+            border-left: 5px solid #f59e0b;
+        }
+        .hub-card-title {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--slate-900);
+            margin: 0 0 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .hub-resume-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 8px 0 12px 0;
+        }
+        .hub-resume-pill {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 20px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            color: var(--slate-700);
+        }
+        .hub-resume-pill.warn { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+        .hub-resume-pill.ok { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+        .hub-resume-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn-hub-primary {
+            width: 100%;
+            background: linear-gradient(135deg, #0052cc 0%, #0284c7 100%);
+            color: #fff;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14.5px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0, 82, 204, 0.28);
+            transition: transform 0.12s;
+        }
+        .btn-hub-primary:active { transform: scale(0.985); }
+        .btn-hub-resume {
+            flex: 1 1 160px;
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            color: #fff;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25);
+        }
+        .btn-hub-secondary {
+            flex: 1 1 150px;
+            background: #fff;
+            color: var(--primary-dark);
+            border: 1px solid #93c5fd;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .hub-field {
+            margin-bottom: 12px;
+        }
+        .hub-field .form-control {
+            font-size: 16px;
+            padding: 10px 12px;
+            border-radius: 10px;
+        }
+        .hub-field-error {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16) !important;
+        }
+        .hub-shortcuts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .btn-hub-shortcut {
+            flex: 1 1 130px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 12px;
+            border-radius: 11px;
+            border: 1px solid var(--slate-200);
+            background: #fff;
+            color: var(--slate-800);
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-hub-shortcut.admin { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
+        .btn-hub-shortcut.logout { color: #dc2626; border-color: #fecaca; }
+        .btn-back-hub-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+            border: 1px solid #bfdbfe;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-back-hub-pill:hover { background: #dbeafe; }
+
         /* User Badge trên Header */
         .user-session-pill {
             display: inline-flex;
@@ -2571,10 +2749,90 @@
     </div>
 </div>
 
-<div class="app-container" id="inputScreen">
+<!-- MÀN HÌNH 2: SẢNH KHỞI TẠO PHIÊN ĐÁNH GIÁ (SAU ĐĂNG NHẬP) -->
+<div class="start-hub-screen" id="startHubScreen">
+    <div class="start-hub-container">
+        <div class="hub-hero-bar">
+            <div class="hub-hero-left">
+                <div class="hub-logo-chip">
+                    <img src="Logo.png" alt="VAB Logo" onerror="this.style.display='none'; this.parentElement.innerHTML='<b style=\'color:#004a99;font-size:12px;\'>VIETABANK</b>';">
+                </div>
+                <div style="min-width:0;">
+                    <div style="font-size:11px; opacity:0.86; font-weight:600;">ĐÁNH GIÁ CLDV TẠI ĐVKD • 2026</div>
+                    <div style="font-size:14.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                        👋 <span id="hub_user_name">Đánh giá viên</span>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="user-session-pill" onclick="openUserProfileModal()" style="cursor:pointer; flex-shrink:0;" title="Xem tài khoản / Đổi mật khẩu">
+                <span class="role-tag" id="hub_user_role_tag">USER</span>
+                <span style="font-size:11px;">⚙️</span>
+            </button>
+        </div>
+
+        <!-- KHỐI A: CHỈ HIỆN KHI TÀI KHOẢN NÀY ĐANG CÓ PHIẾU CHẤM DỞ -->
+        <div class="hub-card hub-resume-card" id="hub_resume_card" style="display:none;">
+            <div class="hub-card-title">
+                <span>📌 Phiếu đang đánh giá dở</span>
+                <button type="button" onclick="discardUserDraftFromHub()" style="background:none; border:none; color:#b91c1c; font-size:11.5px; font-weight:700; cursor:pointer; padding:2px 6px;">🗑 Hủy nháp</button>
+            </div>
+            <div style="font-size:14px; color:var(--slate-900); line-height:1.45;">
+                🏢 <b id="hub_resume_dvkd">---</b> <span style="color:#94a3b8;">•</span> 📅 <span id="hub_resume_date">--/--/----</span>
+            </div>
+            <div class="hub-resume-meta" id="hub_resume_meta"></div>
+            <div class="hub-resume-actions">
+                <button type="button" class="btn-hub-resume" onclick="resumeUserDraftFromHub()">▶ Tiếp tục chấm phiếu này</button>
+                <button type="button" class="btn-hub-secondary" onclick="archiveDraftAndFocusNew()">📥 Cất Giỏ &amp; Tạo mới</button>
+            </div>
+        </div>
+
+        <!-- KHỐI B: TẠO PHIẾU ĐÁNH GIÁ MỚI (FORM TRẮNG) -->
+        <div class="hub-card" id="hub_new_audit_card">
+            <div class="hub-card-title">
+                <span>✨ Bắt đầu phiếu đánh giá mới</span>
+                <span style="font-size:11px; color:var(--slate-500); font-weight:600;">Form trắng 100%</span>
+            </div>
+            <div class="hub-field">
+                <label class="input-label">🏢 Đơn vị kinh doanh (<span id="hub_unit_count_label">98</span> ĐVKD) <span style="color:#dc2626;">*</span>:</label>
+                <input type="text" id="hub_inp_dvkd" class="form-control" list="dvkd_list" placeholder="Chọn hoặc gõ tên ĐVKD cần chấm..." oninput="this.classList.remove('hub-field-error')">
+            </div>
+            <div class="hub-field">
+                <label class="input-label">📅 Ngày đánh giá:</label>
+                <input type="date" id="hub_inp_date" class="form-control">
+            </div>
+            <div class="hub-field" style="margin-bottom:14px;">
+                <label class="input-label">👤 Cán bộ đánh giá:</label>
+                <select id="hub_inp_user" class="form-control">
+                    <option value="">-- Chọn Cán bộ --</option>
+                </select>
+            </div>
+            <button type="button" class="btn-hub-primary" onclick="startNewAuditFromHub()">
+                🚀 BẮT ĐẦU ĐÁNH GIÁ ➔
+            </button>
+        </div>
+
+        <!-- KHỐI C: PHÍM TẮT NHANH -->
+        <div class="hub-shortcuts">
+            <button type="button" class="btn-hub-shortcut" onclick="openBasketModal()">
+                📂 Giỏ ĐVKD (<span id="hub_basket_cnt">0</span>)
+            </button>
+            <button type="button" class="btn-hub-shortcut admin" id="hub_btn_admin" style="display:none;" onclick="openAdminCenterModal()">
+                ⚙️ Quản trị Admin
+            </button>
+            <button type="button" class="btn-hub-shortcut logout" onclick="logoutCurrentUser()">
+                🚪 Đăng xuất
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="app-container" id="inputScreen" style="display:none;">
     <!-- HEADER SIÊU GỌN 1 DÒNG CHỈ HIỆN TRÊN ĐIỆN THOẠI (~52PX) -->
     <div class="mobile-compact-header" id="mobileCompactHeader">
-        <button type="button" class="mob-unit-trigger" onclick="toggleUnitInfoCard()" title="Chạm để chọn hoặc sửa ĐVKD, ngày &amp; cán bộ">
+        <button type="button" class="btn-mob-hdr" onclick="backToStartHubScreen()" title="Về màn hình Khởi tạo / Đổi ĐVKD" style="min-width:34px; padding:0 8px;">
+            🏠
+        </button>
+        <button type="button" class="mob-unit-trigger" onclick="toggleUnitInfoCard()" title="Chạm để sửa nhanh ĐVKD, ngày &amp; cán bộ">
             <span class="mob-unit-main" id="mob_unit_name">🏢 Chọn ĐVKD... ▾</span>
             <span class="mob-unit-sub" id="mob_unit_sub">📅 --/--/---- • 👤 Chưa chọn CB</span>
         </button>
@@ -2636,13 +2894,16 @@
         </div>
     </div>
 
-    <!-- KHỐI THÔNG TIN ĐƠN VỊ (CÓ THỂ THU GỌN 1 DÒNG ĐỂ TIẾT KIỆM KHÔNG GIAN) -->
-    <div class="info-card expanded" id="unit_info_card">
+    <!-- KHỐI THÔNG TIN ĐƠN VỊ (MẶC ĐỊNH THU GỌN 1 DÒNG VÌ ĐÃ CHỌN Ở MÀN HÌNH KHỞI TẠO) -->
+    <div class="info-card" id="unit_info_card">
         <div class="info-summary-bar" onclick="toggleUnitInfoCard()">
             <div class="info-summary-text" id="unit_summary_label">
                 <span>🏢 <b>Chưa chọn ĐVKD</b></span> <span style="color:#94a3b8;">•</span> <span>📅 --/--/----</span> <span style="color:#94a3b8;">•</span> <span>👤 Chưa chọn CB</span>
             </div>
-            <button type="button" class="info-toggle-btn" id="unit_toggle_btn">Thu gọn ▲</button>
+            <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+                <button type="button" class="btn-back-hub-pill" onclick="event.stopPropagation(); backToStartHubScreen();" title="Quay về màn hình Khởi tạo để đổi ĐVKD hoặc tạo phiếu mới">🏠 Đổi ĐVKD</button>
+                <button type="button" class="info-toggle-btn" id="unit_toggle_btn">Sửa ▼</button>
+            </div>
         </div>
         <div class="info-body">
             <div class="info-grid">
@@ -2969,13 +3230,13 @@
 </div>
 
 <!-- NÚT NỔI LÊN ĐẦU TRANG & TỚI LỖI TIẾP THEO -->
-<div class="floating-quick-jump" id="floatingQuickJump">
+<div class="floating-quick-jump" id="floatingQuickJump" style="display:none;">
     <button type="button" class="btn-float-jump" onclick="jumpToNextIssueRow()" title="Cuộn tới mục lỗi tiếp theo">⚠️</button>
     <button type="button" class="btn-float-jump" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Lên đầu trang">↑</button>
 </div>
 
 <!-- THANH FLOATING BAR CỐ ĐỊNH DƯỚI ĐÁY -->
-<div class="fab-bar">
+<div class="fab-bar" style="display:none;">
     <div class="fab-metrics">
         <span class="kpi-pill score" id="fab_score_summary">⭐ Điểm: 100/100 (-0đ)</span>
         <span class="kpi-pill fail">⚠️ Tồn tại: <span id="count_fail">0</span></span>
@@ -3008,6 +3269,9 @@
         </div>
 
         <div class="mob-sheet-grid">
+            <button type="button" class="mob-sheet-action" style="grid-column:1 / -1; background:#eff6ff; border-color:#bfdbfe; color:#003380;" onclick="closeMobileMenuSheet(); backToStartHubScreen();">
+                <span>🏠</span><span>Về màn hình Khởi tạo / Đổi ĐVKD</span>
+            </button>
             <button type="button" class="mob-sheet-action" onclick="closeMobileMenuSheet(); saveCurrentToBasket();">
                 <span>📥</span><span>Lưu vào Giỏ</span>
             </button>
@@ -4404,6 +4668,8 @@
     function updateUnitCountBadgeUI() {
         const el = document.getElementById('unit_count_label');
         if (el) el.innerText = unitList.length;
+        const hubEl = document.getElementById('hub_unit_count_label');
+        if (hubEl) hubEl.innerText = unitList.length;
     }
 
     function saveUsersDB() {
@@ -4414,14 +4680,17 @@
     }
 
     function syncEvaluatorDropdownFromUsersDB() {
-        const sel = document.getElementById('inp_user');
-        if (!sel) return;
-        const curVal = sel.value;
         const activeUsers = usersDB.filter(u => u.active !== false);
-        sel.innerHTML = `<option value="">-- Chọn Cán bộ --</option>` + activeUsers.map((u, idx) =>
+        const optionsHtml = `<option value="">-- Chọn Cán bộ --</option>` + activeUsers.map((u, idx) =>
             `<option value="${escapeHtml(u.fullName)}">${idx + 1}. ${escapeHtml(u.fullName)} (${u.role === 'admin' ? 'Admin' : 'CB ĐG'})</option>`
         ).join('');
-        if (curVal) sel.value = curVal;
+        ['inp_user', 'hub_inp_user'].forEach(selId => {
+            const sel = document.getElementById(selId);
+            if (!sel) return;
+            const curVal = sel.value;
+            sel.innerHTML = optionsHtml;
+            if (curVal) sel.value = curVal;
+        });
         renderLoginQuickChips();
     }
 
@@ -4445,7 +4714,7 @@
         document.getElementById('login_error_msg').style.display = 'none';
     }
 
-    function handleLoginSubmit(e) {
+    async function handleLoginSubmit(e) {
         if (e) e.preventDefault();
         const uInput = (document.getElementById('login_username').value || '').trim().toLowerCase();
         const pInput = (document.getElementById('login_password').value || '').trim();
@@ -4470,27 +4739,332 @@
         }
 
         errBox.style.display = 'none';
-        setActiveSessionUser(found);
+        await setActiveSessionUser(found, { openHub: true });
         appendAuditLog(`Đăng nhập hệ thống (${found.role === 'admin' ? 'Admin' : 'User'})`);
         showToast(`👋 Xin chào ${found.fullName} (${found.role === 'admin' ? 'Quản trị viên' : 'Đánh giá viên'})!`);
     }
 
-    function setActiveSessionUser(userObj) {
+    let isAuditSessionActive = false;
+    let _cachedHubDraft = null;
+
+    function getUserDraftKey(username) {
+        const u = (username || (currentUser && currentUser.username) || '').trim().toLowerCase();
+        return u ? `${DRAFT_STORAGE_KEY}__${u}` : null;
+    }
+
+    function persistSessionState() {
+        if (!currentUser) return;
+        try {
+            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+                username: currentUser.username,
+                inAudit: !!isAuditSessionActive
+            }));
+        } catch (e) {}
+    }
+
+    function setAppScreen(screenName) {
+        const loginEl = document.getElementById('loginOverlay');
+        const hubEl = document.getElementById('startHubScreen');
+        const inputEl = document.getElementById('inputScreen');
+        const printEl = document.getElementById('print-section');
+        const fabEl = document.querySelector('.fab-bar');
+        const jumpEl = document.getElementById('floatingQuickJump');
+
+        if (screenName === 'login') {
+            isAuditSessionActive = false;
+            if (loginEl) loginEl.style.display = 'flex';
+            if (hubEl) hubEl.style.display = 'none';
+            if (inputEl) inputEl.style.display = 'none';
+            if (printEl) printEl.style.display = 'none';
+            if (fabEl) fabEl.style.display = 'none';
+            if (jumpEl) jumpEl.style.display = 'none';
+            document.body.classList.add('login-locked');
+        } else if (screenName === 'hub') {
+            isAuditSessionActive = false;
+            if (loginEl) loginEl.style.display = 'none';
+            if (hubEl) hubEl.style.display = 'block';
+            if (inputEl) inputEl.style.display = 'none';
+            if (printEl) printEl.style.display = 'none';
+            if (fabEl) fabEl.style.display = 'none';
+            if (jumpEl) jumpEl.style.display = 'none';
+            document.body.classList.remove('login-locked');
+            persistSessionState();
+            refreshStartHubUI();
+            window.scrollTo(0, 0);
+        } else if (screenName === 'audit') {
+            isAuditSessionActive = true;
+            if (loginEl) loginEl.style.display = 'none';
+            if (hubEl) hubEl.style.display = 'none';
+            if (inputEl) inputEl.style.display = 'block';
+            if (printEl) printEl.style.display = 'none';
+            if (fabEl) fabEl.style.display = 'flex';
+            if (jumpEl) jumpEl.style.display = 'flex';
+            document.body.classList.remove('login-locked');
+            persistSessionState();
+            window.scrollTo(0, 0);
+        } else if (screenName === 'print') {
+            isAuditSessionActive = true;
+            if (loginEl) loginEl.style.display = 'none';
+            if (hubEl) hubEl.style.display = 'none';
+            if (inputEl) inputEl.style.display = 'none';
+            if (printEl) printEl.style.display = 'block';
+            if (fabEl) fabEl.style.display = 'none';
+            if (jumpEl) jumpEl.style.display = 'none';
+            document.body.classList.remove('login-locked');
+            window.scrollTo(0, 0);
+        }
+    }
+
+    async function readUserDraftRaw(username) {
+        const key = getUserDraftKey(username);
+        if (!key) return null;
+        try {
+            let data = await idbGetItem(key);
+            if (!data) {
+                const raw = localStorage.getItem(key);
+                if (raw) data = JSON.parse(raw);
+            }
+            return (data && typeof data === 'object') ? data : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function clearUserDraftStorage(username) {
+        const key = getUserDraftKey(username);
+        if (!key) return;
+        try { localStorage.removeItem(key); } catch (e) {}
+        idbRemoveItem(key);
+    }
+
+    function hasMeaningfulDraft(data) {
+        if (!data || typeof data !== 'object') return false;
+        const hasDvkd = !!(data.dvkd && String(data.dvkd).trim());
+        const hasErr = Array.isArray(data.errorList) && data.errorList.length > 0;
+        const hasStaff = Array.isArray(data.staffList) && data.staffList.length > 0;
+        const hasVerified = data.verifiedCriteriaMap && Object.keys(data.verifiedCriteriaMap).some(k => data.verifiedCriteriaMap[k]);
+        return hasDvkd || hasErr || hasStaff || hasVerified;
+    }
+
+    function archiveDraftObjectToBasket(draftObj) {
+        if (!draftObj || !draftObj.dvkd || !String(draftObj.dvkd).trim()) return false;
+        const dvkd = String(draftObj.dvkd).trim();
+        const dateVal = draftObj.date || getLocalDateISO(0);
+        const key = `${dvkd}__${dateVal}`;
+        const basket = getUnitBasket();
+        const item = Object.assign({}, draftObj, {
+            ownerUsername: currentUser ? currentUser.username : (draftObj.ownerUsername || 'guest'),
+            savedAt: draftObj.savedAt || new Date().toLocaleTimeString('vi-VN'),
+            savedDateFull: draftObj.savedDateFull || new Date().toLocaleString('vi-VN')
+        });
+        basket[key] = item;
+        persistUnitBasket(basket);
+        updateBasketCountBadge();
+        return true;
+    }
+
+    async function refreshStartHubUI() {
+        if (!currentUser) return;
+        const isAdmin = currentUser.role === 'admin';
+        const hubName = document.getElementById('hub_user_name');
+        const hubRole = document.getElementById('hub_user_role_tag');
+        const hubAdminBtn = document.getElementById('hub_btn_admin');
+        if (hubName) hubName.innerText = currentUser.fullName;
+        if (hubRole) {
+            hubRole.innerText = isAdmin ? 'ADMIN' : 'USER';
+            hubRole.classList.toggle('admin', isAdmin);
+        }
+        if (hubAdminBtn) hubAdminBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+        updateUnitCountBadgeUI();
+        updateBasketCountBadge();
+
+        // Đồng bộ ngày mặc định hôm nay & cán bộ đánh giá
+        const hubDate = document.getElementById('hub_inp_date');
+        if (hubDate && !hubDate.value) hubDate.value = getLocalDateISO(0);
+        const hubUser = document.getElementById('hub_inp_user');
+        if (hubUser) {
+            syncEvaluatorDropdownFromUsersDB();
+            hubUser.value = currentUser.fullName;
+            hubUser.disabled = (!isAdmin && systemSettings.lockEvaluatorName !== false);
+        }
+        const hubDvkd = document.getElementById('hub_inp_dvkd');
+        if (hubDvkd) hubDvkd.classList.remove('hub-field-error');
+
+        // Kiểm tra xem tài khoản NÀY có phiếu làm dở không
+        const draft = await readUserDraftRaw(currentUser.username);
+        const resumeCard = document.getElementById('hub_resume_card');
+        if (hasMeaningfulDraft(draft)) {
+            _cachedHubDraft = draft;
+            const dvkdText = (draft.dvkd || '').trim() || 'Chưa đặt tên ĐVKD';
+            const dateText = draft.date ? draft.date.split('-').reverse().join('/') : '--/--/----';
+            const errCnt = Array.isArray(draft.errorList) ? draft.errorList.length : 0;
+            const stfCnt = Array.isArray(draft.staffList) ? draft.staffList.length : 0;
+            const verCnt = draft.verifiedCriteriaMap ? Object.keys(draft.verifiedCriteriaMap).filter(k => draft.verifiedCriteriaMap[k]).length : 0;
+            const totalIssues = errCnt + stfCnt;
+
+            const dvkdEl = document.getElementById('hub_resume_dvkd');
+            const dateEl = document.getElementById('hub_resume_date');
+            const metaEl = document.getElementById('hub_resume_meta');
+            if (dvkdEl) dvkdEl.innerText = dvkdText;
+            if (dateEl) dateEl.innerText = dateText;
+            if (metaEl) {
+                metaEl.innerHTML = `
+                    <span class="hub-resume-pill ${totalIssues > 0 ? 'warn' : 'ok'}">${totalIssues > 0 ? `⚠️ ${totalIssues} tồn tại` : '✔ Chưa có lỗi'}</span>
+                    <span class="hub-resume-pill">👁️ Đã kiểm ${verCnt} mục</span>
+                    ${draft.savedAt ? `<span class="hub-resume-pill">💾 Lưu lúc ${escapeHtml(draft.savedAt)}</span>` : ''}
+                `;
+            }
+            if (resumeCard) resumeCard.style.display = 'block';
+        } else {
+            _cachedHubDraft = null;
+            if (resumeCard) resumeCard.style.display = 'none';
+        }
+    }
+
+    function startNewAuditFromHub() {
+        const dvkdInput = document.getElementById('hub_inp_dvkd');
+        const dateInput = document.getElementById('hub_inp_date');
+        const userInput = document.getElementById('hub_inp_user');
+        const newDvkd = (dvkdInput?.value || '').trim();
+        if (!newDvkd) {
+            if (dvkdInput) {
+                dvkdInput.classList.add('hub-field-error');
+                dvkdInput.focus();
+            }
+            showToast("⚠️ Vui lòng chọn hoặc nhập Tên ĐVKD trước khi bắt đầu đánh giá!");
+            return;
+        }
+        const newDate = (dateInput?.value || '') || getLocalDateISO(0);
+        const newUser = (userInput?.value || '') || (currentUser ? currentUser.fullName : '');
+
+        const launchBlankAudit = () => {
+            confirmClearDraft(true, true);
+            document.getElementById('inp_dvkd').value = newDvkd;
+            document.getElementById('inp_date').value = newDate;
+            document.getElementById('inp_user').value = newUser;
+            updateUnitSummaryBar();
+
+            const card = document.getElementById('unit_info_card');
+            const btn = document.getElementById('unit_toggle_btn');
+            if (card) card.classList.remove('expanded');
+            if (btn) btn.innerText = 'Sửa ▼';
+
+            if (dvkdInput) dvkdInput.value = '';
+            _cachedHubDraft = null;
+            setAppScreen('audit');
+            saveDraft();
+            showToast(`🚀 Bắt đầu đánh giá ${newDvkd}!`);
+        };
+
+        if (_cachedHubDraft && hasMeaningfulDraft(_cachedHubDraft)) {
+            const oldUnit = (_cachedHubDraft.dvkd || '').trim() || 'Phiếu cũ';
+            openConfirmActionModal(
+                '📌 Có phiếu đang đánh giá dở',
+                `Bạn đang có phiếu chấm dở của <b>${escapeHtml(oldUnit)}</b>.<br><br>Khi tạo phiếu trắng mới cho <b>${escapeHtml(newDvkd)}</b>, hệ thống sẽ <b>tự động cất phiếu cũ vào Giỏ ĐVKD</b> để tránh mất dữ liệu. Bạn muốn tiếp tục?`,
+                () => {
+                    archiveDraftObjectToBasket(_cachedHubDraft);
+                    launchBlankAudit();
+                },
+                '#0052cc',
+                'Cất phiếu cũ & Bắt đầu mới'
+            );
+        } else {
+            launchBlankAudit();
+        }
+    }
+
+    async function resumeUserDraftFromHub() {
+        if (!currentUser) return;
+        const ok = await loadDraft(currentUser.username);
+        if (!ok) {
+            showToast("⚠️ Không tìm thấy bản nháp. Mời tạo phiếu đánh giá mới!");
+            refreshStartHubUI();
+            return;
+        }
+        const card = document.getElementById('unit_info_card');
+        const btn = document.getElementById('unit_toggle_btn');
+        if (card) card.classList.remove('expanded');
+        if (btn) btn.innerText = 'Sửa ▼';
+        setAppScreen('audit');
+        showToast(`▶ Đang tiếp tục chấm: ${document.getElementById('inp_dvkd').value || 'Phiếu nháp'}!`);
+    }
+
+    function archiveDraftAndFocusNew() {
+        if (_cachedHubDraft && hasMeaningfulDraft(_cachedHubDraft)) {
+            const archived = archiveDraftObjectToBasket(_cachedHubDraft);
+            clearUserDraftStorage(currentUser?.username);
+            _cachedHubDraft = null;
+            refreshStartHubUI();
+            showToast(archived ? "📥 Đã cất phiếu dở vào Giỏ ĐVKD! Mời chọn ĐVKD mới." : "✔ Đã dọn bản nháp! Mời chọn ĐVKD mới.");
+        }
+        const inp = document.getElementById('hub_inp_dvkd');
+        if (inp) inp.focus();
+    }
+
+    function discardUserDraftFromHub() {
+        if (!_cachedHubDraft) return;
+        const oldUnit = (_cachedHubDraft.dvkd || '').trim() || 'Phiếu nháp';
+        openConfirmActionModal(
+            'Xác nhận hủy bản nháp',
+            `Bạn có chắc muốn xóa bản nháp đang chấm dở của <b>${escapeHtml(oldUnit)}</b>? (Nếu muốn giữ lại, hãy bấm <b>Cất Giỏ & Tạo mới</b>.)`,
+            () => {
+                clearUserDraftStorage(currentUser?.username);
+                _cachedHubDraft = null;
+                confirmClearDraft(true, false);
+                refreshStartHubUI();
+                showToast("🗑 Đã hủy bản nháp cũ!");
+            },
+            '#dc2626',
+            'Xóa bản nháp'
+        );
+    }
+
+    function backToStartHubScreen() {
+        if (!currentUser) {
+            setAppScreen('login');
+            return;
+        }
+        if (isAuditSessionActive) {
+            saveDraft();
+        }
+        setAppScreen('hub');
+    }
+
+    async function setActiveSessionUser(userObj, options = {}) {
         currentUser = userObj;
-        try { localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: userObj.username })); } catch (e) {}
-        document.getElementById('loginOverlay').style.display = 'none';
-        document.body.classList.remove('login-locked');
+        adminInlineEditActive = false;
         applyUserPermissionsToUI();
+
+        if (options.resumeAuditIfPossible) {
+            const restored = await loadDraft(userObj.username);
+            if (restored && hasMeaningfulDraft(collectCurrentFormState())) {
+                const card = document.getElementById('unit_info_card');
+                const btn = document.getElementById('unit_toggle_btn');
+                if (card) card.classList.remove('expanded');
+                if (btn) btn.innerText = 'Sửa ▼';
+                setAppScreen('audit');
+                return;
+            }
+        }
+        // Mặc định khi vừa đăng nhập mới: đưa về form trắng nền & mở Màn hình 2 (Khởi tạo phiên chấm)
+        confirmClearDraft(true, false);
+        setAppScreen('hub');
     }
 
     function logoutCurrentUser() {
+        if (currentUser && isAuditSessionActive) {
+            saveDraft();
+        }
         closeUserProfileModal();
         closeAdminCenterModal();
+        closeMobileMenuSheet();
         currentUser = null;
+        adminInlineEditActive = false;
+        _cachedHubDraft = null;
         try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
         document.getElementById('login_password').value = '';
-        document.getElementById('loginOverlay').style.display = 'flex';
-        document.body.classList.add('login-locked');
+        confirmClearDraft(true, false);
+        setAppScreen('login');
         showToast("🚪 Đã đăng xuất khỏi phiên làm việc!");
     }
 
@@ -7540,15 +8114,18 @@
     }
 
     function saveDraft() {
-        if (isRestoringDraft) return;
+        if (isRestoringDraft || !currentUser || !isAuditSessionActive) return;
+        const userDraftKey = getUserDraftKey(currentUser.username);
+        if (!userDraftKey) return;
         clearTimeout(_draftDebounceTimer);
         _draftDebounceTimer = null;
         try {
             const draftData = collectCurrentFormState();
-            idbSetItem(DRAFT_STORAGE_KEY, draftData);
+            draftData.ownerUsername = currentUser.username;
+            idbSetItem(userDraftKey, draftData);
 
             try {
-                localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftData));
+                localStorage.setItem(userDraftKey, JSON.stringify(draftData));
             } catch (quotaErr) {
                 const lightDraft = Object.assign({}, draftData, {
                     inlineCriteriaImages: {},
@@ -7556,7 +8133,7 @@
                     staffList: staffList.map(s => Object.assign({}, s, { img: null })),
                     errorList: errorList.map(e => Object.assign({}, e, { imgs: [] }))
                 });
-                localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(lightDraft));
+                localStorage.setItem(userDraftKey, JSON.stringify(lightDraft));
             }
 
             const statusEl = document.getElementById('draft_status_text');
@@ -7667,13 +8244,9 @@
         }
     }
 
-    async function loadDraft() {
+    async function loadDraft(username) {
         try {
-            let data = await idbGetItem(DRAFT_STORAGE_KEY);
-            if (!data) {
-                const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-                if (raw) data = JSON.parse(raw);
-            }
+            const data = await readUserDraftRaw(username || (currentUser && currentUser.username));
             if (!data) return false;
             restoreStateObject(data);
             const statusEl = document.getElementById('draft_status_text');
@@ -7734,6 +8307,8 @@
         if (mobBadge) mobBadge.innerText = keys.length;
         const mobMenuCnt = document.getElementById('mob_menu_basket_cnt');
         if (mobMenuCnt) mobMenuCnt.innerText = keys.length;
+        const hubCnt = document.getElementById('hub_basket_cnt');
+        if (hubCnt) hubCnt.innerText = keys.length;
     }
 
     function saveCurrentToBasket() {
@@ -7942,13 +8517,25 @@
         if (!basket[key]) return;
         const doLoad = () => {
             restoreStateObject(basket[key]);
+            const card = document.getElementById('unit_info_card');
+            const btn = document.getElementById('unit_toggle_btn');
+            if (card) card.classList.remove('expanded');
+            if (btn) btn.innerText = 'Sửa ▼';
+            setAppScreen('audit');
             saveDraft();
             closeBasketModal();
             showToast(`✔ Đã mở phiếu đánh giá của [${basket[key].dvkd}]!`);
         };
-        const curDvkd = (document.getElementById('inp_dvkd')?.value || '').trim();
-        const curHasWork = !!(curDvkd || errorList.length > 0 || staffList.length > 0 || Object.keys(verifiedCriteriaMap).length > 0);
-        const curKey = `${curDvkd}__${document.getElementById('inp_date')?.value || ''}`;
+        const curDvkd = isAuditSessionActive
+            ? (document.getElementById('inp_dvkd')?.value || '').trim()
+            : ((_cachedHubDraft && _cachedHubDraft.dvkd) ? String(_cachedHubDraft.dvkd).trim() : '');
+        const curHasWork = isAuditSessionActive
+            ? !!(curDvkd || errorList.length > 0 || staffList.length > 0 || Object.keys(verifiedCriteriaMap).length > 0)
+            : !!(_cachedHubDraft && hasMeaningfulDraft(_cachedHubDraft));
+        const curDate = isAuditSessionActive
+            ? (document.getElementById('inp_date')?.value || '')
+            : ((_cachedHubDraft && _cachedHubDraft.date) || '');
+        const curKey = `${curDvkd}__${curDate}`;
         if (curHasWork && curKey !== key) {
             openConfirmActionModal(
                 "Xác nhận mở phiếu từ Giỏ hồ sơ",
@@ -8143,12 +8730,12 @@
         document.getElementById('resetConfirmModal').style.display = 'none';
     }
 
-    function confirmClearDraft(silent = false) {
+    function confirmClearDraft(silent = false, clearStorage = true) {
         closeResetModal();
-        try {
-            localStorage.removeItem(DRAFT_STORAGE_KEY);
-        } catch (e) {}
-        idbRemoveItem(DRAFT_STORAGE_KEY);
+        if (clearStorage && currentUser) {
+            clearUserDraftStorage(currentUser.username);
+            _cachedHubDraft = null;
+        }
 
         isRestoringDraft = true;
         inlineCriteriaImages = {};
@@ -8218,7 +8805,10 @@
             statusEl.innerHTML = `✨ Phiếu đánh giá mới`;
         }
         if (!silent) {
-            showToast("✔ Đã làm mới hoàn toàn phiếu đánh giá!");
+            if (currentUser) {
+                setAppScreen('hub');
+            }
+            showToast("✔ Đã làm mới phiếu! Mời chọn ĐVKD để bắt đầu đánh giá mới.");
         }
     }
 
@@ -8307,25 +8897,20 @@
             renderAllSectionsOnce();
         }
 
-        document.getElementById('inputScreen').style.display = 'block';
-        document.getElementById('print-section').style.display = 'none';
-
+        setAppScreen('login');
         await initUnitBasketFromStorage();
 
-        // Kiểm tra & khôi phục dữ liệu tự động lưu (Auto-save) từ IndexedDB / LocalStorage
-        const restored = await loadDraft();
-        if (!restored) {
-            confirmClearDraft(true);
-        }
+        // Khởi tạo giao diện form trắng sạch trước khi đăng nhập (không tự nạp dữ liệu cũ trước khi xác thực tài khoản)
+        confirmClearDraft(true, false);
 
-        // Kiểm tra phiên đăng nhập gần nhất (nếu có)
+        // Kiểm tra phiên đăng nhập gần nhất (nếu có): nếu đang chấm dở mà F5 thì quay lại thẳng Màn hình 3, ngược lại vào Màn hình 2 (Khởi tạo)
         try {
             const rawSess = localStorage.getItem(SESSION_STORAGE_KEY);
             if (rawSess) {
                 const sess = JSON.parse(rawSess);
                 const foundUser = usersDB.find(u => u.username === sess.username && u.active !== false);
                 if (foundUser) {
-                    setActiveSessionUser(foundUser);
+                    await setActiveSessionUser(foundUser, { resumeAuditIfPossible: !!sess.inAudit });
                 }
             }
         } catch (e) {}
@@ -8335,13 +8920,11 @@
             pullConfigFromCloud(false);
         }
 
-        // Trên điện thoại, luôn mặc định thu gọn khối Thông tin ĐVKD thành 1 dòng để nhìn thấy ngay các tiêu chí bên dưới
-        if (window.innerWidth <= 640) {
-            const card = document.getElementById('unit_info_card');
-            const btn = document.getElementById('unit_toggle_btn');
-            if (card) card.classList.remove('expanded');
-            if (btn) btn.innerText = 'Nhập ĐVKD ▼';
-        }
+        // Mặc định thu gọn khối Thông tin ĐVKD thành 1 dòng vì đã chọn ở Màn hình Khởi tạo
+        const card = document.getElementById('unit_info_card');
+        const btn = document.getElementById('unit_toggle_btn');
+        if (card) card.classList.remove('expanded');
+        if (btn) btn.innerText = 'Sửa ▼';
 
         const aCanvas = document.getElementById('annotatorCanvas');
         if (aCanvas) {
@@ -8831,11 +9414,7 @@
             }
         }
 
-        document.getElementById('inputScreen').style.display = 'none';
-        document.getElementById('floatingQuickJump').style.display = 'none';
-        const fabBar = document.querySelector('.fab-bar');
-        if (fabBar) fabBar.style.display = 'none';
-        document.getElementById('print-section').style.display = 'block';
+        setAppScreen('print');
 
         // Áp dụng quyền cho phép hoặc khóa sửa chữ trực tiếp trên Biên bản A4
         const canEditA4 = !currentUser || currentUser.role === 'admin' || (currentUser.perms && currentUser.perms.editPrintReport !== false);
@@ -8844,15 +9423,10 @@
         });
 
         updateA4MobileScale();
-        window.scrollTo(0, 0);
     }
 
     function closePreview() {
-        document.getElementById('print-section').style.display = 'none';
-        document.getElementById('inputScreen').style.display = 'block';
-        document.getElementById('floatingQuickJump').style.display = 'flex';
-        const fabBar = document.querySelector('.fab-bar');
-        if (fabBar) fabBar.style.display = 'flex';
+        setAppScreen('audit');
         document.title = "Phiếu Đánh Giá CLDV tại ĐVKD";
     }
 
