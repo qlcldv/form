@@ -371,6 +371,19 @@
             transition: all 0.15s;
         }
         .btn-batch-pass:hover { background: #d1fae5; }
+        .btn-collapse-all {
+            background: #fff;
+            color: var(--slate-700);
+            border: 1px solid var(--slate-300);
+            padding: 5px 9px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .btn-collapse-all:hover { background: var(--slate-100); }
         .sec-eval-switch { display: inline-flex; gap: 3px; background: var(--slate-200); padding: 3px; border-radius: 8px; }
         .btn-sec-toggle {
             border: none;
@@ -529,6 +542,11 @@
             border: 1px solid #99f6e4;
         }
 
+        /* Nhãn thích ứng Desktop / Mobile */
+        .eval-short, .mob-lbl { display: none; }
+        .eval-full, .desk-lbl { display: inline; }
+        .drawer-deadline-wrap { display: contents; }
+
         /* Hộp quy chuẩn chi tiết */
         .spec-detail-collapse {
             display: none;
@@ -583,6 +601,8 @@
             .btn-eval { flex: initial; min-width: 66px; padding: 5px 10px; }
         }
         @media (max-width: 699px) {
+            .eval-full { display: none; }
+            .eval-short { display: inline; }
             .btn-group {
                 display: grid;
                 grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -591,21 +611,11 @@
                 padding: 3px;
             }
             .btn-eval {
-                padding: 8px 2px;
-                font-size: 11.5px;
-                letter-spacing: -0.2px;
+                padding: 8px 3px;
+                font-size: 12px;
+                letter-spacing: -0.1px;
                 overflow: hidden;
                 text-overflow: ellipsis;
-            }
-        }
-        @media (max-width: 390px) {
-            .btn-group {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 4px;
-            }
-            .btn-eval {
-                padding: 8px 6px;
-                font-size: 12px;
             }
         }
 
@@ -1171,69 +1181,227 @@
         .btn-admin-mini.sample-on { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
         .btn-admin-mini.sample-off { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; text-decoration: line-through; }
 
+        /* === THANH HEADER GỌN, MENU TIỆN ÍCH & PHÍM TẮT CHỈ HIỆN TRÊN MOBILE === */
+        .mobile-compact-header { display: none; }
+        .step-tabs-row { display: block; }
+        .btn-mob-search-toggle { display: none; }
+        .mob-filter-row { display: none; }
+        .mob-fab-pill { display: none; }
+        .btn-mob-fab-save { display: none; }
+
+        /* Ngăn kéo Menu Tiện Ích trượt từ dưới lên (Mobile Utility Sheet) */
+        .mobile-menu-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(3px);
+            z-index: 15000;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        .mobile-menu-overlay.open { display: flex; }
+        .mobile-menu-sheet {
+            background: #fff;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 18px 18px 0 0;
+            padding: 10px 16px calc(18px + env(safe-area-inset-bottom, 0px)) 16px;
+            box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.25);
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: slideUpSheet 0.2s ease-out;
+        }
+        @keyframes slideUpSheet {
+            from { transform: translateY(40px); opacity: 0.6; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            border-radius: 99px;
+            background: var(--slate-300);
+            margin: 0 auto 12px auto;
+        }
+        .mob-sheet-user {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--slate-50);
+            border: 1px solid var(--slate-200);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+        .mob-sheet-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .mob-sheet-action {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 12px;
+            border-radius: 11px;
+            border: 1px solid var(--slate-200);
+            background: #fff;
+            color: var(--slate-900);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+        }
+        .mob-sheet-action:active { background: var(--slate-100); transform: scale(0.98); }
+        .mob-sheet-action.admin-btn { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+        .mob-sheet-action.danger-btn { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+        .mob-sheet-toggles {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .mob-toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--slate-50);
+            border: 1px solid var(--slate-200);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--slate-800);
+            cursor: pointer;
+        }
+        .mob-toggle-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+        .mob-sheet-logout {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #fecaca;
+            background: #fff;
+            color: #dc2626;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
         /* =========================================================
            TỐI ƯU GIAO DIỆN CHUYÊN SÂU CHO ĐIỆN THOẠI (MOBILE FIRST)
            ========================================================= */
         @media (max-width: 640px) {
             body {
-                padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+                padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
             }
             .app-container {
                 padding: 6px 8px;
             }
+            /* 1. Thay Header 215px bằng thanh gọn 1 dòng ~52px */
             .modern-header {
-                padding: 10px 12px;
-                border-radius: 12px;
-                margin-bottom: 8px;
+                display: none !important;
             }
-            .header-main-row {
-                flex-direction: column;
-                align-items: stretch;
-                gap: 8px;
-            }
-            .brand-left {
-                flex: initial;
-                gap: 9px;
-            }
-            .header-logo-box {
-                padding: 4px 8px;
-            }
-            .header-logo-box img {
-                max-height: 24px;
-                max-width: 90px;
-            }
-            .brand-title h1 {
-                font-size: 13.5px;
-                line-height: 1.3;
-            }
-            .brand-subtitle {
-                font-size: 10.5px;
-                gap: 4px;
-            }
-            .draft-pill {
-                font-size: 10px;
-                padding: 1.5px 6px;
-            }
-            /* Sắp xếp gọn các nút Header linh hoạt không bị trống ô lẻ hàng */
-            .header-actions {
+            .mobile-compact-header {
                 display: flex;
-                flex-wrap: wrap;
-                gap: 5px;
-                width: 100%;
+                align-items: center;
+                justify-content: space-between;
+                gap: 6px;
+                background: linear-gradient(135deg, #002b6b 0%, #0052cc 65%, #0284c7 100%);
+                color: #fff;
+                padding: 7px 10px;
+                border-radius: 12px;
+                margin-bottom: 6px;
+                box-shadow: 0 4px 12px rgba(0, 51, 128, 0.16);
+                min-height: 48px;
             }
-            .header-actions > .btn-glass {
-                flex: 1 1 30%;
+            .mob-unit-trigger {
+                flex: 1;
                 min-width: 0;
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                background: rgba(255, 255, 255, 0.14);
+                border: 1px solid rgba(255, 255, 255, 0.24);
+                border-radius: 9px;
+                padding: 4px 9px;
+                color: #fff;
+                cursor: pointer;
+                text-align: left;
             }
-            .btn-glass {
-                padding: 6px 5px;
-                font-size: 11px;
-                border-radius: 7px;
+            .mob-unit-main {
+                font-size: 12.5px;
+                font-weight: 700;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: 100%;
+                line-height: 1.25;
             }
+            .mob-unit-sub {
+                font-size: 10px;
+                opacity: 0.88;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: 100%;
+            }
+            .mob-hdr-actions {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                flex-shrink: 0;
+            }
+            .btn-mob-hdr {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                height: 36px;
+                min-width: 38px;
+                padding: 0 9px;
+                border-radius: 9px;
+                background: rgba(255, 255, 255, 0.16);
+                border: 1px solid rgba(255, 255, 255, 0.28);
+                color: #fff;
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .btn-mob-hdr:active { background: rgba(255, 255, 255, 0.28); }
+            .btn-mob-hdr .mob-dot {
+                display: none;
+                position: absolute;
+                top: 4px;
+                right: 4px;
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: #fbbf24;
+                border: 1px solid #002b6b;
+            }
+            .btn-mob-hdr.has-active-dot .mob-dot { display: block; }
 
-            /* Khối thông tin ĐVKD */
+            /* Khối thông tin ĐVKD: ẩn thanh tóm tắt trùng lặp khi đang thu gọn trên Mobile */
+            .info-card:not(.expanded) {
+                display: none;
+            }
+            .info-card.expanded {
+                margin-bottom: 6px;
+                border-radius: 10px;
+            }
             .info-summary-bar {
-                padding: 8px 10px;
+                padding: 7px 10px;
             }
             .info-summary-text {
                 font-size: 11.5px;
@@ -1251,78 +1419,165 @@
                 padding: 8px 10px;
             }
 
-            /* Thanh Step Tabs & Search trên Mobile */
+            /* 2. Thanh Sticky 1 tầng siêu mỏng (Tabs + nút 🔎 gộp chung 1 hàng) */
             .step-tabs-wrapper {
-                padding: 5px 0 6px 0;
+                padding: 4px 0 5px 0;
                 margin-bottom: 6px;
             }
+            .step-tabs-row {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+            }
+            .step-tabs {
+                flex: 1;
+                min-width: 0;
+                padding-bottom: 0;
+                gap: 4px;
+            }
             .step-tab-btn {
-                padding: 7px 10px;
-                font-size: 12px;
+                padding: 6px 9px;
+                font-size: 11.5px;
                 border-radius: 8px;
             }
             .tab-badge {
                 font-size: 10px;
                 padding: 1px 5px;
             }
+            .btn-mob-search-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+                width: 34px;
+                height: 32px;
+                border-radius: 8px;
+                border: 1px solid var(--slate-300);
+                background: #fff;
+                color: var(--slate-700);
+                font-size: 14px;
+                cursor: pointer;
+                flex-shrink: 0;
+                box-shadow: var(--shadow-sm);
+            }
+            .btn-mob-search-toggle.active {
+                background: var(--primary);
+                border-color: var(--primary);
+                color: #fff;
+            }
+            .btn-mob-search-toggle.has-filter {
+                background: #fef2f2;
+                border-color: #fca5a5;
+                color: #b91c1c;
+            }
             .quick-search-bar {
-                gap: 5px;
-                margin-top: 5px;
+                display: none;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+                margin-top: 6px;
+                padding: 7px 8px;
+                background: #fff;
+                border: 1px solid var(--slate-200);
+                border-radius: 10px;
+                box-shadow: var(--shadow-sm);
+            }
+            .step-tabs-wrapper.mobile-search-open .quick-search-bar {
+                display: flex;
+            }
+            .quick-search-bar .Watermark-switch-pill {
+                display: none !important; /* Đã đưa gọn vào Menu ☰ */
             }
             .search-input-wrap input {
                 padding: 6px 26px 6px 28px;
-                font-size: 12px;
+                font-size: 13px;
             }
-            .Watermark-switch-pill {
-                padding: 5px 8px;
-                font-size: 10.5px;
+            .mob-filter-row {
+                display: flex;
+                gap: 6px;
+            }
+            .btn-mob-filter {
+                flex: 1;
+                padding: 6px 8px;
+                border-radius: 8px;
+                border: 1px solid var(--slate-300);
+                background: var(--slate-50);
+                color: var(--slate-700);
+                font-size: 11.5px;
+                font-weight: 700;
+                cursor: pointer;
+                text-align: center;
+                white-space: nowrap;
+            }
+            .btn-mob-filter.active-err {
+                background: #ef4444;
+                border-color: #ef4444;
+                color: #fff;
+            }
+            .btn-mob-filter.active-unv {
+                background: #f59e0b;
+                border-color: #f59e0b;
+                color: #fff;
             }
 
-            /* Khối Section & Dòng tiêu chí trên Mobile */
+            /* 3. Khối Section & Thẻ tiêu chí siêu gọn cho Mobile */
             .section-box {
-                padding: 10px 9px;
+                padding: 8px 8px;
                 border-radius: 12px;
             }
             .sec-top-bar {
-                padding: 8px 10px;
-                gap: 6px;
+                padding: 7px 9px;
+                gap: 5px;
+                margin-bottom: 6px;
             }
             .sec-top-title {
-                font-size: 12.5px;
+                font-size: 12px;
                 width: 100%;
             }
             .sec-top-right {
                 width: 100%;
                 justify-content: space-between;
+                gap: 4px;
             }
-            .btn-batch-pass {
-                font-size: 11px;
-                padding: 4px 8px;
+            .btn-batch-pass, .btn-collapse-all {
+                font-size: 10.5px;
+                padding: 4px 7px;
             }
             .btn-sec-toggle {
-                font-size: 11px;
-                padding: 4px 8px;
+                font-size: 10.5px;
+                padding: 4px 7px;
             }
             .sub-header {
-                padding: 7px 9px;
+                padding: 6px 8px;
                 font-size: 11.5px;
-                margin: 8px 0 4px 0;
+                margin: 7px 0 3px 0;
             }
             .row-item {
-                padding: 9px 4px;
+                padding: 8px 4px;
+                gap: 5px;
+            }
+            .row-top {
+                gap: 6px;
             }
             .row-label {
                 font-size: 13px;
                 gap: 4px;
+                line-height: 1.35;
+            }
+            .desk-lbl { display: none; }
+            .mob-lbl { display: inline; }
+            /* Gộp nút Quy chuẩn + Mẫu thành 1 nút ⓘ Mẫu khi có Ảnh mẫu */
+            .row-label.has-sample-visible .btn-info-spec {
+                display: none;
             }
             .btn-info-spec, .btn-eye-sample, .btn-toggle-detail {
                 font-size: 10.5px;
                 padding: 2px 7px;
             }
 
-            /* Ngăn nhập lỗi trực tiếp (Inline Drawer) siêu gọn trên Mobile */
+            /* 4. Ngăn nhập lỗi trực tiếp (Inline Drawer) siêu gọn trên Mobile */
             .inline-issue-drawer {
-                padding: 8px 9px;
+                padding: 7px 8px;
                 gap: 6px;
             }
             /* Cho phép vuốt ngang thanh gợi ý nhanh kèm hiệu ứng mờ báo cuộn */
@@ -1356,6 +1611,16 @@
                 gap: 5px;
                 width: 100%;
             }
+            /* Ẩn Hạn xử lý & Ngày mặc định trên Mobile cho gọn (vẫn có giá trị sẵn +7 ngày); mở khi bấm ⚙️ Hạn & Hướng XL */
+            .drawer-deadline-wrap {
+                display: none;
+            }
+            .inline-issue-drawer.adv-open .drawer-deadline-wrap {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 5px;
+                grid-column: 1 / -1;
+            }
             .drawer-select {
                 width: 100%;
                 font-size: 12px;
@@ -1388,42 +1653,62 @@
                 justify-content: center;
             }
 
-            /* Thanh Floating Bottom Bar GỌN 1 DÒNG DUY NHẤT */
+            /* 5. Thanh Đáy (FAB) siêu gọn 1 hàng & bỏ cụm nút nổi góc phải */
             .fab-bar {
                 padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)) 10px;
                 gap: 6px;
                 flex-wrap: nowrap !important;
             }
             .fab-metrics {
-                gap: 4px;
-                overflow-x: auto;
-                flex-wrap: nowrap !important;
-                scrollbar-width: none;
-            }
-            .fab-metrics::-webkit-scrollbar { display: none; }
-            .kpi-pill {
-                font-size: 11px;
-                padding: 4px 8px;
-            }
-            .kpi-pill.prog {
                 display: none !important;
+            }
+            .mob-fab-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                flex: 1;
+                min-width: 0;
+                padding: 6px 10px;
+                border-radius: 20px;
+                background: var(--primary-soft);
+                border: 1px solid #bfdbfe;
+                color: var(--primary-dark);
+                font-size: 11.5px;
+                font-weight: 700;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                cursor: pointer;
+            }
+            .mob-fab-pill.has-issues {
+                background: #fef2f2;
+                border-color: #fecaca;
+                color: #b91c1c;
+            }
+            .btn-mob-fab-save {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 7px 10px;
+                border-radius: 20px;
+                border: 1px solid #bfdbfe;
+                background: #eff6ff;
+                color: var(--primary-dark);
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                white-space: nowrap;
+                flex-shrink: 0;
             }
             .fab-bar .btn-preview {
                 padding: 7px 12px;
                 font-size: 12px;
             }
-            /* Đổi nút nổi ⚠️ / ↑ thành hàng ngang nhỏ gọn ngay mép trên FAB để không che ô nhập lỗi */
             .floating-quick-jump {
-                flex-direction: row;
-                bottom: calc(54px + env(safe-area-inset-bottom, 0px));
-                right: 8px;
-                gap: 5px;
+                display: none !important;
             }
-            .btn-float-jump {
-                width: 32px;
-                height: 32px;
-                font-size: 13px;
-                background: rgba(255, 255, 255, 0.9);
+            #toast_msg {
+                bottom: calc(60px + env(safe-area-inset-bottom, 0px));
             }
         }
 
@@ -2287,7 +2572,23 @@
 </div>
 
 <div class="app-container" id="inputScreen">
-    <!-- HEADER HIỆN ĐẠI TÍCH HỢP TOOLBAR TINH GỌN -->
+    <!-- HEADER SIÊU GỌN 1 DÒNG CHỈ HIỆN TRÊN ĐIỆN THOẠI (~52PX) -->
+    <div class="mobile-compact-header" id="mobileCompactHeader">
+        <button type="button" class="mob-unit-trigger" onclick="toggleUnitInfoCard()" title="Chạm để chọn hoặc sửa ĐVKD, ngày &amp; cán bộ">
+            <span class="mob-unit-main" id="mob_unit_name">🏢 Chọn ĐVKD... ▾</span>
+            <span class="mob-unit-sub" id="mob_unit_sub">📅 --/--/---- • 👤 Chưa chọn CB</span>
+        </button>
+        <div class="mob-hdr-actions">
+            <button type="button" class="btn-mob-hdr" onclick="openBasketModal()" title="Mở Giỏ hồ sơ ĐVKD">
+                📂 <span id="mob_basket_badge">0</span>
+            </button>
+            <button type="button" class="btn-mob-hdr" id="btn_mob_menu_open" onclick="openMobileMenuSheet()" title="Mở Menu tiện ích">
+                ☰<span class="mob-dot"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- HEADER HIỆN ĐẠI TÍCH HỢP TOOLBAR TINH GỌN (DESKTOP) -->
     <div class="modern-header">
         <div class="header-main-row">
             <div class="brand-left">
@@ -2321,6 +2622,9 @@
                 </button>
                 <button type="button" class="btn-glass danger" onclick="openResetModal()" title="Làm mới toàn bộ phiếu đánh giá">
                     🔄 Làm mới
+                </button>
+                <button type="button" class="btn-glass" id="btn_toggle_admin_inline_edit" style="display:none;" onclick="toggleAdminInlineEditMode()" title="Bật/Tắt các nút Sửa/Xóa/Ẩn Mẫu ngay trên từng dòng tiêu chí">
+                    🛠️ Sửa tiêu chí
                 </button>
                 <button type="button" class="btn-glass" id="btn_open_admin_center" style="display:none; background:#f59e0b; border-color:#fcd34d; color:#fff;" onclick="openAdminCenterModal()" title="Quản lý User, Phân quyền & Thêm/Bớt Tiêu chuẩn">
                     ⚙️ Quản trị
@@ -2368,25 +2672,30 @@
     </div>
 
     <!-- THANH STEP TABS CHUYỂN NHANH 6 KHU VỰC + THANH TÌM KIẾM TIÊU CHÍ (STICKY) -->
-    <div class="step-tabs-wrapper">
-        <div class="step-tabs" id="main_step_tabs">
-            <button type="button" class="step-tab-btn active" id="tab_btn_1" onclick="switchStepTab(1)">
-                1. Tiền sảnh <span class="tab-badge" id="tab_badge_1">Đạt</span>
-            </button>
-            <button type="button" class="step-tab-btn" id="tab_btn_2" onclick="switchStepTab(2)">
-                2. Không gian KH <span class="tab-badge" id="tab_badge_2">Đạt</span>
-            </button>
-            <button type="button" class="step-tab-btn" id="tab_btn_3" onclick="switchStepTab(3)">
-                3. Quầy GD &amp; TP <span class="tab-badge" id="tab_badge_3">Đạt</span>
-            </button>
-            <button type="button" class="step-tab-btn" id="tab_btn_4" onclick="switchStepTab(4)">
-                4. KV khác <span class="tab-badge" id="tab_badge_4">Đạt</span>
-            </button>
-            <button type="button" class="step-tab-btn" id="tab_btn_5" onclick="switchStepTab(5)">
-                5. Chuyên đề <span class="tab-badge" id="tab_badge_5">Đạt</span>
-            </button>
-            <button type="button" class="step-tab-btn" id="tab_btn_6" onclick="switchStepTab(6)">
-                6. Nhân sự &amp; TK <span class="tab-badge" id="tab_badge_6">0</span>
+    <div class="step-tabs-wrapper" id="step_tabs_wrapper">
+        <div class="step-tabs-row">
+            <div class="step-tabs" id="main_step_tabs">
+                <button type="button" class="step-tab-btn active" id="tab_btn_1" onclick="switchStepTab(1)">
+                    1. Tiền sảnh <span class="tab-badge" id="tab_badge_1">Đạt</span>
+                </button>
+                <button type="button" class="step-tab-btn" id="tab_btn_2" onclick="switchStepTab(2)">
+                    2. Không gian KH <span class="tab-badge" id="tab_badge_2">Đạt</span>
+                </button>
+                <button type="button" class="step-tab-btn" id="tab_btn_3" onclick="switchStepTab(3)">
+                    3. Quầy GD &amp; TP <span class="tab-badge" id="tab_badge_3">Đạt</span>
+                </button>
+                <button type="button" class="step-tab-btn" id="tab_btn_4" onclick="switchStepTab(4)">
+                    4. KV khác <span class="tab-badge" id="tab_badge_4">Đạt</span>
+                </button>
+                <button type="button" class="step-tab-btn" id="tab_btn_5" onclick="switchStepTab(5)">
+                    5. Chuyên đề <span class="tab-badge" id="tab_badge_5">Đạt</span>
+                </button>
+                <button type="button" class="step-tab-btn" id="tab_btn_6" onclick="switchStepTab(6)">
+                    6. Nhân sự &amp; TK <span class="tab-badge" id="tab_badge_6">0</span>
+                </button>
+            </div>
+            <button type="button" class="btn-mob-search-toggle" id="btn_mob_search_toggle" onclick="toggleMobileSearchBar()" title="Tìm kiếm &amp; Lọc tiêu chí">
+                🔎
             </button>
         </div>
 
@@ -2397,8 +2706,16 @@
                 <input type="text" id="inp_search_criteria" placeholder="Tìm nhanh tiêu chí (VD: biển đồng, lãi suất, ATM, két sắt, wifi...)" oninput="handleSearchCriteria(this.value)">
                 <button type="button" class="search-clear-btn" id="btn_clear_search" onclick="clearSearchCriteria()">×</button>
             </div>
+            <div class="mob-filter-row" id="mob_filter_row">
+                <button type="button" class="btn-mob-filter" id="btn_mob_filter_issues" onclick="toggleFilterIssues()">
+                    🔍 Lọc lỗi (<span id="mob_filter_issue_count">0</span>)
+                </button>
+                <button type="button" class="btn-mob-filter" id="btn_mob_filter_unverified" onclick="toggleFilterUnverified()">
+                    👁️ Chưa kiểm (<span id="mob_unverified_count_badge">0</span>)
+                </button>
+            </div>
             <label class="Watermark-switch-pill" title="Tự động in Tên ĐVKD &amp; Ngày giờ chụp lên góc ảnh minh chứng">
-                <input type="checkbox" id="chk_watermark_img" checked="">
+                <input type="checkbox" id="chk_watermark_img" checked="" onchange="syncWatermarkCheckbox(this.checked)">
                 🕒 Đóng dấu
             </label>
         </div>
@@ -2664,8 +2981,61 @@
         <span class="kpi-pill fail">⚠️ Tồn tại: <span id="count_fail">0</span></span>
         <span class="kpi-pill prog" id="fab_progress_pill">✔ Đã kiểm: 0/70</span>
     </div>
-    <div style="display:flex; gap:6px; align-items:center;">
-        <button type="button" class="btn-preview" onclick="openPreview()">🖨 XEM &amp; XUẤT PDF</button>
+    <button type="button" class="mob-fab-pill" id="mob_fab_compact_pill" onclick="jumpToNextIssueRow()" title="Chạm để nhảy tới mục lỗi tiếp theo">
+        ⭐ 100đ • 0 lỗi • 0/70
+    </button>
+    <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+        <button type="button" class="btn-mob-fab-save" id="mob_fab_save_btn" onclick="saveCurrentToBasket()" title="Lưu nhanh vào Giỏ ĐVKD">💾 Lưu</button>
+        <button type="button" class="btn-preview" onclick="openPreview()">
+            <span class="eval-full">🖨 XEM &amp; XUẤT PDF</span>
+            <span class="eval-short">🖨 PDF</span>
+        </button>
+    </div>
+</div>
+
+<!-- NGĂN KÉO MENU TIỆN ÍCH TRƯỢT TỪ DƯỚI LÊN (MOBILE) -->
+<div class="mobile-menu-overlay" id="mobileMenuOverlay" onclick="if(event.target===this) closeMobileMenuSheet()">
+    <div class="mobile-menu-sheet">
+        <div class="sheet-handle"></div>
+        <div class="mob-sheet-user" onclick="closeMobileMenuSheet(); openUserProfileModal();">
+            <div style="min-width:0;">
+                <div style="font-size:13.5px; font-weight:800; color:var(--slate-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    👤 <span id="mob_menu_user_name">Chưa đăng nhập</span>
+                </div>
+                <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">Chạm để xem tài khoản hoặc đổi mật khẩu</div>
+            </div>
+            <span class="role-tag" id="mob_menu_role_tag">USER</span>
+        </div>
+
+        <div class="mob-sheet-grid">
+            <button type="button" class="mob-sheet-action" onclick="closeMobileMenuSheet(); saveCurrentToBasket();">
+                <span>📥</span><span>Lưu vào Giỏ</span>
+            </button>
+            <button type="button" class="mob-sheet-action" onclick="closeMobileMenuSheet(); openBasketModal();">
+                <span>📂</span><span>Giỏ ĐVKD (<span id="mob_menu_basket_cnt">0</span>)</span>
+            </button>
+            <button type="button" class="mob-sheet-action admin-btn" id="mob_menu_admin_btn" style="display:none;" onclick="closeMobileMenuSheet(); openAdminCenterModal();">
+                <span>⚙️</span><span>Quản trị Admin</span>
+            </button>
+            <button type="button" class="mob-sheet-action danger-btn" onclick="closeMobileMenuSheet(); openResetModal();">
+                <span>🔄</span><span>Làm mới phiếu</span>
+            </button>
+        </div>
+
+        <div class="mob-sheet-toggles">
+            <label class="mob-toggle-row">
+                <span>🕒 Tự động đóng dấu ngày giờ lên ảnh</span>
+                <input type="checkbox" id="mob_chk_watermark_img" checked onchange="syncWatermarkCheckbox(this.checked)">
+            </label>
+            <label class="mob-toggle-row" id="mob_admin_edit_toggle_row" style="display:none;">
+                <span>🛠️ Chế độ sửa tiêu chí nhanh (Admin)</span>
+                <input type="checkbox" id="mob_chk_admin_inline_edit" onchange="toggleAdminInlineEditMode(this.checked)">
+            </label>
+        </div>
+
+        <button type="button" class="mob-sheet-logout" onclick="closeMobileMenuSheet(); logoutCurrentUser();">
+            🚪 Đăng xuất / Đổi tài khoản
+        </button>
     </div>
 </div>
 
@@ -3458,7 +3828,10 @@
 
     function toggleDrawerAdv(id) {
         const box = document.getElementById('d_adv_' + id);
-        if (box) box.classList.toggle('open');
+        const drawer = document.getElementById('fail_sub_' + id);
+        if (!box) return;
+        const isOpen = box.classList.toggle('open');
+        if (drawer) drawer.classList.toggle('adv-open', isOpen);
     }
 
     function toggleMobilePreviewOptions() {
@@ -3505,16 +3878,21 @@
                         <option value="Lần 2">Nhắc Lần 2</option>
                         <option value="Lần 3">Nhắc Lần 3</option>
                     </select>
-                    <select id="idtype_${id}" class="drawer-select" onchange="onInlineDateTypeChange('${id}')">
-                        <option value="date">📅 Hạn xử lý</option>
-                        <option value="Khắc phục ngay trong ngày">⚡ Khắc phục ngay</option>
-                        <option value="Đang trình xin ý kiến Lãnh đạo">⏳ Trình Lãnh đạo</option>
-                        <option value="Cần phối hợp Phòng ban liên quan">🏢 Phối hợp P.Ban</option>
-                    </select>
-                    <input type="date" id="idate_${id}" class="drawer-select" onchange="onInlineIssueChange('${id}')">
+                    <span class="drawer-deadline-wrap">
+                        <select id="idtype_${id}" class="drawer-select" onchange="onInlineDateTypeChange('${id}')">
+                            <option value="date">📅 Hạn xử lý</option>
+                            <option value="Khắc phục ngay trong ngày">⚡ Khắc phục ngay</option>
+                            <option value="Đang trình xin ý kiến Lãnh đạo">⏳ Trình Lãnh đạo</option>
+                            <option value="Cần phối hợp Phòng ban liên quan">🏢 Phối hợp P.Ban</option>
+                        </select>
+                        <input type="date" id="idate_${id}" class="drawer-select" onchange="onInlineIssueChange('${id}')">
+                    </span>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap; width:100%;">
-                    <button type="button" class="drawer-adv-toggle" onclick="toggleDrawerAdv('${id}')">⚙️ Hướng XL &amp; Hạn nhanh</button>
+                    <button type="button" class="drawer-adv-toggle" onclick="toggleDrawerAdv('${id}')">
+                        <span class="eval-full">⚙️ Hướng XL &amp; Hạn nhanh</span>
+                        <span class="eval-short">⚙️ Hạn &amp; Hướng XL</span>
+                    </button>
                     <div style="display:inline-flex; gap:5px; align-items:center; flex-wrap:wrap; margin-left:auto;">
                         <label class="btn-inline-cam" title="Mở máy ảnh chụp trực tiếp">
                             📸 Chụp
@@ -3563,15 +3941,15 @@
         return `
         <div class="row-item" id="row_box_${id}">
             <div class="row-top">
-                <div class="row-label">
+                <div class="row-label ${showSample ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}">
                     <span id="lbl_${id}" style="display:none;">${finalLabel}</span>
                     <span class="item-short-title" id="short_lbl_${id}" onclick="toggleVerifiedCriterion('${id}')" style="cursor:pointer;" title="Chạm để đánh dấu/bỏ đánh dấu Đã kiểm thực tế">${parts.shortTitle}</span>
                     <span class="verified-badge" id="ver_badge_${id}" onclick="toggleVerifiedCriterion('${id}')" title="Chạm để bỏ đánh dấu Đã kiểm">✓ Đã kiểm</span>
                     <span id="prev_badge_wrap_${id}"></span>
                     ${parts.specDetail ? `<button type="button" class="btn-info-spec" onclick="toggleSpecDetail('${id}')" title="Xem yêu cầu quy chuẩn chi tiết">ⓘ Quy chuẩn</button>` : ''}
-                    <button type="button" class="btn-eye-sample" id="btn_sample_${id}" style="${showSample ? '' : 'display:none;'}" onclick="openSampleModal('${id}')" title="Xem hình ảnh quy chuẩn mẫu">
+                    <button type="button" class="btn-eye-sample" id="btn_sample_${id}" style="${showSample ? '' : 'display:none;'}" onclick="openSampleModal('${id}')" title="Xem quy chuẩn &amp; hình ảnh mẫu">
                         <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                        Mẫu
+                        <span class="desk-lbl">Mẫu</span><span class="mob-lbl">ⓘ Mẫu</span>
                     </button>
                     <span class="admin-inline-ctrl">
                         <button type="button" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu cho tiêu chí này">${showSample ? '✔ Hiện Mẫu' : '🚫 Ẩn Mẫu'}</button>
@@ -3580,10 +3958,10 @@
                     </span>
                 </div>
                 <div class="btn-group">
-                    <button type="button" class="btn-eval pass active" onclick="setRate('${id}', 'Đạt', this)">✔ Đạt</button>
-                    <button type="button" class="btn-eval pending" onclick="setRate('${id}', 'Đang khắc phục', this)">⏳ Đang xử lý</button>
-                    <button type="button" class="btn-eval fail" onclick="setRate('${id}', 'Không đạt', this)">✖ Không Đạt</button>
-                    <button type="button" class="btn-eval na" onclick="setRate('${id}', 'K.Áp dụng', this)" title="Không áp dụng tại ĐVKD này">— Không có</button>
+                    <button type="button" class="btn-eval pass active" onclick="setRate('${id}', 'Đạt', this)"><span class="eval-full">✔ Đạt</span><span class="eval-short">✔ Đạt</span></button>
+                    <button type="button" class="btn-eval pending" onclick="setRate('${id}', 'Đang khắc phục', this)"><span class="eval-full">⏳ Đang xử lý</span><span class="eval-short">⏳ Xử lý</span></button>
+                    <button type="button" class="btn-eval fail" onclick="setRate('${id}', 'Không đạt', this)"><span class="eval-full">✖ Không Đạt</span><span class="eval-short">✖ Lỗi</span></button>
+                    <button type="button" class="btn-eval na" onclick="setRate('${id}', 'K.Áp dụng', this)" title="Không áp dụng tại ĐVKD này"><span class="eval-full">— Không có</span><span class="eval-short">— K.có</span></button>
                 </div>
             </div>
             ${parts.specDetail ? `<div class="spec-detail-collapse" id="spec_box_${id}">${parts.specDetail}</div>` : ''}
@@ -3626,7 +4004,7 @@
         return `
         <div class="row-item" id="row_box_${id}">
             <div class="row-top">
-                <div class="row-label">
+                <div class="row-label ${showSample ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}">
                     <span id="lbl_${id}" style="display:none;">${fullTitle}</span>
                     <span class="item-short-title" id="short_lbl_${id}" onclick="toggleVerifiedCriterion('${id}')" style="cursor:pointer;">${shortTitle}</span>
                     <span class="verified-badge" id="ver_badge_${id}" onclick="toggleVerifiedCriterion('${id}')">✓ Đã kiểm</span>
@@ -3636,7 +4014,7 @@
                     </button>
                     <button type="button" class="btn-eye-sample" id="btn_sample_${id}" style="${showSample ? '' : 'display:none;'}" onclick="openSampleModal('${id}')" title="Xem sơ đồ hình ảnh mẫu">
                         <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                        Mẫu
+                        <span class="desk-lbl">Mẫu</span><span class="mob-lbl">ⓘ Mẫu</span>
                     </button>
                     <span class="admin-inline-ctrl">
                         <button type="button" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu cho tiêu chí này">${showSample ? '✔ Hiện Mẫu' : '🚫 Ẩn Mẫu'}</button>
@@ -3644,10 +4022,10 @@
                     </span>
                 </div>
                 <div class="btn-group">
-                    <button type="button" class="btn-eval pass active" onclick="setRate('${id}', 'Đạt', this)">✔ Đạt</button>
-                    <button type="button" class="btn-eval pending" onclick="setRate('${id}', 'Đang khắc phục', this)">⏳ Đang xử lý</button>
-                    <button type="button" class="btn-eval fail" onclick="setRate('${id}', 'Không đạt', this)">✖ Không Đạt</button>
-                    <button type="button" class="btn-eval na" onclick="setRate('${id}', 'K.Áp dụng', this)" title="Không áp dụng tại ĐVKD này">— Không có</button>
+                    <button type="button" class="btn-eval pass active" onclick="setRate('${id}', 'Đạt', this)"><span class="eval-full">✔ Đạt</span><span class="eval-short">✔ Đạt</span></button>
+                    <button type="button" class="btn-eval pending" onclick="setRate('${id}', 'Đang khắc phục', this)"><span class="eval-full">⏳ Đang xử lý</span><span class="eval-short">⏳ Xử lý</span></button>
+                    <button type="button" class="btn-eval fail" onclick="setRate('${id}', 'Không đạt', this)"><span class="eval-full">✖ Không Đạt</span><span class="eval-short">✖ Lỗi</span></button>
+                    <button type="button" class="btn-eval na" onclick="setRate('${id}', 'K.Áp dụng', this)" title="Không áp dụng tại ĐVKD này"><span class="eval-full">— Không có</span><span class="eval-short">— K.có</span></button>
                 </div>
             </div>
 
@@ -3700,9 +4078,11 @@
         <div class="sec-top-bar">
             <div class="sec-top-title">${title}</div>
             <div class="sec-top-right">
-                ${isSecCriteria ? `<button type="button" class="btn-batch-pass" onclick="markAllSectionPass('${key}')" title="Đặt nhanh tất cả tiêu chí thuộc khu vực này về trạng thái Đạt">✔ Đặt lại Đạt cả KV</button>` : ''}
+                ${isSecCriteria ? `
+                <button type="button" class="btn-collapse-all" id="btn_collapse_all_${key}" onclick="toggleAllSubHeadersInSection('${key}')" title="Thu gọn hoặc mở rộng toàn bộ các nhóm tiêu chí trong khu vực này">⊟ Thu gọn nhóm</button>
+                <button type="button" class="btn-batch-pass" onclick="markAllSectionPass('${key}')" title="Đặt nhanh tất cả tiêu chí thuộc khu vực này về trạng thái Đạt"><span class="eval-full">✔ Đặt lại Đạt cả KV</span><span class="eval-short">✔ Đạt hết</span></button>` : ''}
                 <div class="sec-eval-switch">
-                    <button type="button" class="btn-sec-toggle active-yes" id="btn_${key}_yes" onclick="toggleSectionState('${key}', true)">✔ Có đánh giá</button>
+                    <button type="button" class="btn-sec-toggle active-yes" id="btn_${key}_yes" onclick="toggleSectionState('${key}', true)"><span class="eval-full">✔ Có đánh giá</span><span class="eval-short">✔ Chấm</span></button>
                     <button type="button" class="btn-sec-toggle" id="btn_${key}_no" onclick="toggleSectionState('${key}', false)">✖ Bỏ qua</button>
                 </div>
             </div>
@@ -4114,12 +4494,87 @@
         showToast("🚪 Đã đăng xuất khỏi phiên làm việc!");
     }
 
+    let adminInlineEditActive = false;
+
+    function openMobileMenuSheet() {
+        const ov = document.getElementById('mobileMenuOverlay');
+        if (ov) ov.classList.add('open');
+    }
+
+    function closeMobileMenuSheet() {
+        const ov = document.getElementById('mobileMenuOverlay');
+        if (ov) ov.classList.remove('open');
+    }
+
+    function syncWatermarkCheckbox(checked) {
+        const deskChk = document.getElementById('chk_watermark_img');
+        const mobChk = document.getElementById('mob_chk_watermark_img');
+        if (deskChk && deskChk.checked !== checked) deskChk.checked = checked;
+        if (mobChk && mobChk.checked !== checked) mobChk.checked = checked;
+    }
+
+    function updateMobileSearchToggleUI() {
+        const wrap = document.getElementById('step_tabs_wrapper');
+        const btn = document.getElementById('btn_mob_search_toggle');
+        const hasFilter = isFilterIssuesOnly || isFilterUnverifiedOnly || (currentSearchQuery && currentSearchQuery.length > 0);
+        if (btn) {
+            const isOpen = wrap ? wrap.classList.contains('mobile-search-open') : false;
+            btn.classList.toggle('active', isOpen && !hasFilter);
+            btn.classList.toggle('has-filter', !!hasFilter);
+        }
+        const mobErrBtn = document.getElementById('btn_mob_filter_issues');
+        const mobUnvBtn = document.getElementById('btn_mob_filter_unverified');
+        if (mobErrBtn) mobErrBtn.classList.toggle('active-err', !!isFilterIssuesOnly);
+        if (mobUnvBtn) mobUnvBtn.classList.toggle('active-unv', !!isFilterUnverifiedOnly);
+    }
+
+    function toggleMobileSearchBar(forceState) {
+        const wrap = document.getElementById('step_tabs_wrapper');
+        if (!wrap) return;
+        const willOpen = (forceState !== undefined) ? !!forceState : !wrap.classList.contains('mobile-search-open');
+        wrap.classList.toggle('mobile-search-open', willOpen);
+        updateMobileSearchToggleUI();
+        if (willOpen) {
+            setTimeout(() => {
+                const inp = document.getElementById('inp_search_criteria');
+                if (inp) inp.focus();
+            }, 60);
+        }
+    }
+
+    function toggleAdminInlineEditMode(forceState) {
+        if (!currentUser || currentUser.role !== 'admin') return;
+        if (systemSettings.showQuickEditOnRow === false) {
+            adminInlineEditActive = false;
+            showToast("ℹ️ Chế độ sửa nhanh trên từng dòng đang bị tắt trong Cài đặt chung!");
+        } else {
+            adminInlineEditActive = (forceState !== undefined) ? !!forceState : !adminInlineEditActive;
+        }
+        document.body.classList.toggle('is-admin-mode', adminInlineEditActive);
+
+        const deskBtn = document.getElementById('btn_toggle_admin_inline_edit');
+        if (deskBtn) {
+            deskBtn.style.background = adminInlineEditActive ? '#fff7ed' : '';
+            deskBtn.style.color = adminInlineEditActive ? '#c2410c' : '';
+            deskBtn.style.borderColor = adminInlineEditActive ? '#fb923c' : '';
+            deskBtn.innerHTML = adminInlineEditActive ? '🛠️ Đang sửa tiêu chí' : '🛠️ Sửa tiêu chí';
+        }
+        const mobChk = document.getElementById('mob_chk_admin_inline_edit');
+        if (mobChk) mobChk.checked = adminInlineEditActive;
+        const mobMenuBtn = document.getElementById('btn_mob_menu_open');
+        if (mobMenuBtn) mobMenuBtn.classList.toggle('has-active-dot', adminInlineEditActive);
+
+        showToast(adminInlineEditActive ? "🛠️ Đã BẬT chế độ sửa/ẩn mẫu trên từng dòng tiêu chí!" : "✔ Đã TẮT chế độ sửa tiêu chí (Giao diện chấm gọn sạch)!");
+    }
+
     function applyUserPermissionsToUI() {
         if (!currentUser) return;
         const isAdmin = currentUser.role === 'admin';
         const perms = currentUser.perms || { eval: true, skipSec: true, batchPass: true, basketDel: true, editSample: false, printPdf: true, allowedSecs: [1,2,3,4,5,6] };
 
-        document.body.classList.toggle('is-admin-mode', isAdmin && systemSettings.showQuickEditOnRow !== false);
+        const canQuickEdit = isAdmin && systemSettings.showQuickEditOnRow !== false;
+        if (!canQuickEdit) adminInlineEditActive = false;
+        document.body.classList.toggle('is-admin-mode', canQuickEdit && adminInlineEditActive);
 
         const dispName = document.getElementById('cur_user_display_name');
         const roleTag = document.getElementById('cur_user_role_tag');
@@ -4129,8 +4584,25 @@
             roleTag.classList.toggle('admin', isAdmin);
         }
 
+        // Đồng bộ tên & vai trò trong Menu Mobile
+        const mobName = document.getElementById('mob_menu_user_name');
+        const mobRole = document.getElementById('mob_menu_role_tag');
+        if (mobName) mobName.innerText = currentUser.fullName;
+        if (mobRole) {
+            mobRole.innerText = isAdmin ? 'ADMIN' : 'USER';
+            mobRole.classList.toggle('admin', isAdmin);
+        }
+
         const btnAdmin = document.getElementById('btn_open_admin_center');
         if (btnAdmin) btnAdmin.style.display = isAdmin ? 'inline-flex' : 'none';
+        const btnToggleInline = document.getElementById('btn_toggle_admin_inline_edit');
+        if (btnToggleInline) btnToggleInline.style.display = canQuickEdit ? 'inline-flex' : 'none';
+        const mobAdminBtn = document.getElementById('mob_menu_admin_btn');
+        if (mobAdminBtn) mobAdminBtn.style.display = isAdmin ? 'flex' : 'none';
+        const mobAdminToggleRow = document.getElementById('mob_admin_edit_toggle_row');
+        if (mobAdminToggleRow) mobAdminToggleRow.style.display = canQuickEdit ? 'flex' : 'none';
+        const mobChkInline = document.getElementById('mob_chk_admin_inline_edit');
+        if (mobChkInline) mobChkInline.checked = canQuickEdit && adminInlineEditActive;
 
         // Tự động gán Đánh giá viên theo tài khoản đang đăng nhập (nếu ô Đánh giá viên đang trống hoặc đang bật chế độ khóa tên)
         const inpUser = document.getElementById('inp_user');
@@ -4763,6 +5235,8 @@
         // Cập nhật tức thì trên DOM mà không cần reload lại toàn bộ danh sách
         const sampleBtn = document.getElementById('btn_sample_' + id);
         if (sampleBtn) sampleBtn.style.display = nowVisible ? 'inline-flex' : 'none';
+        const rowLblWrap = document.getElementById('row_lbl_wrap_' + id);
+        if (rowLblWrap) rowLblWrap.classList.toggle('has-sample-visible', nowVisible);
 
         const admMiniBtn = document.getElementById('adm_tgl_smp_' + id);
         if (admMiniBtn) {
@@ -5199,6 +5673,16 @@
         });
     }
 
+    function updateSectionCollapseAllBtn(secKey) {
+        const container = document.getElementById(`${secKey}_container`);
+        const btn = document.getElementById(`btn_collapse_all_${secKey}`);
+        if (!container || !btn) return;
+        const rows = Array.from(container.querySelectorAll('.row-item[data-parent-sub]'));
+        if (rows.length === 0) return;
+        const allCollapsed = rows.every(r => r.classList.contains('collapsed-by-sub'));
+        btn.innerText = allCollapsed ? '⊞ Mở hết nhóm' : '⊟ Thu gọn nhóm';
+    }
+
     function toggleSubHeaderGroup(subId) {
         const rows = document.querySelectorAll(`.row-item[data-parent-sub="${subId}"]`);
         if (rows.length === 0) return;
@@ -5206,6 +5690,23 @@
         rows.forEach(r => r.classList.toggle('collapsed-by-sub', !isCurrentlyCollapsed));
         const arrow = document.getElementById('arrow_' + subId);
         if (arrow) arrow.innerText = isCurrentlyCollapsed ? '▼' : '▶';
+        const secKey = subId.split('_sub_')[0];
+        if (secKey) updateSectionCollapseAllBtn(secKey);
+    }
+
+    function toggleAllSubHeadersInSection(secKey) {
+        const container = document.getElementById(`${secKey}_container`);
+        if (!container) return;
+        const rows = Array.from(container.querySelectorAll('.row-item[data-parent-sub]'));
+        if (rows.length === 0) return;
+        const shouldCollapse = rows.some(r => !r.classList.contains('collapsed-by-sub'));
+        rows.forEach(r => r.classList.toggle('collapsed-by-sub', shouldCollapse));
+        container.querySelectorAll('.sub-header[data-sub-id]').forEach(h => {
+            const subId = h.getAttribute('data-sub-id');
+            const arrow = document.getElementById('arrow_' + subId);
+            if (arrow) arrow.innerText = shouldCollapse ? '▶' : '▼';
+        });
+        updateSectionCollapseAllBtn(secKey);
     }
 
     function updateSubHeaderBadges() {
@@ -5249,10 +5750,14 @@
         if (!card) return;
         const isExpanded = card.classList.toggle('expanded');
         if (btn) btn.innerText = isExpanded ? 'Thu gọn ▲' : 'Sửa ▼';
+        if (isExpanded && window.innerWidth <= 640) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
     }
 
     function updateUnitSummaryBar() {
-        const dvkd = document.getElementById('inp_dvkd')?.value.trim() || 'Chưa chọn ĐVKD';
+        const rawDvkd = document.getElementById('inp_dvkd')?.value.trim() || '';
+        const dvkd = rawDvkd || 'Chưa chọn ĐVKD';
         const rawDate = document.getElementById('inp_date')?.value || '';
         const dateStr = rawDate ? rawDate.split('-').reverse().join('/') : '--/--/----';
         const user = document.getElementById('inp_user')?.value || 'Chưa chọn CB';
@@ -5260,6 +5765,10 @@
         if (label) {
             label.innerHTML = `<span>🏢 <b>${escapeHtml(dvkd)}</b></span> <span style="color:#94a3b8;">•</span> <span>📅 ${escapeHtml(dateStr)}</span> <span style="color:#94a3b8;">•</span> <span>👤 ${escapeHtml(user)}</span>`;
         }
+        const mobName = document.getElementById('mob_unit_name');
+        const mobSub = document.getElementById('mob_unit_sub');
+        if (mobName) mobName.innerText = `🏢 ${rawDvkd || 'Chọn ĐVKD...'} ▾`;
+        if (mobSub) mobSub.innerText = `📅 ${dateStr} • 👤 ${user}`;
         refreshStaffDatalistForUnit();
     }
 
@@ -5323,23 +5832,33 @@
         }
         const btn = document.getElementById('btn_filter_unverified');
         if (btn) btn.classList.toggle('active-unverified', isFilterUnverifiedOnly);
+        updateMobileSearchToggleUI();
         applyFilterIssuesView();
     }
 
     function jumpToNextIssueRow() {
-        const issueRows = Array.from(document.querySelectorAll('.row-item.is-issue-row')).filter(r => r.offsetParent !== null);
-        if (issueRows.length === 0) {
-            showToast("✔ Không có mục lỗi nào trong khu vực đang mở!");
+        const visibleIssues = Array.from(document.querySelectorAll('.row-item.is-issue-row')).filter(r => r.offsetParent !== null);
+        if (visibleIssues.length > 0) {
+            const nextRow = visibleIssues.find(r => r.getBoundingClientRect().top > 120) || visibleIssues[0];
+            nextRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
-        const nextRow = issueRows.find(r => r.getBoundingClientRect().top > 120) || issueRows[0];
-        nextRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const anyIssue = document.querySelector('.row-item.is-issue-row .val-storage');
+        if (anyIssue) {
+            const rid = anyIssue.getAttribute('data-id');
+            if (rid) {
+                focusMissingCriterion(rid);
+                return;
+            }
+        }
+        showToast("✔ Hiện chưa có mục lỗi nào được ghi nhận!");
     }
 
     function handleSearchCriteria(val) {
         currentSearchQuery = (val || '').trim().toLowerCase();
         const clearBtn = document.getElementById('btn_clear_search');
         if (clearBtn) clearBtn.style.display = currentSearchQuery ? 'block' : 'none';
+        updateMobileSearchToggleUI();
         applyFilterIssuesView();
     }
 
@@ -5408,11 +5927,17 @@
                 }
             }
         }
-        // Ẩn ô tìm kiếm tiêu chí khi đang ở Tab 6 (vẫn giữ nút Đóng dấu ảnh)
+        // Ẩn ô tìm kiếm tiêu chí & nút kính lúp Mobile khi đang ở Tab 6 (Desktop vẫn giữ nút Đóng dấu ảnh)
         const searchWrap = document.getElementById('search_input_wrap');
         const quickBar = document.getElementById('quick_search_bar');
+        const mobSearchBtn = document.getElementById('btn_mob_search_toggle');
         if (searchWrap) searchWrap.style.display = (stepNum === 6) ? 'none' : 'block';
         if (quickBar) quickBar.style.justifyContent = (stepNum === 6) ? 'flex-end' : 'flex-start';
+        if (mobSearchBtn) mobSearchBtn.style.visibility = (stepNum === 6) ? 'hidden' : 'visible';
+        if (stepNum === 6) {
+            document.getElementById('step_tabs_wrapper')?.classList.remove('mobile-search-open');
+            updateMobileSearchToggleUI();
+        }
 
         if (isFiltering && stepNum <= 5) {
             applyFilterIssuesView();
@@ -6395,6 +6920,8 @@
         const unverifiedCount = Math.max(0, totalActiveRows - verifiedCount);
         const unvBadge = document.getElementById('unverified_count_badge');
         if (unvBadge) unvBadge.innerText = unverifiedCount;
+        const mobUnvBadge = document.getElementById('mob_unverified_count_badge');
+        if (mobUnvBadge) mobUnvBadge.innerText = unverifiedCount;
 
         const progPill = document.getElementById('fab_progress_pill');
         if (progPill) {
@@ -6403,6 +6930,15 @@
         const filterCountEl = document.getElementById('filter_issue_count');
         if (filterCountEl) {
             filterCountEl.innerText = totalIssues;
+        }
+        const mobFilterCountEl = document.getElementById('mob_filter_issue_count');
+        if (mobFilterCountEl) {
+            mobFilterCountEl.innerText = totalIssues;
+        }
+        const mobFabPill = document.getElementById('mob_fab_compact_pill');
+        if (mobFabPill) {
+            mobFabPill.innerText = `⭐ ${m.remainingScore}đ • ${totalIssues} lỗi • ${verifiedCount}/${totalActiveRows}`;
+            mobFabPill.classList.toggle('has-issues', totalIssues > 0);
         }
         updateSubHeaderBadges();
     }
@@ -6415,6 +6951,7 @@
         }
         const btn = document.getElementById('btn_filter_issues');
         if (btn) btn.classList.toggle('active-filter', isFilterIssuesOnly);
+        updateMobileSearchToggleUI();
         applyFilterIssuesView();
     }
 
@@ -7193,6 +7730,10 @@
         const keys = getVisibleBasketKeys();
         const badge = document.getElementById('basket_count_badge');
         if (badge) badge.innerText = keys.length;
+        const mobBadge = document.getElementById('mob_basket_badge');
+        if (mobBadge) mobBadge.innerText = keys.length;
+        const mobMenuCnt = document.getElementById('mob_menu_basket_cnt');
+        if (mobMenuCnt) mobMenuCnt.innerText = keys.length;
     }
 
     function saveCurrentToBasket() {
