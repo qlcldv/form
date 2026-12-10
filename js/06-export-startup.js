@@ -715,13 +715,9 @@ function updateOnlineStatusPill() {
     const pill = document.getElementById('hub_net_status_pill');
     if (!pill) return;
     const isOnline = navigator.onLine !== false;
-    if (isOnline) {
-        pill.innerText = '🟢 Sẵn sàng';
-        pill.style.color = '#047857';
-    } else {
-        pill.innerText = '🟠 Ngoại tuyến (Lưu trên máy)';
-        pill.style.color = '#c2410c';
-    }
+    pill.innerText = isOnline ? 'Sẵn sàng' : 'Ngoại tuyến';
+    pill.classList.toggle('offline', !isOnline);
+    pill.style.color = '';
 }
 
 window.addEventListener('online', updateOnlineStatusPill);
@@ -752,6 +748,7 @@ window.addEventListener('popstate', function() {
         // 4. Đóng bất kỳ Modal nào đang hiển thị
         const modalCloseMap = [
             ['confirmActionModal', 'closeConfirmActionModal'],
+            ['staffSheetModal', 'closeStaffSheetModal'],
             ['annotatorModal', 'closeAnnotatorModal'],
             ['signatureModal', 'closeSignatureModal'],
             ['sampleModal', 'closeSampleModal'],
@@ -1278,11 +1275,14 @@ function openPreview(skipUnitCheck = false) {
     `;
     document.getElementById('print_sec_overview_wrap').innerHTML = secOverviewHtml;
 
-    const checkEval = (id) => document.getElementById(id).value === 'Yes';
+    const checkEval = (id) => {
+        const el = document.getElementById(id);
+        return el ? (el.value === 'Yes') : true;
+    };
     const setupTable = (isEval, reasonId, tableId, noneId, dataList, renderFn, colCount = 6, emptyMsg = "Không có ghi nhận tồn tại.") => {
         const tbl = document.getElementById(tableId);
         const noneDiv = document.getElementById(noneId);
-        const reason = document.getElementById(reasonId).value;
+        const reason = document.getElementById(reasonId)?.value || '';
         if (!isEval) {
             tbl.style.display = 'none';
             noneDiv.style.display = 'block';
@@ -1322,20 +1322,20 @@ function openPreview(skipUnitCheck = false) {
                 <div>
                     ${areaName ? `<div style="font-size:9.5pt; color:#334155; text-transform:uppercase; font-weight:bold;">▪ ${escapeHtml(areaName)}</div>` : ''}
                     <div style="margin-top:2px;"><b>Hạng mục: ${escapeHtml(itemTitle)}</b></div>
-                    <div style="margin-top:3px;">🔍 <b>Thực tế ghi nhận:</b> <span contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)">${escapeHtml(displayActual)}</span></div>
+                    <div style="margin-top:3px;"><b>Thực tế ghi nhận:</b> <span contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)">${escapeHtml(displayActual)}</span></div>
                 </div>
-                ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)">📌 <b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
+                ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)"><b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
             `;
         } else {
             contentCellHtml = `
                 <div contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'desc', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'desc', this.innerText)">${escapeHtml(e.desc || '')}</div>
-                ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)">📌 <b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
+                ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)"><b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
             `;
         }
-        
+
         let solutionCell = `<div contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'solution', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'solution', this.innerText)">${escapeHtml(e.solution || '-')}</div>`;
         if (e.date) {
-            solutionCell += `<div style="margin-top:6px; font-size:10pt; border-top:1px dashed #cbd5e1; padding-top:4px;">⏳ Thời hạn/Trạng thái: <b contenteditable="true" class="editable-print-field deadline-nowrap" oninput="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)">${escapeHtml(e.date)}</b></div>`;
+            solutionCell += `<div style="margin-top:6px; font-size:10pt; border-top:1px dashed #cbd5e1; padding-top:4px;">Thời hạn/Trạng thái: <b contenteditable="true" class="editable-print-field deadline-nowrap" oninput="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)">${escapeHtml(e.date)}</b></div>`;
         }
         const imgsArr = e.imgs || [];
         const tagsArr = e.imgTags || (e.linkedCriteriaId && inlineCriteriaImgTags[e.linkedCriteriaId]) || [];
@@ -1351,7 +1351,7 @@ function openPreview(skipUnitCheck = false) {
                 return `<div style="display:inline-block; text-align:center;">${badgeHtml}<img src="${img}" class="img-print" onclick="openReportImageLightbox(this.src, '${safeErrImgCap}')"></div>`;
             }).join('')}</div>`
             : '-';
-        
+
         return `<tr>
                     <td class="text-center">${i+1}</td>
                     <td>${contentCellHtml}</td>
@@ -1359,9 +1359,10 @@ function openPreview(skipUnitCheck = false) {
                     <td>${solutionCell}</td>
                     <td class="text-center col-img-cell">${imgsHtml}</td>
                 </tr>`;
-    }, 5, "✔ Toàn bộ các hạng mục Cơ sở vật chất, Nhận diện thương hiệu & 5S tại Đơn vị đều Đạt quy chuẩn.");
+    }, 5, "Toàn bộ các hạng mục Cơ sở vật chất, Nhận diện thương hiệu & 5S tại Đơn vị đều Đạt quy chuẩn.");
 
-    setupTable(checkEval('staff_eval_status'), 'staff_reason', 'print_staff_table', 'print_staff_none', staffList, (e, i) => {
+    const shouldEvalStaff = staffList.length > 0 || checkEval('staff_eval_status');
+    setupTable(shouldEvalStaff, 'staff_reason', 'print_staff_table', 'print_staff_none', staffList, (e, i) => {
         let formattedStaffLevel = escapeHtml(e.levelType || 'Nhắc nhở');
         if (e.levelType === 'Ghi nhận trừ điểm tuân thủ' && e.levelDetail) {
             formattedStaffLevel = `Trừ <b>${escapeHtml(e.levelDetail.replace('Trừ ', ''))}</b>`;
@@ -1383,7 +1384,7 @@ function openPreview(skipUnitCheck = false) {
                 ${e.img ? `<div class="print-img-grid single-img"><img src="${e.img}" class="img-print" onclick="openReportImageLightbox(this.src, '${safeCaption}')"></div>` : '-'}
             </td>
         </tr>`;
-    }, 7, "✔ Toàn bộ CBNV tại Đơn vị tuân thủ tốt quy định về đồng phục, diện mạo và tác phong giao dịch.");
+    }, 7, "Toàn bộ CBNV tại Đơn vị tuân thủ tốt quy định về đồng phục, diện mạo và tác phong giao dịch.");
 
     const appendixWrap = document.getElementById('print_photo_appendix_wrap');
     if (appendixWrap) {
@@ -1405,7 +1406,7 @@ function openPreview(skipUnitCheck = false) {
                         <div class="appendix-card">
                             <div class="appendix-card-header">
                                 <b>Mục I.${idx + 1} — Ảnh ${imgIdx + 1}${escapeHtml(tagLabel)}:</b> ${escapeHtml(titleText)}<br>
-                                ${noteText ? `<span style="color:#334155;">🔍 <i>Ghi nhận: ${escapeHtml(noteText)}</i></span>` : ''}
+                                ${noteText ? `<span style="color:#334155;"><i>Ghi nhận: ${escapeHtml(noteText)}</i></span>` : ''}
                             </div>
                             <div class="appendix-img-box">
                                 <img src="${imgSrc}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh phóng to Mục I.${idx+1}">
@@ -1416,7 +1417,7 @@ function openPreview(skipUnitCheck = false) {
             });
         }
 
-        if (checkEval('staff_eval_status')) {
+        if (shouldEvalStaff) {
             staffList.forEach((st, idx) => {
                 if (!st.img) return;
                 const safeCap = escJsInAttr(`Nhân sự II.${idx + 1} - ${st.name || ''}`);
@@ -1424,7 +1425,7 @@ function openPreview(skipUnitCheck = false) {
                     <div class="appendix-card">
                         <div class="appendix-card-header">
                             <b>Mục II.${idx + 1} (Nhân sự): ${escapeHtml(st.name || '')}</b> (${escapeHtml(st.title || 'CBNV')})<br>
-                            <span style="color:#334155;">🔍 <i>Nội dung: ${escapeHtml(st.fault || '')}</i></span>
+                            <span style="color:#334155;"><i>Nội dung: ${escapeHtml(st.fault || '')}</i></span>
                         </div>
                         <div class="appendix-img-box">
                             <img src="${st.img}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh nhân sự II.${idx+1}">
@@ -1453,15 +1454,37 @@ function openPreview(skipUnitCheck = false) {
         }
     }
 
-    // Đồng bộ các checkbox tùy chọn hiển thị giữa Màn hình 3 và Thanh Xem trước A4
+    // Cập nhật tên file & chế độ ký trên thanh đầu Xem trước v3.0
+    const fnLbl = document.getElementById('preview_filename_label');
+    if (fnLbl) fnLbl.innerText = getStandardPdfBaseFilename(inputDvkd, inputDate) + '.pdf';
+    const modeTag = document.getElementById('preview_sign_mode_tag');
+    if (modeTag) modeTag.innerText = (typeof reportSignMode !== 'undefined' && reportSignMode === 'hand') ? 'Ký tay' : 'Ký số iBPM';
+
+    // Cập nhật thanh nhắc mảnh nếu còn tiêu chí chưa tick Đã kiểm
+    const unvStrip = document.getElementById('preview_unverified_strip');
+    const unvTxt = document.getElementById('preview_unverified_text');
+    if (unvStrip && unvTxt) {
+        const unvCnt = Math.max(0, (scoreMetrics.totalActiveRows || 0) - (scoreMetrics.verifiedCount || 0));
+        if (unvCnt > 0) {
+            unvTxt.innerText = `Còn ${unvCnt}/${scoreMetrics.totalActiveRows} tiêu chí chưa tick Đã kiểm`;
+            unvStrip.style.display = 'flex';
+        } else {
+            unvStrip.style.display = 'none';
+        }
+    }
+
+    // Đóng popover Tùy chọn nếu đang mở
+    if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
+
+    // Đồng bộ các checkbox tùy chọn hiển thị trên thanh Xem trước A4
     [
-        ['exp_opt_sec_overview', 'sec_overview'],
-        ['exp_opt_std_quote', 'std_quote'],
-        ['exp_opt_images', 'images'],
-        ['exp_opt_appendix', 'appendix']
-    ].forEach(([expId, type]) => {
-        const expEl = document.getElementById(expId);
-        if (expEl) syncExportOptionToPreview(type, expEl.checked);
+        ['chk_show_sec_overview', 'sec_overview'],
+        ['chk_show_std_quote', 'std_quote'],
+        ['chk_show_images', 'images'],
+        ['chk_show_appendix', 'appendix']
+    ].forEach(([chkId, type]) => {
+        const el = document.getElementById(chkId);
+        if (el) togglePreviewOption(type, el.checked);
     });
 
     setAppScreen('print');
@@ -1476,15 +1499,62 @@ function openPreview(skipUnitCheck = false) {
     updateA4MobileScale();
 }
 
+function openDirectA4Preview() {
+    const evalEl = document.getElementById('inp_evaluator');
+    if (evalEl && !evalEl.value.trim() && typeof generateSmartEvaluatorSummary === 'function') {
+        generateSmartEvaluatorSummary();
+    }
+    const mgrEl = document.getElementById('inp_manager');
+    if (mgrEl && !mgrEl.value.trim() && typeof generateDefaultManagerResponse === 'function') {
+        generateDefaultManagerResponse();
+    }
+    openPreview(false);
+}
+
+function markAllRemainingPassFromPreview() {
+    const m = calculateScoreMetrics();
+    const unvCnt = Math.max(0, (m.totalActiveRows || 0) - (m.verifiedCount || 0));
+    if (unvCnt === 0) {
+        const unvStrip = document.getElementById('preview_unverified_strip');
+        if (unvStrip) unvStrip.style.display = 'none';
+        return;
+    }
+    openConfirmActionModal(
+        'Xác nhận Đạt các tiêu chí còn lại',
+        `Xác nhận <b>${unvCnt} tiêu chí</b> chưa tick đều Đạt chuẩn và đánh dấu Đã kiểm?`,
+        () => {
+            ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach(secKey => {
+                if (document.getElementById(`${secKey}_eval_status`)?.value !== 'Yes') return;
+                document.querySelectorAll(`#${secKey}_container .val-storage`).forEach(el => {
+                    const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
+                    if (rid && !verifiedCriteriaMap[rid]) {
+                        verifiedCriteriaMap[rid] = true;
+                        if (typeof syncRowUncheckedVisual === 'function') syncRowUncheckedVisual(rid);
+                    }
+                });
+            });
+            countFail();
+            if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200);
+            openPreview(true);
+            showToast(`Đã xác nhận Đạt ${unvCnt} tiêu chí còn lại.`);
+        },
+        '#059669',
+        'Xác nhận Đạt'
+    );
+}
+
 function closePreview() {
+    if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
     setAppScreen('audit', { preserveSubView: true });
-    document.title = "Phiếu Đánh Giá CLDV tại ĐVKD";
+    if (typeof syncFabVisibility === 'function') syncFabVisibility();
+    document.title = "Đánh Giá CLDV tại ĐVKD — VietABank";
 }
 
 function executePrint() {
+    if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
     const isIbpmMode = (typeof reportSignMode === 'undefined') || reportSignMode === 'ibpm';
     if (!isIbpmMode && systemSettings.requireSignatureOnPrint && (!signaturesData.evaluator || !signaturesData.manager)) {
-        showToast("✒️ Hệ thống yêu cầu đầy đủ Chữ ký điện tử của Cán bộ Đánh giá & Trưởng ĐVKD trước khi xuất PDF!");
+        showToast("Hệ thống yêu cầu đầy đủ Chữ ký điện tử của Cán bộ Đánh giá & Trưởng ĐVKD trước khi xuất PDF.");
         return;
     }
     const inputDvkd = document.getElementById('inp_dvkd')?.value.trim() || "Chua_co_don_vi";
@@ -1497,3 +1567,14 @@ function executePrint() {
     appendAuditLog(`Xuất PDF / In biên bản ĐVKD [${inputDvkd}] (${isIbpmMode ? 'iBPM' : 'Ký tay'})`);
     window.print();
 }
+
+// Đóng Popover Tùy chọn trên thanh Xem trước A4 khi chạm ra ngoài
+document.addEventListener('click', function(ev) {
+    const pop = document.getElementById('preview_options_bar');
+    if (!pop || !pop.classList.contains('open')) return;
+    if (!ev.target.closest('.a4-popover-anchor')) {
+        if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
+    }
+});
+
+

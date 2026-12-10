@@ -301,15 +301,16 @@ function openEvaluatorPickerModal() {
         evaluators = usersDB.filter(u => u.active !== false);
     }
     const curUsername = (currentUser && currentUser.username) ? currentUser.username.toLowerCase() : '';
+    const checkSvg = `<svg class="ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
     listEl.innerHTML = evaluators.map(u => {
         const isCurrent = curUsername && u.username.toLowerCase() === curUsername;
         return `
             <button type="button" class="eval-picker-item${isCurrent ? ' active' : ''}" onclick="selectEvaluatorFromPicker('${escapeJsInAttr(u.username)}')">
-                <div style="text-align:left; min-width:0;">
-                    <div style="font-weight:700; font-size:13.5px; color:#0f172a;">👤 ${escapeHtml(u.fullName)}</div>
-                    <div style="font-size:11.5px; color:#64748b;">${escapeHtml(u.title || 'Cán bộ đánh giá CLDV')}</div>
+                <div style="text-align:left; min-width:0; flex:1;">
+                    <div class="eval-picker-name">${escapeHtml(u.fullName)}</div>
+                    <div class="eval-picker-sub">${escapeHtml(u.title || 'Cán bộ đánh giá CLDV')}</div>
                 </div>
-                <span style="font-size:12px; font-weight:800; color:${isCurrent ? '#059669' : '#94a3b8'};">${isCurrent ? '✔ Đang chọn' : 'Chọn ➔'}</span>
+                ${isCurrent ? `<span class="eval-picker-check" aria-label="Đang chọn">${checkSvg}</span>` : ''}
             </button>
         `;
     }).join('');
@@ -357,7 +358,7 @@ async function selectEvaluatorFromPicker(username) {
     } else {
         await refreshStartHubUI();
     }
-    showToast(`👤 Đã chọn Cán bộ đánh giá: ${target.fullName}`);
+    showToast(`Đã chọn Cán bộ đánh giá: ${target.fullName}`);
 }
 
 function onHubEvaluatorSelectChange(fullName) {
@@ -371,6 +372,31 @@ function onHubEvaluatorSelectChange(fullName) {
     } else {
         const inpUser = document.getElementById('inp_user');
         if (inpUser) inpUser.value = clean;
+    }
+}
+
+// === CẬP NHẬT TRẠNG THÁI ICON KHÓA QUẢN TRỊ ADMIN (#hub_btn_admin_lock) ===
+function updateHubAdminLockUI() {
+    const isAdmin = isAdminAccessGranted();
+    const lockBtn = document.getElementById('hub_btn_admin_lock');
+    if (lockBtn) {
+        lockBtn.classList.toggle('unlocked', isAdmin);
+        const titleText = isAdmin ? 'Quản trị Admin (Đã mở khóa)' : 'Quản trị Admin';
+        lockBtn.title = titleText;
+        lockBtn.setAttribute('aria-label', titleText);
+        lockBtn.innerHTML = isAdmin
+            ? `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`
+            : `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+    }
+    const hubRole = document.getElementById('hub_user_role_tag');
+    if (hubRole) {
+        hubRole.innerText = isAdmin ? 'ADMIN' : 'CBCQ';
+        hubRole.classList.toggle('admin', isAdmin);
+    }
+    const hubAdminBtn = document.getElementById('hub_btn_admin');
+    if (hubAdminBtn) {
+        hubAdminBtn.style.display = 'inline-flex';
+        hubAdminBtn.innerText = isAdmin ? 'Quản trị Admin (Đã mở)' : 'Quản trị Admin';
     }
 }
 
@@ -416,7 +442,7 @@ function handleAdminUnlockSubmit(e) {
     const matchedAdmin = adminAccounts.find(acc => verifyPassword(pwd, acc.password));
     if (!matchedAdmin) {
         if (errEl) {
-            errEl.innerText = '❌ Mật khẩu Quản trị Admin không chính xác!';
+            errEl.innerText = 'Mật khẩu Quản trị Admin không chính xác!';
             errEl.style.display = 'block';
         }
         if (pwdEl) {
@@ -432,11 +458,7 @@ function handleAdminUnlockSubmit(e) {
     }
 
     isAdminUnlocked = true;
-    const hubRole = document.getElementById('hub_user_role_tag');
-    if (hubRole) {
-        hubRole.innerText = '🔓 ADMIN';
-        hubRole.classList.add('admin');
-    }
+    updateHubAdminLockUI();
     const mobAdminToggleRow = document.getElementById('mob_admin_edit_toggle_row');
     if (mobAdminToggleRow && systemSettings.showQuickEditOnRow !== false) {
         mobAdminToggleRow.style.display = 'flex';
@@ -445,22 +467,31 @@ function handleAdminUnlockSubmit(e) {
     applyUserPermissionsToUI();
     closeAdminUnlockModal();
     appendAuditLog(`Mở khóa quyền Quản trị Admin (${matchedAdmin.username})`);
-    showToast('🔓 Đã mở khóa quyền Quản trị Admin!');
+    showToast('Đã mở khóa quyền Quản trị Admin');
     openAdminCenterModal();
 }
 
-// === TÌM KIẾM ĐVKD KHÔNG DẤU 1 CHẠM TRÊN MÀN HÌNH 1 (START HUB) ===
+// === TÌM KIẾM ĐVKD KHÔNG DẤU 1 CHẠM TRÊN MÀN HÌNH 1 (START HUB V3.0) ===
 function updateHubNetworkStatusUI() {
     const pill = document.getElementById('hub_net_status_pill');
     if (!pill) return;
     const isOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
-    if (isOnline) {
-        pill.innerText = '🟢 Sẵn sàng';
-        pill.style.color = '#047857';
-    } else {
-        pill.innerText = '🟠 Ngoại tuyến (Lưu trên máy)';
-        pill.style.color = '#c2410c';
+    pill.innerText = isOnline ? 'Sẵn sàng' : 'Ngoại tuyến';
+    pill.classList.toggle('offline', !isOnline);
+    pill.title = isOnline ? 'Trạng thái kết nối: Sẵn sàng' : 'Ngoại tuyến (Dữ liệu tự lưu trên thiết bị)';
+}
+
+function syncHubCustomStartRow(val) {
+    const customRow = document.getElementById('hub_custom_start_row');
+    if (!customRow) return;
+    const trimmed = String(val || '').trim();
+    if (!trimmed) {
+        customRow.style.display = 'none';
+        return;
     }
+    const qNorm = normalizeVN(trimmed);
+    const hasExactMatch = unitList.some(u => normalizeVN(u) === qNorm);
+    customRow.style.display = hasExactMatch ? 'none' : 'block';
 }
 
 function onHubUnitSearchInput(val) {
@@ -470,6 +501,7 @@ function onHubUnitSearchInput(val) {
     if (inp) inp.classList.remove('hub-field-error');
     if (clrBtn) clrBtn.style.display = text.trim().length > 0 ? 'inline-flex' : 'none';
     renderHubUnitChips(text);
+    syncHubCustomStartRow(text);
 }
 
 function clearHubUnitSearch() {
@@ -482,6 +514,42 @@ function clearHubUnitSearch() {
     }
     if (clrBtn) clrBtn.style.display = 'none';
     renderHubUnitChips('');
+    syncHubCustomStartRow('');
+}
+
+function getHubDefaultUnits(limit = 8) {
+    const picked = [];
+    const seen = new Set();
+    const pushUnique = (name) => {
+        const clean = String(name || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        picked.push(clean);
+    };
+
+    try {
+        if (typeof getUnitBasket === 'function') {
+            const basket = getUnitBasket();
+            if (basket && typeof basket === 'object') {
+                Object.values(basket)
+                    .filter(item => item && item.dvkd)
+                    .sort((a, b) => getDraftTimestampMs(b) - getDraftTimestampMs(a))
+                    .forEach(item => {
+                        if (picked.length < limit) {
+                            const canonical = unitList.find(u => u.toLowerCase() === String(item.dvkd).trim().toLowerCase());
+                            if (canonical) pushUnique(canonical);
+                        }
+                    });
+            }
+        }
+    } catch (e) {}
+
+    for (let i = 0; i < unitList.length && picked.length < limit; i++) {
+        pushUnique(unitList[i]);
+    }
+    return picked.slice(0, limit);
 }
 
 function renderHubUnitChips(query = '') {
@@ -490,15 +558,16 @@ function renderHubUnitChips(query = '') {
     const qNorm = normalizeVN(query);
     let matches = [];
     if (!qNorm) {
-        matches = unitList.slice(0, 8);
+        matches = getHubDefaultUnits(8);
     } else {
         const startsMatches = [];
         const containsMatches = [];
         unitList.forEach(u => {
             const uNorm = normalizeVN(u);
+            if (!uNorm.includes(qNorm)) return;
             if (uNorm.startsWith(qNorm) || uNorm.split(' ').some(w => w.startsWith(qNorm))) {
                 startsMatches.push(u);
-            } else if (uNorm.includes(qNorm)) {
+            } else {
                 containsMatches.push(u);
             }
         });
@@ -506,26 +575,32 @@ function renderHubUnitChips(query = '') {
     }
 
     if (matches.length === 0) {
-        wrap.innerHTML = `<span style="font-size:11.5px; color:#64748b; padding:2px 0;">Không có trong danh mục — bấm "Bắt đầu đánh giá" để dùng tên ĐVKD bạn vừa nhập.</span>`;
+        wrap.innerHTML = `<div class="hub-unit-empty" style="font-size:12.5px; color:var(--ink-500, #64748b); padding:10px 4px;">Không có trong danh mục — chạm nút bên dưới để bắt đầu đánh giá tên đơn vị vừa nhập.</div>`;
         return;
     }
 
-    const curVal = (document.getElementById('hub_inp_dvkd')?.value || '').trim().toLowerCase();
-    wrap.innerHTML = matches.map(u => {
-        const isSel = curVal && curVal === u.toLowerCase();
-        return `<button type="button" class="unit-chip-btn${isSel ? ' active' : ''}" onclick="pickHubUnitChip('${escapeJsInAttr(u)}')">${escapeHtml(u)}</button>`;
-    }).join('');
+    const chevronSvg = `<svg class="ic-sm hub-unit-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
+    wrap.innerHTML = matches.map(u => `
+        <button type="button" class="hub-unit-row" role="option" onclick="selectAndStartHubUnit('${escapeJsInAttr(u)}')">
+            <span class="hub-unit-row-name">${escapeHtml(u)}</span>
+            ${chevronSvg}
+        </button>
+    `).join('');
+}
+
+function selectAndStartHubUnit(unitName) {
+    const clean = String(unitName || '').trim();
+    if (!clean) return;
+    const inp = document.getElementById('hub_inp_dvkd');
+    if (inp) {
+        inp.value = clean;
+        inp.classList.remove('hub-field-error');
+    }
+    startNewAuditFromHub();
 }
 
 function pickHubUnitChip(unitName) {
-    const inp = document.getElementById('hub_inp_dvkd');
-    const clrBtn = document.getElementById('btn_clear_hub_dvkd');
-    if (inp) {
-        inp.value = unitName;
-        inp.classList.remove('hub-field-error');
-    }
-    if (clrBtn) clrBtn.style.display = unitName ? 'inline-flex' : 'none';
-    renderHubUnitChips(unitName);
+    selectAndStartHubUnit(unitName);
 }
 
 let isAuditSessionActive = false;
@@ -568,7 +643,7 @@ function setAppScreen(screenName, options = {}) {
         isAuditSessionActive = false;
         if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet();
         if (loginEl) loginEl.style.display = 'none';
-        if (hubEl) hubEl.style.display = 'block';
+        if (hubEl) hubEl.style.display = 'flex';
         if (inputEl) inputEl.style.display = 'none';
         if (printEl) printEl.style.display = 'none';
         if (fabEl) fabEl.style.display = 'none';
@@ -686,13 +761,15 @@ function computeSummaryMetricsFromDraft(draftObj) {
     const secToggles = (draftObj && draftObj.secToggles && typeof draftObj.secToggles === 'object') ? draftObj.secToggles : {};
     const isSecEnabled = (secKey) => !secToggles[secKey] || secToggles[secKey].status === 'Yes';
     const isCsvcEval = isSecEnabled('csvc');
-    const isStaffEval = !!(secToggles.staff && secToggles.staff.status === 'Yes');
+    const rawStaff = Array.isArray(draftObj?.staffList) ? draftObj.staffList : [];
+    const isStaffEval = (secToggles.staff && secToggles.staff.status === 'No')
+        ? false
+        : (rawStaff.length > 0 || !!(secToggles.staff && secToggles.staff.status === 'Yes'));
 
     const rawErrors = Array.isArray(draftObj?.errorList) ? draftObj.errorList : [];
     const activeErrors = isCsvcEval
         ? rawErrors.filter(e => !e || !e.linkedCriteriaId || isSecEnabled(getSecKeyForCriterionId(e.linkedCriteriaId)))
         : [];
-    const rawStaff = Array.isArray(draftObj?.staffList) ? draftObj.staffList : [];
     const activeStaff = isStaffEval ? rawStaff : [];
 
     let csvcDeductPoints = 0;
@@ -820,19 +897,9 @@ function archiveDraftObjectToBasket(draftObj) {
 
 async function refreshStartHubUI() {
     if (!currentUser) return;
-    const isAdmin = isAdminAccessGranted();
     const hubName = document.getElementById('hub_user_name');
-    const hubRole = document.getElementById('hub_user_role_tag');
-    const hubAdminBtn = document.getElementById('hub_btn_admin');
     if (hubName) hubName.innerText = currentUser.fullName;
-    if (hubRole) {
-        hubRole.innerText = isAdmin ? '🔓 ADMIN' : '🔒 ADMIN';
-        hubRole.classList.toggle('admin', isAdmin);
-    }
-    if (hubAdminBtn) {
-        hubAdminBtn.style.display = 'inline-flex';
-        hubAdminBtn.innerHTML = isAdmin ? '🔓 Quản trị Admin' : '🔒 Quản trị Admin';
-    }
+    updateHubAdminLockUI();
     updateUnitCountBadgeUI();
     updateBasketCountBadge();
     updateHubNetworkStatusUI();
@@ -848,9 +915,11 @@ async function refreshStartHubUI() {
     }
     const hubDvkd = document.getElementById('hub_inp_dvkd');
     if (hubDvkd) hubDvkd.classList.remove('hub-field-error');
+    const curQuery = hubDvkd ? hubDvkd.value : '';
     const clrBtn = document.getElementById('btn_clear_hub_dvkd');
-    if (clrBtn) clrBtn.style.display = (hubDvkd && hubDvkd.value.trim()) ? 'inline-flex' : 'none';
-    renderHubUnitChips(hubDvkd ? hubDvkd.value : '');
+    if (clrBtn) clrBtn.style.display = curQuery.trim() ? 'inline-flex' : 'none';
+    renderHubUnitChips(curQuery);
+    syncHubCustomStartRow(curQuery);
 
     // Kiểm tra xem tài khoản NÀY có phiếu làm dở không
     const draft = await readUserDraftRaw(currentUser.username);
@@ -859,6 +928,9 @@ async function refreshStartHubUI() {
         _cachedHubDraft = draft;
         const dvkdText = (draft.dvkd || '').trim() || 'Chưa đặt tên ĐVKD';
         const dateText = draft.date ? draft.date.split('-').reverse().join('/') : '--/--/----';
+        const metrics = computeSummaryMetricsFromDraft(draft);
+        const scoreVal = metrics.remainingScore;
+        const baseVal = metrics.baseScore || systemSettings.baseScore || 100;
         const errCnt = Array.isArray(draft.errorList) ? draft.errorList.length : 0;
         const stfCnt = Array.isArray(draft.staffList) ? draft.staffList.length : 0;
         const verCnt = draft.verifiedCriteriaMap ? Object.keys(draft.verifiedCriteriaMap).filter(k => draft.verifiedCriteriaMap[k]).length : 0;
@@ -871,11 +943,7 @@ async function refreshStartHubUI() {
         if (dvkdEl) dvkdEl.innerText = dvkdText;
         if (dateEl) dateEl.innerText = dateText;
         if (metaEl) {
-            metaEl.innerHTML = `
-                <span class="hub-resume-pill ${totalIssues > 0 ? 'warn' : 'ok'}">${totalIssues > 0 ? `⚠️ ${totalIssues} tồn tại` : '✔ Chưa có lỗi'}</span>
-                <span class="hub-resume-pill">✓ Đã kiểm ${verCnt}/${totalCrit}</span>
-                ${draft.savedAt ? `<span class="hub-resume-pill">💾 Lưu lúc ${escapeHtml(draft.savedAt)}</span>` : ''}
-            `;
+            metaEl.innerText = `${scoreVal}/${baseVal}đ · ${totalIssues} lỗi · Đã kiểm ${verCnt}/${totalCrit}`;
         }
         if (resumeCard) resumeCard.style.display = 'block';
     } else {
@@ -894,7 +962,7 @@ function startNewAuditFromHub() {
             dvkdInput.classList.add('hub-field-error');
             dvkdInput.focus();
         }
-        showToast("⚠️ Vui lòng chọn hoặc nhập Tên ĐVKD trước khi bắt đầu đánh giá!");
+        showToast("Vui lòng chọn hoặc nhập Tên ĐVKD trước khi bắt đầu đánh giá.");
         return;
     }
     const newDate = (dateInput?.value || '') || getLocalDateISO(0);
@@ -910,11 +978,13 @@ function startNewAuditFromHub() {
         const card = document.getElementById('unit_info_card');
         const btn = document.getElementById('unit_toggle_btn');
         if (card) card.classList.remove('expanded');
-        if (btn) btn.innerText = 'Sửa ▼';
+        if (btn) btn.innerText = 'Sửa';
 
         if (dvkdInput) dvkdInput.value = '';
         const clrBtn = document.getElementById('btn_clear_hub_dvkd');
         if (clrBtn) clrBtn.style.display = 'none';
+        const customRow = document.getElementById('hub_custom_start_row');
+        if (customRow) customRow.style.display = 'none';
         _cachedHubDraft = null;
         lastCriteriaZone = 1;
         setAppScreen('audit', { preserveSubView: true });
@@ -922,20 +992,20 @@ function startNewAuditFromHub() {
             switchAuditZone(1);
         }
         saveDraft();
-        showToast(`🚀 Bắt đầu đánh giá ${newDvkd}!`);
+        showToast(`Bắt đầu đánh giá ${newDvkd}`);
     };
 
     if (_cachedHubDraft && hasMeaningfulDraft(_cachedHubDraft)) {
         const oldUnit = (_cachedHubDraft.dvkd || '').trim() || 'Phiếu cũ';
         openConfirmActionModal(
-            '📌 Có phiếu đang đánh giá dở',
-            `Bạn đang có phiếu chấm dở của <b>${escapeHtml(oldUnit)}</b>.<br><br>Khi tạo phiếu trắng mới cho <b>${escapeHtml(newDvkd)}</b>, hệ thống sẽ <b>tự động cất phiếu cũ vào Giỏ ĐVKD</b> để tránh mất dữ liệu. Bạn muốn tiếp tục?`,
+            'Có phiếu đang đánh giá dở',
+            `Bạn đang có phiếu chấm dở của <b>${escapeHtml(oldUnit)}</b>.<br><br>Khi tạo phiếu mới cho <b>${escapeHtml(newDvkd)}</b>, hệ thống sẽ <b>tự động cất phiếu cũ vào Giỏ ĐVKD</b> để tránh mất dữ liệu. Bạn muốn tiếp tục?`,
             () => {
                 archiveDraftObjectToBasket(_cachedHubDraft);
                 launchBlankAudit();
             },
-            '#0052cc',
-            'Cất phiếu cũ & Bắt đầu mới'
+            '#0b4ea2',
+            'Cất phiếu cũ & Bắt đầu'
         );
     } else {
         launchBlankAudit();
@@ -946,19 +1016,19 @@ async function resumeUserDraftFromHub() {
     if (!currentUser) return;
     const ok = await loadDraft(currentUser.username);
     if (!ok) {
-        showToast("⚠️ Không tìm thấy bản nháp. Mời tạo phiếu đánh giá mới!");
+        showToast("Không tìm thấy bản nháp. Mời chọn ĐVKD để tạo phiếu mới.");
         refreshStartHubUI();
         return;
     }
     const card = document.getElementById('unit_info_card');
     const btn = document.getElementById('unit_toggle_btn');
     if (card) card.classList.remove('expanded');
-    if (btn) btn.innerText = 'Sửa ▼';
+    if (btn) btn.innerText = 'Sửa';
     setAppScreen('audit', { preserveSubView: true });
     if (typeof switchAuditZone === 'function') {
         switchAuditZone(1);
     }
-    showToast(`▶ Đang tiếp tục chấm: ${document.getElementById('inp_dvkd').value || 'Phiếu nháp'}!`);
+    showToast(`Đang tiếp tục chấm: ${document.getElementById('inp_dvkd').value || 'Phiếu nháp'}`);
 }
 
 function archiveDraftAndFocusNew() {
@@ -967,7 +1037,7 @@ function archiveDraftAndFocusNew() {
         clearUserDraftStorage(currentUser?.username);
         _cachedHubDraft = null;
         refreshStartHubUI();
-        showToast(archived ? "📥 Đã cất phiếu dở vào Giỏ ĐVKD! Mời chọn ĐVKD mới." : "✔ Đã dọn bản nháp! Mời chọn ĐVKD mới.");
+        showToast(archived ? "Đã cất phiếu dở vào Giỏ ĐVKD. Mời chọn ĐVKD mới." : "Đã dọn bản nháp. Mời chọn ĐVKD mới.");
     }
     const inp = document.getElementById('hub_inp_dvkd');
     if (inp) inp.focus();
@@ -978,13 +1048,13 @@ function discardUserDraftFromHub() {
     const oldUnit = (_cachedHubDraft.dvkd || '').trim() || 'Phiếu nháp';
     openConfirmActionModal(
         'Xác nhận hủy bản nháp',
-        `Bạn có chắc muốn xóa bản nháp đang chấm dở của <b>${escapeHtml(oldUnit)}</b>? (Nếu muốn giữ lại, hãy bấm <b>Cất Giỏ & Tạo mới</b>.)`,
+        `Bạn có chắc muốn xóa bản nháp đang chấm dở của <b>${escapeHtml(oldUnit)}</b>? (Nếu muốn giữ lại, hãy bấm <b>Cất vào Giỏ</b>.)`,
         () => {
             clearUserDraftStorage(currentUser?.username);
             _cachedHubDraft = null;
             confirmClearDraft(true, false);
             refreshStartHubUI();
-            showToast("🗑 Đã hủy bản nháp cũ!");
+            showToast("Đã hủy bản nháp cũ");
         },
         '#dc2626',
         'Xóa bản nháp'
@@ -1014,7 +1084,7 @@ async function setActiveSessionUser(userObj, options = {}) {
             const card = document.getElementById('unit_info_card');
             const btn = document.getElementById('unit_toggle_btn');
             if (card) card.classList.remove('expanded');
-            if (btn) btn.innerText = 'Sửa ▼';
+            if (btn) btn.innerText = 'Sửa';
             setAppScreen('audit', { preserveSubView: true });
             if (typeof switchAuditZone === 'function') {
                 switchAuditZone(lastCriteriaZone || 1);
@@ -1037,12 +1107,13 @@ function logoutCurrentUser() {
     isAdminUnlocked = false;
     adminInlineEditActive = false;
     _cachedHubDraft = null;
+    updateHubAdminLockUI();
     try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
     const lp = document.getElementById('login_password');
     if (lp) lp.value = '';
     confirmClearDraft(true, false);
     setAppScreen('login');
-    showToast("🚪 Đã đăng xuất khỏi phiên làm việc!");
+    showToast("Đã đăng xuất khỏi phiên làm việc");
 }
 
 let adminInlineEditActive = false;
@@ -1097,7 +1168,7 @@ function toggleAdminInlineEditMode(forceState) {
     if (!isAdminAccessGranted()) return;
     if (systemSettings.showQuickEditOnRow === false) {
         adminInlineEditActive = false;
-        showToast("ℹ️ Chế độ sửa nhanh trên từng dòng đang bị tắt trong Cài đặt chung!");
+        showToast("Chế độ sửa nhanh trên từng dòng đang bị tắt trong Cài đặt chung.");
     } else {
         adminInlineEditActive = (forceState !== undefined) ? !!forceState : !adminInlineEditActive;
     }
@@ -1108,14 +1179,14 @@ function toggleAdminInlineEditMode(forceState) {
         deskBtn.style.background = adminInlineEditActive ? '#fff7ed' : '';
         deskBtn.style.color = adminInlineEditActive ? '#c2410c' : '';
         deskBtn.style.borderColor = adminInlineEditActive ? '#fb923c' : '';
-        deskBtn.innerHTML = adminInlineEditActive ? '🛠️ Đang sửa tiêu chí' : '🛠️ Sửa tiêu chí';
+        deskBtn.innerText = adminInlineEditActive ? 'Đang sửa tiêu chí' : 'Sửa tiêu chí';
     }
     const mobChk = document.getElementById('mob_chk_admin_inline_edit');
     if (mobChk) mobChk.checked = adminInlineEditActive;
     const mobMenuBtn = document.getElementById('btn_mob_menu_open');
     if (mobMenuBtn) mobMenuBtn.classList.toggle('has-active-dot', adminInlineEditActive);
 
-    showToast(adminInlineEditActive ? "🛠️ Đã BẬT chế độ sửa/ẩn mẫu trên từng dòng tiêu chí!" : "✔ Đã TẮT chế độ sửa tiêu chí (Giao diện chấm gọn sạch)!");
+    showToast(adminInlineEditActive ? "Đã BẬT chế độ sửa tiêu chí nhanh" : "Đã TẮT chế độ sửa tiêu chí");
 }
 
 function applyUserPermissionsToUI() {
@@ -1131,27 +1202,18 @@ function applyUserPermissionsToUI() {
     const roleTag = document.getElementById('cur_user_role_tag');
     if (dispName) dispName.innerText = currentUser.fullName;
     if (roleTag) {
-        roleTag.innerText = isAdmin ? '🔓 ADMIN' : 'CBCQ';
+        roleTag.innerText = isAdmin ? 'ADMIN' : 'CBCQ';
         roleTag.classList.toggle('admin', isAdmin);
     }
 
-    const hubRole = document.getElementById('hub_user_role_tag');
-    if (hubRole) {
-        hubRole.innerText = isAdmin ? '🔓 ADMIN' : '🔒 ADMIN';
-        hubRole.classList.toggle('admin', isAdmin);
-    }
-    const hubAdminBtn = document.getElementById('hub_btn_admin');
-    if (hubAdminBtn) {
-        hubAdminBtn.style.display = 'inline-flex';
-        hubAdminBtn.innerHTML = isAdmin ? '🔓 Quản trị Admin' : '🔒 Quản trị Admin';
-    }
+    updateHubAdminLockUI();
 
     // Đồng bộ tên & vai trò trong Menu Mobile
     const mobName = document.getElementById('mob_menu_user_name');
     const mobRole = document.getElementById('mob_menu_role_tag');
     if (mobName) mobName.innerText = currentUser.fullName;
     if (mobRole) {
-        mobRole.innerText = isAdmin ? '🔓 ADMIN' : 'CBCQ';
+        mobRole.innerText = isAdmin ? 'ADMIN' : 'CBCQ';
         mobRole.classList.toggle('admin', isAdmin);
     }
 
@@ -1162,7 +1224,8 @@ function applyUserPermissionsToUI() {
     const mobAdminBtn = document.getElementById('mob_menu_admin_btn');
     if (mobAdminBtn) {
         mobAdminBtn.style.display = 'flex';
-        mobAdminBtn.innerHTML = isAdmin ? '<span>🔓</span><span>Quản trị Admin</span>' : '<span>🔒</span><span>Quản trị Admin</span>';
+        mobAdminBtn.innerHTML = isAdmin ? '<span>Quản trị Admin (Đã mở)</span>' : '<span>Quản trị Admin</span>';
+        mobAdminBtn.classList.toggle('admin-btn', isAdmin);
     }
     const mobAdminToggleRow = document.getElementById('mob_admin_edit_toggle_row');
     if (mobAdminToggleRow) mobAdminToggleRow.style.display = canQuickEdit ? 'flex' : 'none';
@@ -1187,9 +1250,13 @@ function applyUserPermissionsToUI() {
     document.querySelectorAll('.btn-batch-pass').forEach(btn => {
         btn.style.display = (isAdmin || perms.batchPass) ? 'inline-block' : 'none';
     });
+    const stageCompleteBtn = document.getElementById('btn_stage_complete_next');
+    if (stageCompleteBtn) {
+        stageCompleteBtn.style.display = (isAdmin || perms.batchPass) ? '' : 'none';
+    }
 
     // Phân quyền nút Bỏ qua khu vực
-    document.querySelectorAll('.sec-eval-switch').forEach(sw => {
+    document.querySelectorAll('.sec-eval-switch, .ws-skip-switch').forEach(sw => {
         sw.style.display = (isAdmin || perms.skipSec) ? 'inline-flex' : 'none';
     });
 
@@ -1200,12 +1267,12 @@ function applyUserPermissionsToUI() {
     }
 
     // Phân quyền Xem & Xuất PDF
-    document.querySelectorAll('.btn-preview').forEach(btn => {
+    document.querySelectorAll('.btn-preview, #btn_fab_finish_export').forEach(btn => {
         btn.style.display = (isAdmin || perms.printPdf !== false) ? 'inline-flex' : 'none';
     });
 
     // Phân quyền đổi mức điểm trừ (-1đ đến -5đ) và hình thức xử lý
-    document.querySelectorAll('[id^="itype_"], [id^="ipt_"], #st_level_type, #st_level_point, #err_type, #err_point').forEach(sel => {
+    document.querySelectorAll('[id^="itype_"], [id^="ipt_"], #sheet_type, #sheet_pt, #st_level_type, #st_level_point, #err_type, #err_point').forEach(sel => {
         sel.disabled = !(isAdmin || perms.customDeduct !== false);
     });
 
@@ -1215,9 +1282,9 @@ function applyUserPermissionsToUI() {
         btnAddManualErr.style.display = (isAdmin || perms.addManualErr !== false) ? 'inline-block' : 'none';
     }
 
-    // Phân quyền 5 Khu vực trên thanh tab V2.1
+    // Phân quyền 5 Khu vực trên thanh tab V3.0 (và tương thích ngược V2.1)
     const allowedSecs = perms.allowedSecs || [1,2,3,4,5,6];
-    document.querySelectorAll('.v2-area-tab[data-zone]').forEach(tabBtn => {
+    document.querySelectorAll('.ws-zone-tab[data-zone], .v2-area-tab[data-zone]').forEach(tabBtn => {
         const zNum = parseInt(tabBtn.getAttribute('data-zone'), 10);
         const isAllowed = isAdmin || allowedSecs.includes(zNum);
         tabBtn.style.display = isAllowed ? 'inline-flex' : 'none';
