@@ -29,11 +29,12 @@ function getActiveErrorList() {
     return errorList.filter(e => !e.linkedCriteriaId || isCriteriaSectionActive(e.linkedCriteriaId));
 }
 
-function generateSmartEvaluatorSummary() {
-    const dvkd = document.getElementById('inp_dvkd').value.trim() || 'Đơn vị';
+function generateSmartEvaluatorSummary(silent = false) {
+    const dvkd = document.getElementById('inp_dvkd')?.value.trim() || 'Đơn vị';
     const m = calculateScoreMetrics();
     const activeErrs = getActiveErrorList();
-    const isStaffEval = document.getElementById('staff_eval_status')?.value === 'Yes';
+    const isStaffEval = (Array.isArray(staffList) && staffList.length > 0)
+        || document.getElementById('staff_eval_status')?.value === 'Yes';
     const activeStaff = isStaffEval ? staffList : [];
 
     let text = `Qua kiểm tra thực tế Chất lượng dịch vụ tại ${dvkd}, Điểm tuân thủ CLDV đạt ${m.remainingScore}/${m.baseScore} điểm (${m.rankLabel}). `;
@@ -46,16 +47,18 @@ function generateSmartEvaluatorSummary() {
         if (activeStaff.length > 0) parts.push(`${activeStaff.length} ghi nhận về diện mạo/tác phong nhân sự`);
         text += `Ghi nhận ${parts.join(' và ')} (trong đó trừ ${m.totalDeductPoints} điểm tuân thủ, nhắc nhở ${m.failRemindCount} mục, theo dõi ${m.followUpCount} mục). Đề nghị Lãnh đạo Đơn vị chỉ đạo khắc phục dứt điểm các hạng mục đã nêu trong biên bản đúng thời hạn cam kết.`;
     }
-    document.getElementById('inp_evaluator').value = text;
+    const evalEl = document.getElementById('inp_evaluator');
+    if (evalEl) evalEl.value = text;
     saveDraft();
-    showToast("✨ Đã tự động tổng hợp nhận xét dựa trên kết quả chấm!");
+    if (!silent) showToast("✨ Đã tự động tổng hợp nhận xét dựa trên kết quả chấm!");
 }
 
-function generateDefaultManagerResponse() {
+function generateDefaultManagerResponse(silent = false) {
     const text = `Đơn vị thống nhất với các nội dung ghi nhận của Cán bộ đánh giá trong biên bản; cam kết chấn chỉnh và khắc phục dứt điểm các tồn tại đúng thời hạn quy định.`;
-    document.getElementById('inp_manager').value = text;
+    const mgrEl = document.getElementById('inp_manager');
+    if (mgrEl) mgrEl.value = text;
     saveDraft();
-    showToast("✔ Đã điền mẫu cam kết phản hồi của ĐVKD!");
+    if (!silent) showToast("✔ Đã điền mẫu cam kết phản hồi của ĐVKD!");
 }
 
 function toggleSectionState(key, isYes, skipSave) {
@@ -66,6 +69,8 @@ function toggleSectionState(key, isYes, skipSave) {
     const rB = document.getElementById(`${key}_reason`);
     if (!c || !bY || !bN || !hI || !rB) return;
 
+    const keepModalStaffVisible = (key === 'staff' && typeof c.closest === 'function' && !!c.closest('#staffSheetModal'));
+
     if (isYes) {
         c.style.display = 'block';
         rB.style.display = 'none';
@@ -73,7 +78,7 @@ function toggleSectionState(key, isYes, skipSave) {
         bN.className = 'btn-sec-toggle';
         hI.value = 'Yes';
     } else {
-        c.style.display = 'none';
+        c.style.display = keepModalStaffVisible ? 'block' : 'none';
         rB.style.display = 'block';
         bY.className = 'btn-sec-toggle';
         bN.className = 'btn-sec-toggle active-no';
@@ -528,7 +533,8 @@ function calculateScoreMetrics() {
     let staffDeductPoints = 0;
     let staffDeductCount = 0;
     let staffRemindCount = 0;
-    const isStaffEval = document.getElementById('staff_eval_status') && document.getElementById('staff_eval_status').value === 'Yes';
+    const isStaffEval = (Array.isArray(staffList) && staffList.length > 0)
+        || !!(document.getElementById('staff_eval_status') && document.getElementById('staff_eval_status').value === 'Yes');
     if (isStaffEval) {
         staffList.forEach(st => {
             if (st.levelType === 'Ghi nhận trừ điểm tuân thủ') {
@@ -664,6 +670,31 @@ function calculateScoreMetrics() {
     };
 }
 
+function updateStaffCountBadge() {
+    const badge = document.getElementById('ws_staff_count_badge');
+    if (!badge) return;
+    const cnt = Array.isArray(staffList) ? staffList.length : 0;
+    badge.innerText = cnt;
+    badge.style.display = cnt > 0 ? 'inline-flex' : 'none';
+}
+
+function syncFilterPillsActiveState() {
+    const btnAll = document.getElementById('btn_filter_all');
+    const btnUnv = document.getElementById('btn_filter_unverified');
+    const btnIss = document.getElementById('btn_filter_issues');
+    const isAllActive = !isFilterIssuesOnly && !isFilterUnverifiedOnly;
+    if (btnAll) btnAll.classList.toggle('active', isAllActive);
+    if (btnUnv) {
+        btnUnv.classList.toggle('active', !!isFilterUnverifiedOnly);
+        btnUnv.classList.toggle('active-unverified', !!isFilterUnverifiedOnly);
+        btnUnv.classList.toggle('active-filter', !!isFilterUnverifiedOnly);
+    }
+    if (btnIss) {
+        btnIss.classList.toggle('active', !!isFilterIssuesOnly);
+        btnIss.classList.toggle('active-filter', !!isFilterIssuesOnly);
+    }
+}
+
 function countFail() {
     const m = calculateScoreMetrics();
     const totalIssues = m.totalFail + m.pendingCount;
@@ -683,6 +714,11 @@ function countFail() {
 
     const fabErrCntBtn = document.getElementById('fab_err_cnt_btn');
     if (fabErrCntBtn) fabErrCntBtn.innerText = totalIssues;
+    const fabErrCntWrap = document.getElementById('fab_err_cnt_wrap');
+    if (fabErrCntWrap) fabErrCntWrap.style.display = totalIssues > 0 ? 'inline' : 'none';
+
+    updateStaffCountBadge();
+    syncFilterPillsActiveState();
 
     const fabScore = document.getElementById('fab_score_summary');
     if (fabScore) {
@@ -784,11 +820,8 @@ function toggleFilterIssues() {
     isFilterIssuesOnly = !isFilterIssuesOnly;
     if (isFilterIssuesOnly && isFilterUnverifiedOnly) {
         isFilterUnverifiedOnly = false;
-        const unvBtn = document.getElementById('btn_filter_unverified');
-        if (unvBtn) unvBtn.classList.remove('active-unverified', 'active-filter');
     }
-    const btn = document.getElementById('btn_filter_issues');
-    if (btn) btn.classList.toggle('active-filter', isFilterIssuesOnly);
+    syncFilterPillsActiveState();
     if (typeof updateMobileSearchToggleUI === 'function') updateMobileSearchToggleUI();
     applyFilterIssuesView();
 }
@@ -798,6 +831,7 @@ function applyFilterIssuesView() {
     if (_isApplyingFilterView) return;
     _isApplyingFilterView = true;
     try {
+        syncFilterPillsActiveState();
         const foldVN = (typeof normalizeVN === 'function')
             ? normalizeVN
             : (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -886,12 +920,15 @@ function applyFilterIssuesView() {
         });
 
         if (isFiltering) {
-            if (filterBanner) filterBanner.classList.add('show');
+            if (filterBanner) {
+                filterBanner.classList.add('show');
+                filterBanner.style.display = 'flex';
+            }
             if (bannerText) {
                 const modeLabel = isFilterIssuesOnly
                     ? 'các tiêu chí có lỗi'
                     : (isFilterUnverifiedOnly ? 'các tiêu chí chưa kiểm' : `từ khóa "${rawQuery}"`);
-                bannerText.innerText = `🔎 Tìm thấy ${totalMatched} mục khớp ${modeLabel}`;
+                bannerText.innerText = `Tìm thấy ${totalMatched} mục khớp ${modeLabel}`;
             }
             if (curSubView === 'zone') {
                 if (areaTabsBar) areaTabsBar.style.display = 'none';
@@ -906,7 +943,10 @@ function applyFilterIssuesView() {
                 if (grp7) grp7.classList.remove('show');
             }
         } else {
-            if (filterBanner) filterBanner.classList.remove('show');
+            if (filterBanner) {
+                filterBanner.classList.remove('show');
+                filterBanner.style.display = 'none';
+            }
             if (curSubView === 'zone') {
                 const targetZone = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
                 if (typeof switchAuditZone === 'function') {
@@ -1072,7 +1112,7 @@ function addError() {
         saveDraft();
     };
 
-    let files = imgInput.files;
+    let files = imgInput && imgInput.files ? imgInput.files : null;
     if (files && files.length > 0) {
         let promises = Array.from(files).map(f => new Promise(res => compressImage(f, 1000, 0.72, res, true)));
         Promise.all(promises).then(res => finalizeSaveError(res.filter(Boolean)));
@@ -1152,22 +1192,26 @@ function cancelEditError() {
     if (banner) banner.style.display = 'none';
     if (descLbl) descLbl.innerText = 'Hạng mục & Thực tế ghi nhận tại ĐVKD:';
 
-    document.getElementById('err_desc').value = ""; 
-    document.getElementById('err_solution').value = "";
-    document.getElementById('err_type').value = "Ghi nhận trừ điểm tuân thủ";
-    toggleErrDetail(); 
-    document.getElementById('err_point').value = "Trừ 1 điểm";
-    document.getElementById('err_remind').value = "Lần 1";
-    document.getElementById('err_date_type').value = "date";
-    document.getElementById('err_date').value = "";
-    document.getElementById('err_date_text').value = "";
-    toggleDateInput();
-    document.getElementById('err_img').value = "";
-    if (document.getElementById('err_img_cam')) document.getElementById('err_img_cam').value = "";
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('err_desc', '');
+    setVal('err_solution', '');
+    setVal('err_type', 'Ghi nhận trừ điểm tuân thủ');
+    if (typeof toggleErrDetail === 'function') toggleErrDetail();
+    setVal('err_point', 'Trừ 1 điểm');
+    setVal('err_remind', 'Lần 1');
+    setVal('err_date_type', 'date');
+    setVal('err_date', '');
+    setVal('err_date_text', '');
+    if (typeof toggleDateInput === 'function') toggleDateInput();
+    setVal('err_img', '');
+    setVal('err_img_cam', '');
 
-    document.getElementById('btn_submit_error').innerText = "+ LƯU MỤC TỒN TẠI CSVC/5S";
-    document.getElementById('btn_cancel_error').style.display = "none";
-    document.getElementById('manual_error_form_box').style.display = "none";
+    const btnSub = document.getElementById('btn_submit_error');
+    if (btnSub) btnSub.innerText = "+ LƯU MỤC TỒN TẠI CSVC/5S";
+    const btnCan = document.getElementById('btn_cancel_error');
+    if (btnCan) btnCan.style.display = "none";
+    const manBox = document.getElementById('manual_error_form_box');
+    if (manBox) manBox.style.display = "none";
 }
 
 function removeError(i) {

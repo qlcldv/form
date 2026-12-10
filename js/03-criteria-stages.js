@@ -46,15 +46,16 @@ function toggleDrawerAdv(id) {
     if (drawer) drawer.classList.toggle('adv-open', isOpen);
 }
 
-function toggleMobilePreviewOptions() {
+function toggleMobilePreviewOptions(forceState) {
     const bar = document.getElementById('preview_options_bar');
     const btn = document.getElementById('btn_toggle_preview_opts');
     if (!bar) return;
-    const isOpen = bar.classList.toggle('mobile-open');
-    if (btn) btn.innerHTML = isOpen ? '⚙️ Thu gọn ▲' : '⚙️ Tùy chọn hiển thị ▾';
-    const printSec = document.getElementById('print-section');
-    if (printSec && window.innerWidth <= 820) {
-        printSec.style.paddingTop = isOpen ? '155px' : '52px';
+    const isOpen = (typeof forceState === 'boolean')
+        ? bar.classList.toggle('open', forceState)
+        : bar.classList.toggle('open');
+    if (btn) {
+        btn.classList.toggle('active', isOpen);
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     }
 }
 
@@ -150,29 +151,26 @@ function createRow(id, label) {
     const finalLabel = ov ? (ov.spec ? `${ov.shortTitle}: ${ov.spec}` : ov.shortTitle) : label;
     const parts = splitLabelSpec(finalLabel);
     const showSample = isSampleVisibleForCriterion(id);
+    const sampleVisibleNow = showSample && hasCustomOrDefaultSampleImg(id);
     return `
     <div class="row-item v21-row is-unchecked-row" id="row_box_${id}">
         <div class="row-top">
             <button type="button" class="btn-v21-check" id="vchk_${id}" onclick="toggleVerifiedCriterion('${id}')" title="Tick Đã kiểm (Đạt)" aria-label="Tick Đã kiểm">✓</button>
-            <div class="v21-title-btn ${showSample ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}" onclick="toggleSpecDetail('${id}')">
+            <button type="button" class="v21-title-btn ${sampleVisibleNow ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}" onclick="toggleSpecDetail('${id}')">
                 <span id="lbl_${id}" style="display:none;">${finalLabel}</span>
-                <span class="item-short-title" id="short_lbl_${id}">${parts.shortTitle}</span>
+                <span class="v21-title-text item-short-title" id="short_lbl_${id}">${parts.shortTitle}</span>
                 <div class="v21-meta-line">
                     <span id="vstatus_${id}" class="v21-status-txt">Chưa kiểm</span>
                     <span id="prev_badge_wrap_${id}"></span>
-                    ${parts.specDetail ? `<span class="v21-spec-link">• Xem quy chuẩn</span>` : ''}
-                    <button type="button" class="btn-eye-sample" id="btn_sample_${id}" style="${showSample ? '' : 'display:none;'}" onclick="event.stopPropagation(); openSampleModal('${id}')" title="Xem quy chuẩn &amp; hình ảnh mẫu">👁️ Mẫu</button>
+                    <span class="v21-sample-link" id="btn_sample_${id}" style="${sampleVisibleNow ? '' : 'display:none;'}" onclick="event.stopPropagation(); openSampleModal('${id}')">· Ảnh mẫu</span>
                     <span class="admin-inline-ctrl" onclick="event.stopPropagation();">
-                        <button type="button" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu">${showSample ? '✔ Mẫu' : '🚫 Mẫu'}</button>
-                        <button type="button" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${id}')" title="Admin: Sửa nội dung &amp; ảnh mẫu">✏️</button>
-                        <button type="button" class="btn-admin-mini del" onclick="adminDeleteCriterionQuick('${id}')" title="Admin: Ẩn/Xóa tiêu chí">🗑</button>
+                        <span role="button" tabindex="0" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu">${showSample ? 'Mẫu' : 'Ẩn mẫu'}</span>
+                        <span role="button" tabindex="0" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${id}')" title="Admin: Sửa nội dung &amp; ảnh mẫu">Sửa</span>
+                        <span role="button" tabindex="0" class="btn-admin-mini del" onclick="adminDeleteCriterionQuick('${id}')" title="Admin: Ẩn/Xóa tiêu chí">Xóa</span>
                     </span>
                 </div>
-            </div>
-            <div class="v21-actions">
-                <button type="button" class="btn-v21-err" id="btn_err_${id}" onclick="openIssueBottomSheet('${id}')">✖ Lỗi</button>
-                <button type="button" class="btn-v21-na" id="btn_na_${id}" onclick="toggleCriterionNA('${id}')" title="Không áp dụng tại ĐVKD này">K/A</button>
-            </div>
+            </button>
+            <button type="button" class="btn-v21-err" id="btn_err_${id}" onclick="openIssueBottomSheet('${id}')">Báo lỗi</button>
         </div>
         ${parts.specDetail ? `<div class="spec-detail-collapse" id="spec_box_${id}">${parts.specDetail}</div>` : ''}
         <div class="row-issue-pill" id="isum_${id}" onclick="openIssueBottomSheet('${id}')"></div>
@@ -189,6 +187,7 @@ function createDeskRow(id) {
     const shortTitle = ov?.shortTitle || "6. Sắp xếp mặt bàn quầy giao dịch";
     const fullTitle = ov ? (ov.spec ? `${ov.shortTitle}: ${ov.spec}` : ov.shortTitle) : "6. Sắp xếp mặt bàn quầy giao dịch: Biển số quầy, thiết bị, vật dụng trên mặt bàn & máy in bố trí đúng sơ đồ vị trí quy chuẩn, sạch sẽ, không dán giấy stick/note.";
     const showSample = isSampleVisibleForCriterion(id);
+    const sampleVisibleNow = showSample && hasCustomOrDefaultSampleImg(id);
     const subItems = [
         "Biển số Quầy & Decal BHTG (mép biển số phía kệ LS)",
         "Máy tính (đồng nhất 1 hướng)",
@@ -216,30 +215,27 @@ function createDeskRow(id) {
     <div class="row-item v21-row is-unchecked-row" id="row_box_${id}">
         <div class="row-top">
             <button type="button" class="btn-v21-check" id="vchk_${id}" onclick="toggleVerifiedCriterion('${id}')" title="Tick Đã kiểm (Đạt)" aria-label="Tick Đã kiểm">✓</button>
-            <div class="v21-title-btn ${showSample ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}" onclick="toggleDeskDetail('${id}')">
+            <button type="button" class="v21-title-btn ${sampleVisibleNow ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}" onclick="toggleDeskDetail('${id}')">
                 <span id="lbl_${id}" style="display:none;">${fullTitle}</span>
-                <span class="item-short-title" id="short_lbl_${id}">${shortTitle}</span>
+                <span class="v21-title-text item-short-title" id="short_lbl_${id}">${shortTitle}</span>
                 <div class="v21-meta-line">
                     <span id="vstatus_${id}" class="v21-status-txt">Chưa kiểm</span>
                     <span id="prev_badge_wrap_${id}"></span>
-                    <span class="v21-spec-link" id="btn_desk_toggle_${id}">• 📋 13 vị trí chuẩn ▼</span>
-                    <button type="button" class="btn-eye-sample" id="btn_sample_${id}" style="${showSample ? '' : 'display:none;'}" onclick="event.stopPropagation(); openSampleModal('${id}')" title="Xem sơ đồ hình ảnh mẫu">👁️ Mẫu</button>
+                    <span class="v21-sample-link" id="btn_sample_${id}" style="${sampleVisibleNow ? '' : 'display:none;'}" onclick="event.stopPropagation(); openSampleModal('${id}')">· Ảnh mẫu</span>
+                    <span class="v21-sample-link" id="btn_desk_toggle_${id}" onclick="event.stopPropagation(); toggleDeskDetail('${id}')">· 13 vị trí bàn</span>
                     <span class="admin-inline-ctrl" onclick="event.stopPropagation();">
-                        <button type="button" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu">${showSample ? '✔ Mẫu' : '🚫 Mẫu'}</button>
-                        <button type="button" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${id}')" title="Admin: Sửa nội dung &amp; ảnh mẫu">✏️</button>
+                        <span role="button" tabindex="0" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu">${showSample ? 'Mẫu' : 'Ẩn mẫu'}</span>
+                        <span role="button" tabindex="0" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${id}')" title="Admin: Sửa nội dung &amp; ảnh mẫu">Sửa</span>
                     </span>
                 </div>
-            </div>
-            <div class="v21-actions">
-                <button type="button" class="btn-v21-err" id="btn_err_${id}" onclick="openIssueBottomSheet('${id}')">✖ Lỗi</button>
-                <button type="button" class="btn-v21-na" id="btn_na_${id}" onclick="toggleCriterionNA('${id}')" title="Không áp dụng tại ĐVKD này">K/A</button>
-            </div>
+            </button>
+            <button type="button" class="btn-v21-err" id="btn_err_${id}" onclick="openIssueBottomSheet('${id}')">Báo lỗi</button>
         </div>
 
         <div class="detail-checklist-box" id="desk_detail_${id}">
             <div class="detail-grid">
                 <div class="detail-group-card">
-                    <div class="detail-group-title" style="color:#166534;">👉 Phía bên PHẢI Khách hàng</div>
+                    <div class="detail-group-title" style="color:#166534;">Phía bên PHẢI Khách hàng</div>
                     <ul>
                         <li><b>Khay để tờ rơi:</b> Bên phải KH ngồi.</li>
                         <li><b>Bình hoa:</b> Bên phải KH (cao ≤ 25cm, diện tích ≤ 1 tờ A5).</li>
@@ -247,7 +243,7 @@ function createDeskRow(id) {
                     </ul>
                 </div>
                 <div class="detail-group-card">
-                    <div class="detail-group-title" style="color:#1e40af;">👈 Phía bên TRÁI Khách hàng</div>
+                    <div class="detail-group-title" style="color:#1e40af;">Phía bên TRÁI Khách hàng</div>
                     <ul>
                         <li><b>Đồng hồ máy đếm tiền:</b> Trên gờ ngăn cách bàn KH & GDV.</li>
                         <li><b>Kệ lãi suất & Bảng nhắc đếm tiền:</b> Bên trái KH, đúng chuẩn.</li>
@@ -256,7 +252,7 @@ function createDeskRow(id) {
                     </ul>
                 </div>
                 <div class="detail-group-card" style="grid-column: 1 / -1;">
-                    <div class="detail-group-title" style="color:#92400e;">💻 Phía Giao dịch viên (GDV) & Máy in</div>
+                    <div class="detail-group-title" style="color:#92400e;">Phía Giao dịch viên (GDV) & Máy in</div>
                     <ul>
                         <li><b>Máy tính & Máy đếm tiền:</b> Máy tính đồng nhất 1 hướng tại cùng ĐV; Máy đếm tiền đặt đối diện máy tính.</li>
                         <li><b>Điện thoại bàn:</b> Đặt bên trái GDV.</li>
@@ -268,7 +264,7 @@ function createDeskRow(id) {
         </div>
 
         <div class="sub-items-picker" id="sub_picker_${id}">
-            <span class="sub-items-picker-title">📌 Chạm chọn nhanh vật dụng sai quy chuẩn trên mặt quầy:</span>
+            <span class="sub-items-picker-title">Chạm chọn nhanh vật dụng sai quy chuẩn trên mặt quầy:</span>
             <div class="sub-item-chips">
                 ${chipsHtml}
             </div>
@@ -399,8 +395,8 @@ function renderAllSectionsOnce() {
         createRow('3_1_16', '16. Vị trí ngồi GDV/GDV kiêm quỹ: GDV ưu tiên ngồi đầu quầy giao dịch, gần cửa ra vào để nhận diện KH. GDV kiêm quỹ ngồi gần vị trí két sắt phía trong hệ thống quầy.'),
         `<div class="sub-header">
             <span>3.2 Diện mạo, tác phong</span>
-            <button type="button" onclick="quickJumpToStaff()" style="background:#f59e0b; color:#fff; border:none; padding:4px 10px; border-radius:14px; font-size:11px; font-weight:700; cursor:pointer;">
-                👤 + Ghi nhận CBNV vi phạm
+            <button type="button" class="btn-outline-sm" onclick="event.stopPropagation(); openStaffSheetModal()" style="padding:3px 9px; font-size:11px; font-weight:600; text-transform:none;">
+                + Ghi nhận nhân sự
             </button>
         </div>`,
         createRow('3_2_1', '1. Trang phục đồng phục, Kẹp tóc, bảng tên/thẻ tên: Quan sát đánh giá theo đúng quy định.'),
@@ -521,22 +517,21 @@ function updateSubHeaderBadges() {
     document.querySelectorAll('.sub-header[data-sub-id]').forEach(header => {
         const subId = header.getAttribute('data-sub-id');
         const rows = document.querySelectorAll(`.row-item[data-parent-sub="${subId}"]`);
-        let total = 0, issues = 0, verified = 0;
+        let issues = 0, verified = 0;
         rows.forEach(r => {
             const st = r.querySelector('.val-storage');
             if (!st) return;
             const rowId = st.getAttribute('data-id');
             if (verifiedCriteriaMap[rowId]) verified++;
-            if (st.value !== 'K.Áp dụng' && st.value !== 'Không có') total++;
             if (st.value === 'Không đạt' || st.value === 'Đang khắc phục') issues++;
         });
         const badge = document.getElementById('badge_' + subId);
         if (badge) {
             if (issues > 0) {
-                badge.innerText = `${issues} lỗi • Đã kiểm ${verified}/${rows.length}`;
+                badge.innerText = `${issues} lỗi · ${verified}/${rows.length}`;
                 badge.classList.add('has-err');
             } else {
-                badge.innerText = `Đạt (${verified}/${rows.length})`;
+                badge.innerText = `${verified}/${rows.length}`;
                 badge.classList.remove('has-err');
             }
         }
@@ -571,17 +566,17 @@ function updateUnitSummaryBar() {
     const user = document.getElementById('inp_user')?.value || 'Chưa chọn CB';
     const label = document.getElementById('unit_summary_label');
     if (label) {
-        label.innerHTML = `<span>🏢 <b>${escapeHtml(dvkd)}</b></span> <span style="color:#94a3b8;">•</span> <span>📅 ${escapeHtml(dateStr)}</span> <span style="color:#94a3b8;">•</span> <span>👤 ${escapeHtml(user)}</span>`;
+        label.innerHTML = `<span><b>${escapeHtml(dvkd)}</b></span> <span style="color:#94a3b8;">·</span> <span>${escapeHtml(dateStr)}</span> <span style="color:#94a3b8;">·</span> <span>${escapeHtml(user)}</span>`;
     }
     const mobName = document.getElementById('mob_unit_name');
     const mobSub = document.getElementById('mob_unit_sub');
-    if (mobName) mobName.innerText = `🏢 ${rawDvkd || 'Chọn ĐVKD...'} ▾`;
-    if (mobSub) mobSub.innerText = `📅 ${dateStr} • 👤 ${user}`;
+    if (mobName) mobName.innerText = rawDvkd || 'Chọn ĐVKD...';
+    if (mobSub) mobSub.innerText = `${dateStr} · ${user}`;
 
     const mapUnit = document.getElementById('map_hero_unit');
     const mapMeta = document.getElementById('map_hero_meta_text');
-    if (mapUnit) mapUnit.innerText = `🏢 ${dvkd}`;
-    if (mapMeta) mapMeta.innerText = `📅 ${dateStr} • 👤 ${user}`;
+    if (mapUnit) mapUnit.innerText = dvkd;
+    if (mapMeta) mapMeta.innerText = `${dateStr} · ${user}`;
     if (typeof updateTopbarV2 === 'function') updateTopbarV2();
     refreshStaffDatalistForUnit();
 }
@@ -601,13 +596,13 @@ function setQuickDeadlineOffset(id, days) {
         dInput.value = getOffsetDateISO(days);
     }
     onInlineIssueChange(id);
-    showToast(`📅 Đã đặt hạn khắc phục: ${days === 0 ? 'Hôm nay' : '+' + days + ' ngày'}!`);
+    showToast(`Đã đặt hạn khắc phục: ${days === 0 ? 'Hôm nay' : '+' + days + ' ngày'}`);
 }
 
 function applyBatchDeadlineToAllErrors() {
     const batchDate = document.getElementById('batch_error_date_inp')?.value;
     if (!batchDate) {
-        showToast("⚠ Vui lòng chọn ngày muốn đồng bộ trước khi bấm Áp dụng!");
+        showToast("Vui lòng chọn ngày muốn đồng bộ trước khi áp dụng.");
         return;
     }
     const formatted = batchDate.split('-').reverse().join('/');
@@ -624,10 +619,10 @@ function applyBatchDeadlineToAllErrors() {
     });
     renderErrors();
     saveDraft();
-    showToast(`📅 Đã đồng bộ hạn xử lý (${formatted}) cho toàn bộ ${errorList.length} mục lỗi!`);
+    showToast(`Đã đồng bộ hạn xử lý (${formatted}) cho toàn bộ ${errorList.length} mục lỗi.`);
 }
 
-// === ĐỒNG BỘ HIỂN THỊ THẺ TIÊU CHÍ V2.1 (vchk_, vstatus_, btn_err_, btn_na_) ===
+// === ĐỒNG BỘ HIỂN THỊ THẺ TIÊU CHÍ V3.0 (vchk_, vstatus_, btn_err_) ===
 function syncV21RowVisual(id) {
     const rowBox = document.getElementById('row_box_' + id);
     const sInput = document.getElementById('s_' + id);
@@ -650,21 +645,21 @@ function syncV21RowVisual(id) {
     // 1. Nút tròn bên trái (vchk_${id})
     const vchk = document.getElementById('vchk_' + id);
     if (vchk) {
-        vchk.classList.remove('is-pass', 'is-fail', 'is-pending', 'is-na');
+        vchk.classList.remove('checked', 'state-fail', 'state-pending', 'state-na', 'is-pass', 'is-fail', 'is-pending', 'is-na');
         if (isFail) {
-            vchk.classList.add('is-fail');
+            vchk.classList.add('state-fail');
             vchk.innerText = '!';
-            vchk.title = 'Đang ghi nhận Không đạt (chạm để mở chi tiết lỗi)';
+            vchk.title = 'Không đạt (chạm để xem chi tiết lỗi)';
         } else if (isPending) {
-            vchk.classList.add('is-pending');
-            vchk.innerText = '⏳';
-            vchk.title = 'Đang xử lý / theo dõi (chạm để mở chi tiết)';
+            vchk.classList.add('state-pending');
+            vchk.innerText = '…';
+            vchk.title = 'Đang xử lý / theo dõi (chạm để xem chi tiết)';
         } else if (isNA) {
-            vchk.classList.add('is-na');
+            vchk.classList.add('state-na');
             vchk.innerText = '—';
             vchk.title = 'Không áp dụng (chạm để chuyển lại Đạt)';
         } else if (isPassVerified) {
-            vchk.classList.add('is-pass');
+            vchk.classList.add('checked');
             vchk.innerText = '✓';
             vchk.title = 'Đã kiểm — Đạt (chạm để bỏ tick)';
         } else {
@@ -685,45 +680,41 @@ function syncV21RowVisual(id) {
             vstatus.innerText = 'Đang xử lý';
         } else if (isNA) {
             vstatus.classList.add('is-na');
-            vstatus.innerText = 'K/A';
+            vstatus.innerText = 'Không áp dụng';
         } else if (isPassVerified) {
             vstatus.classList.add('is-pass');
-            vstatus.innerText = '✓ Đạt';
+            vstatus.innerText = 'Đã kiểm';
         } else {
             vstatus.innerText = 'Chưa kiểm';
         }
     }
 
-    // 3. Nút ✖ Lỗi bên phải (btn_err_${id})
+    // 3. Nút hành động duy nhất bên phải (btn_err_${id})
     const btnErr = document.getElementById('btn_err_' + id);
     if (btnErr) {
-        btnErr.classList.remove('is-fail', 'is-pending', 'active');
+        btnErr.classList.remove('active-fail', 'active-pending', 'active-na', 'is-fail', 'is-pending', 'active');
         if (isFail) {
-            btnErr.classList.add('is-fail');
+            btnErr.classList.add('active-fail');
             const typeVal = document.getElementById('itype_' + id)?.value || 'Ghi nhận trừ điểm tuân thủ';
             if (typeVal === 'Ghi nhận trừ điểm tuân thủ') {
                 const ptRaw = document.getElementById('ipt_' + id)?.value || 'Trừ 1 điểm';
                 const mPt = ptRaw.match(/(\d+)/);
                 const pts = mPt ? mPt[1] : '1';
-                btnErr.innerText = `✖ -${pts}đ`;
+                btnErr.innerText = `-${pts}đ`;
             } else if (typeVal === 'Nhắc nhở (không trừ điểm)') {
-                btnErr.innerText = '⚠ Nhắc';
+                btnErr.innerText = 'Nhắc nhở';
             } else {
-                btnErr.innerText = '✖ Lỗi';
+                btnErr.innerText = 'Theo dõi';
             }
         } else if (isPending) {
-            btnErr.classList.add('is-pending');
-            btnErr.innerText = '⏳ ĐXL';
+            btnErr.classList.add('active-pending');
+            btnErr.innerText = 'Đang XL';
+        } else if (isNA) {
+            btnErr.classList.add('active-na');
+            btnErr.innerText = 'K/A';
         } else {
-            btnErr.innerText = '✖ Lỗi';
+            btnErr.innerText = 'Báo lỗi';
         }
-    }
-
-    // 4. Nút K/A bên phải (btn_na_${id})
-    const btnNa = document.getElementById('btn_na_' + id);
-    if (btnNa) {
-        btnNa.classList.toggle('active', isNA);
-        btnNa.classList.toggle('is-na', isNA);
     }
 
     // Tương thích ngược nếu còn nút .btn-eval
@@ -1074,45 +1065,10 @@ function openSummaryExportScreen(options = {}) {
     if (isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery) {
         clearActiveCriteriaFiltersState();
     }
-
-    auditSubView = 'export';
-    currentActiveTab = 9;
-
-    // Ẩn toàn bộ thanh khu vực & nhóm tiêu chí 1..5
-    ['grp1', 'grp2', 'grp3', 'grp4', 'grp5'].forEach(gId => {
-        document.getElementById(gId)?.classList.remove('show');
-    });
-
-    const tabsBar = document.getElementById('v2AreaTabsBar');
-    const progStrip = document.getElementById('v2ZoneProgressStrip');
-    const smartFooter = document.getElementById('stage_smart_footer');
-    const searchWrap = document.getElementById('v2SearchBarWrap');
-    const searchBtn = document.getElementById('btn_v2_search_toggle');
-    if (tabsBar) tabsBar.style.display = 'none';
-    if (progStrip) progStrip.style.display = 'none';
-    if (smartFooter) smartFooter.style.display = 'none';
-    if (searchWrap) searchWrap.style.display = 'none';
-    if (searchBtn) searchBtn.classList.remove('active-filter');
-
-    // Đặt #grp7 (Export & iBPM Config) lên TRÊN #grp6 (Nhân sự / Lỗi / Ý kiến) trên CÙNG 1 màn hình cuộn
-    const grp6 = document.getElementById('grp6');
-    const grp7 = document.getElementById('grp7');
-    if (grp6 && grp7 && grp6.parentNode === grp7.parentNode) {
-        if (grp6.compareDocumentPosition(grp7) & Node.DOCUMENT_POSITION_FOLLOWING) {
-            grp6.parentNode.insertBefore(grp7, grp6);
-        }
-    }
-    if (grp7) grp7.classList.add('show');
-    if (grp6) grp6.classList.add('show');
-
-    if (typeof refreshExportHubPanel === 'function') refreshExportHubPanel();
-    if (typeof renderErrors === 'function') renderErrors();
-    if (typeof renderStaff === 'function') renderStaff();
-    updateTopbarV2();
-    syncFabVisibility();
-
-    if (!options.silentScroll) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof openDirectA4Preview === 'function') {
+        openDirectA4Preview();
+    } else if (typeof openPreview === 'function') {
+        openPreview(false);
     }
 }
 
@@ -1433,9 +1389,10 @@ function updateTopbarV2(metricsOpt) {
         });
     });
 
-    leftBtn.innerText = (auditSubView === 'export') ? '← Chấm tiếp' : '← Sảnh';
-    titleEl.innerText = `🏢 ${rawDvkd} ▾`;
-    subEl.innerText = `⭐ ${score}/${base}đ • ${failCnt} lỗi • ✓ ${ver}/${tot}`;
+    leftBtn.innerHTML = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>`;
+    leftBtn.title = (auditSubView === 'export') ? 'Quay lại chấm tiếp' : 'Về màn hình Chọn ĐVKD';
+    titleEl.innerText = rawDvkd;
+    subEl.innerText = `${score}/${base} · ${failCnt} lỗi · ${ver}/${tot}`;
 }
 
 function handleTopbarLeftAction() {
@@ -1674,13 +1631,13 @@ function syncRowIssueSummaryPill(id) {
     pill.classList.toggle('pending', isPending);
     pill.innerHTML = `
         <div class="row-issue-pill-left">
-            <div><b>${isPending ? '⏳' : '🔴'} ${note ? escapeHtml(note) : 'Chạm để nhập mô tả lỗi &amp; chụp ảnh...'}</b></div>
+            <div><b>${note ? escapeHtml(note) : 'Chạm để nhập mô tả lỗi &amp; chụp ảnh...'}</b></div>
             <div class="row-issue-pill-meta">
                 <span class="row-issue-tag">${escapeHtml(scoreTag)}</span>
-                ${imgs.length > 0 ? `<span class="row-issue-tag">📷 ${imgs.length} ảnh</span>` : ''}
-                ${sub316Count > 0 ? `<span class="row-issue-tag">📌 ${sub316Count} vị trí</span>` : ''}
+                ${imgs.length > 0 ? `<span class="row-issue-tag">${imgs.length} ảnh</span>` : ''}
+                ${sub316Count > 0 ? `<span class="row-issue-tag">${sub316Count} vị trí</span>` : ''}
             </div>
         </div>
-        <button type="button" class="row-issue-edit-btn">✏️ Sửa lỗi</button>
+        <button type="button" class="row-issue-edit-btn">Sửa</button>
     `;
 }

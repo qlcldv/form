@@ -14,19 +14,18 @@ function stopSheetVoiceInput() {
     const btn = document.getElementById('btn_sheet_voice');
     if (btn) {
         btn.classList.remove('listening');
-        btn.innerText = '🎙️';
     }
 }
 
 function startSheetVoiceInput() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-        showToast("ℹ️ Trình duyệt này chưa hỗ trợ ghi âm giọng nói. Bạn hãy dùng nút micro trên bàn phím điện thoại!");
+        showToast("Trình duyệt này chưa hỗ trợ ghi âm giọng nói. Bạn hãy dùng nút micro trên bàn phím điện thoại.");
         return;
     }
     if (_sheetVoiceRec) {
         stopSheetVoiceInput();
-        showToast("⏹️ Đã dừng nhận diện giọng nói.");
+        showToast("Đã dừng nhận diện giọng nói.");
         return;
     }
     const btn = document.getElementById('btn_sheet_voice');
@@ -39,9 +38,8 @@ function startSheetVoiceInput() {
 
         if (btn) {
             btn.classList.add('listening');
-            btn.innerText = '🔴';
         }
-        showToast("🎙️ Mời bạn nói mô tả lỗi bằng tiếng Việt...");
+        showToast("Mời bạn nói mô tả lỗi bằng tiếng Việt...");
 
         rec.onresult = function(ev) {
             const transcript = Array.from(ev.results || [])
@@ -56,30 +54,29 @@ function startSheetVoiceInput() {
                     noteEl.value = cur ? `${cur}, ${transcript}` : transcript;
                     noteEl.focus();
                 }
-                showToast("✔ Đã chuyển giọng nói thành ghi chú lỗi!");
+                showToast("Đã chuyển giọng nói thành ghi chú lỗi.");
             }
         };
         rec.onerror = function(ev) {
             const code = ev && ev.error ? ev.error : '';
             if (code === 'not-allowed' || code === 'service-not-allowed') {
-                showToast("⛔ Trình duyệt chưa cấp quyền Micro. Vui lòng cho phép Micro trong cài đặt!");
+                showToast("Trình duyệt chưa cấp quyền Micro. Vui lòng cho phép Micro trong cài đặt.");
             } else if (code === 'no-speech') {
-                showToast("ℹ️ Chưa nghe thấy giọng nói. Hãy bấm 🎙️ và thử lại!");
+                showToast("Chưa nghe thấy giọng nói. Hãy bấm micro và thử lại.");
             } else if (code !== 'aborted') {
-                showToast("⚠️ Không thể nhận diện giọng nói lúc này. Bạn hãy thử lại hoặc gõ tay!");
+                showToast("Không thể nhận diện giọng nói lúc này. Bạn hãy thử lại hoặc gõ tay.");
             }
         };
         rec.onend = function() {
             _sheetVoiceRec = null;
             if (btn) {
                 btn.classList.remove('listening');
-                btn.innerText = '🎙️';
             }
         };
         rec.start();
     } catch (err) {
         stopSheetVoiceInput();
-        showToast("⚠️ Trình duyệt không thể khởi động Micro lúc này!");
+        showToast("Trình duyệt không thể khởi động Micro lúc này.");
     }
 }
 
@@ -883,6 +880,9 @@ function setReportSignMode(mode, skipSave = false) {
     if (subMgr) subMgr.innerText = isIbpm ? '(Ký số xác nhận trên iBPM)' : '(Ký, ghi rõ họ tên)';
     if (subEval) subEval.innerText = isIbpm ? '(Ký số trình ký trên iBPM)' : '(Ký, ghi rõ họ tên)';
 
+    const modeTag = document.getElementById('preview_sign_mode_tag');
+    if (modeTag) modeTag.innerText = isIbpm ? 'Ký số iBPM' : 'Ký tay';
+
     renderSignatureBoxesOnPreview();
     if (!skipSave && typeof scheduleSaveDraft === 'function') {
         scheduleSaveDraft(350);
@@ -892,7 +892,7 @@ function setReportSignMode(mode, skipSave = false) {
 function handlePreviewSigBoxClick(role) {
     const mode = (typeof reportSignMode !== 'undefined' && reportSignMode) ? reportSignMode : 'ibpm';
     if (mode === 'ibpm') {
-        showToast("ℹ️ Đang ở chế độ Trình ký số iBPM (bỏ tick 🔏 Ký số iBPM ở thanh trên nếu muốn ký tay)");
+        showToast("Đang ở chế độ Trình ký số iBPM (mở Tùy chọn ở góc phải trên để chuyển sang Ký tay nếu cần).");
         return;
     }
     openSignatureModal(role);
@@ -905,19 +905,61 @@ function renderSignatureBoxesOnPreview() {
     const isIbpm = (mode === 'ibpm');
 
     if (isIbpm) {
-        if (mBox) mBox.innerHTML = `<span class="sig-placeholder-hint">🔏 Vùng chừa sẵn cho chữ ký số iBPM</span>`;
-        if (eBox) eBox.innerHTML = `<span class="sig-placeholder-hint">🔏 Vùng chừa sẵn cho chữ ký số iBPM</span>`;
+        if (mBox) mBox.innerHTML = `<span class="sig-placeholder-hint">Vùng chừa sẵn cho chữ ký số iBPM</span>`;
+        if (eBox) eBox.innerHTML = `<span class="sig-placeholder-hint">Vùng chừa sẵn cho chữ ký số iBPM</span>`;
         return;
     }
 
     if (mBox) {
         mBox.innerHTML = signaturesData.manager
             ? `<img src="${signaturesData.manager}" alt="Chữ ký Trưởng ĐV">`
-            : `<span class="sig-placeholder-hint">✍️ Chạm để ký trực tiếp</span>`;
+            : `<span class="sig-placeholder-hint">Chạm để ký trực tiếp</span>`;
     }
     if (eBox) {
         eBox.innerHTML = signaturesData.evaluator
             ? `<img src="${signaturesData.evaluator}" alt="Chữ ký CB Đánh giá">`
-            : `<span class="sig-placeholder-hint">✍️ Chạm để ký trực tiếp</span>`;
+            : `<span class="sig-placeholder-hint">Chạm để ký trực tiếp</span>`;
     }
 }
+
+function sheetMarkNA() {
+    if (!activeSheetCritId) return;
+    const id = activeSheetCritId;
+    if (typeof toggleCriterionNA === 'function') {
+        const curVal = document.getElementById('s_' + id)?.value || 'Đạt';
+        if (curVal !== 'K.Áp dụng' && curVal !== 'Không có') {
+            toggleCriterionNA(id);
+        }
+    } else if (typeof setRate === 'function') {
+        setRate(id, 'K.Áp dụng', null, true);
+    }
+    verifiedCriteriaMap[id] = true;
+    closeIssueBottomSheet(false);
+    showToast("Đã đánh dấu tiêu chí là Không áp dụng (K/A).");
+}
+
+function openStaffSheetModal() {
+    const modal = document.getElementById('staffSheetModal');
+    if (!modal) return;
+    const stEl = document.getElementById('staff_eval_status');
+    if (stEl && stEl.value !== 'Yes') {
+        stEl.value = 'Yes';
+    }
+    const sc = document.getElementById('staff_container');
+    if (sc) sc.style.display = 'block';
+    if (typeof refreshStaffDatalistForUnit === 'function') refreshStaffDatalistForUnit();
+    if (typeof renderStaff === 'function') renderStaff();
+    modal.style.display = 'flex';
+}
+
+function closeStaffSheetModal() {
+    const modal = document.getElementById('staffSheetModal');
+    if (modal) modal.style.display = 'none';
+    const badge = document.getElementById('ws_staff_count_badge');
+    if (badge) {
+        const cnt = Array.isArray(staffList) ? staffList.length : 0;
+        badge.innerText = cnt;
+        badge.style.display = cnt > 0 ? 'inline-flex' : 'none';
+    }
+}
+

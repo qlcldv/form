@@ -424,16 +424,16 @@ let pendingConfirmCallback = null;
 function openConfirmActionModal(title, messageHtml, onConfirm, headerColor = '#d97706', okText = 'Đồng ý') {
     pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
     const modal = document.getElementById('confirmActionModal');
-    const hdr = document.getElementById('confirmActionHeader');
     const tEl = document.getElementById('confirmActionTitle');
     const mEl = document.getElementById('confirmActionMessage');
     const okBtn = document.getElementById('confirmActionOkBtn');
-    if (hdr) hdr.style.background = headerColor;
     if (tEl) tEl.innerText = title;
     if (mEl) mEl.innerHTML = messageHtml;
     if (okBtn) {
         okBtn.innerText = okText;
         okBtn.style.background = headerColor;
+        okBtn.style.borderColor = headerColor;
+        okBtn.style.color = '#fff';
     }
     if (modal) modal.style.display = 'flex';
 }
@@ -457,9 +457,12 @@ function syncPrintFieldBack(field, rawText) {
             if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
         }
         const curDate = document.getElementById('inp_date')?.value || '';
-        document.title = buildStandardPdfFilename(clean, curDate);
+        const nextFn = buildStandardPdfFilename(clean, curDate);
+        document.title = nextFn;
         const fnPreview = document.getElementById('exp_pdf_filename_preview');
-        if (fnPreview) fnPreview.innerText = buildStandardPdfFilename(clean, curDate) + '.pdf';
+        if (fnPreview) fnPreview.innerText = nextFn + '.pdf';
+        const barFn = document.getElementById('preview_filename_label');
+        if (barFn) barFn.innerText = nextFn + '.pdf';
     } else if (field === 'date') {
         const el = document.getElementById('inp_date');
         let isoDate = '';
@@ -481,9 +484,12 @@ function syncPrintFieldBack(field, rawText) {
             }
         }
         const curDvkd = document.getElementById('inp_dvkd')?.value.trim() || document.getElementById('p_dvkd')?.innerText.trim() || '';
-        document.title = buildStandardPdfFilename(curDvkd, isoDate || clean);
+        const nextFn = buildStandardPdfFilename(curDvkd, isoDate || clean);
+        document.title = nextFn;
         const fnPreview = document.getElementById('exp_pdf_filename_preview');
-        if (fnPreview) fnPreview.innerText = buildStandardPdfFilename(curDvkd, isoDate || clean) + '.pdf';
+        if (fnPreview) fnPreview.innerText = nextFn + '.pdf';
+        const barFn = document.getElementById('preview_filename_label');
+        if (barFn) barFn.innerText = nextFn + '.pdf';
     } else if (field === 'user') {
         const el = document.getElementById('inp_user');
         if (el) {
