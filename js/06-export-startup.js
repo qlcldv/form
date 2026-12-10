@@ -3,12 +3,24 @@
 // =========================================================================
 
 // === BƯỚC 4: EXPORT HUB (RÀ SOÁT CHỐNG SÓT, TÙY CHỌN XUẤT PDF, EXCEL LẺ, COPY ZALO, CHẤM ĐV TIẾP) ===
+function getStandardPdfBaseFilename(dvkd, dateIso) {
+    if (typeof buildStandardPdfFilename === 'function') {
+        return buildStandardPdfFilename(dvkd, dateIso);
+    }
+    const norm = (typeof normalizeVN === 'function')
+        ? normalizeVN(dvkd || 'Chua_co_don_vi')
+        : String(dvkd || 'Chua_co_don_vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+    const slug = norm.trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Chua_co_don_vi';
+    const dStr = dateIso ? String(dateIso).split('-').reverse().join('-') : getLocalDateISO(0).split('-').reverse().join('-');
+    return `BB_CLDV_${slug}_${dStr}`;
+}
+
 function syncExportOptionToPreview(type, checked) {
     const map = {
-        sec_overview: 'chk_opt_sec_overview',
-        std_quote: 'chk_opt_std_quote',
-        images: 'chk_opt_images',
-        appendix: 'chk_opt_appendix'
+        sec_overview: 'chk_show_sec_overview',
+        std_quote: 'chk_show_std_quote',
+        images: 'chk_show_images',
+        appendix: 'chk_show_appendix'
     };
     const previewChk = document.getElementById(map[type]);
     if (previewChk) previewChk.checked = checked;
@@ -44,15 +56,16 @@ function applyExportPreset(mode) {
         if (el) el.checked = val;
         syncExportOptionToPreview(type, val);
     });
-    showToast(isFull ? "📄 Đã chọn mẫu Bản đầy đủ (Có ảnh + Phụ lục)!" : "⚡ Đã chọn mẫu Bản tóm tắt gọn (1–2 trang, không ảnh)!");
+    showToast(isFull ? "📄 Đã chọn mẫu Bản đầy đủ (Có ảnh + Phụ lục)!" : "⚡ Đã chọn mẫu Bản gọn nhẹ iBPM (1–2 trang, không ảnh)!");
 }
 
-function refreshExportHubPanel() {
-    const dvkd = document.getElementById('inp_dvkd')?.value.trim() || 'Chưa chọn ĐVKD';
+function refreshExportHubPanel(metrics) {
+    const rawDvkd = document.getElementById('inp_dvkd')?.value.trim() || '';
+    const dvkd = rawDvkd || 'Chưa chọn ĐVKD';
     const rawDate = document.getElementById('inp_date')?.value || '';
     const dateStr = rawDate ? rawDate.split('-').reverse().join('/') : '--/--/----';
     const user = document.getElementById('inp_user')?.value || 'Chưa chọn CB';
-    const m = calculateScoreMetrics();
+    const m = metrics || calculateScoreMetrics();
 
     let totalActiveRows = 0;
     let verifiedCount = 0;
@@ -90,6 +103,25 @@ function refreshExportHubPanel() {
     if (kpiIss) kpiIss.innerText = `${totalIssues} mục`;
     if (kpiRank) kpiRank.innerText = `🏆 Xếp loại: ${m.rankLabel}`;
 
+    const pdfNameEl = document.getElementById('exp_pdf_filename_preview');
+    if (pdfNameEl) {
+        pdfNameEl.innerText = getStandardPdfBaseFilename(rawDvkd, rawDate) + '.pdf';
+    }
+
+    const expMgrEl = document.getElementById('exp_mgr_signer_name');
+    if (expMgrEl && document.activeElement !== expMgrEl) {
+        const dir = (typeof getUnitDirectory === 'function') ? getUnitDirectory() : { managers: {} };
+        const savedMgr = (rawDvkd && dir.managers && dir.managers[rawDvkd]) ? dir.managers[rawDvkd] : '';
+        if (!expMgrEl.value.trim() || expMgrEl.getAttribute('data-unit') !== rawDvkd) {
+            expMgrEl.value = savedMgr;
+            expMgrEl.setAttribute('data-unit', rawDvkd);
+        }
+    }
+
+    if (typeof setReportSignMode === 'function') {
+        setReportSignMode((typeof reportSignMode !== 'undefined' && reportSignMode === 'hand') ? 'hand' : 'ibpm', true);
+    }
+
     const items = [];
     // 1. Tiến độ kiểm tra chống sót
     if (unverifiedCount === 0) {
@@ -105,14 +137,18 @@ function refreshExportHubPanel() {
     }
     // 2. Ghi chú & ảnh minh chứng cho mục Không đạt
     if (missingNoteRid) {
+        const safeDispNote = escapeHtml(String(missingNoteRid).replace(/_/g, '.'));
+        const safeJsNote = escJsInAttr(missingNoteRid);
         items.push(`<div class="preflight-item ${systemSettings.requireNoteOnFail ? 'err' : 'warn'}">
-            <span>${systemSettings.requireNoteOnFail ? '⛔' : '⚠️'} Mục <b>${missingNoteRid.replace(/_/g, '.')}</b> (Không đạt) chưa có ghi chú thực tế.</span>
-            <button type="button" class="btn-preflight-act" onclick="focusMissingCriterion('${missingNoteRid}')">✏️ Bổ sung ngay</button>
+            <span>${systemSettings.requireNoteOnFail ? '⛔' : '⚠️'} Mục <b>${safeDispNote}</b> (Không đạt) chưa có ghi chú thực tế.</span>
+            <button type="button" class="btn-preflight-act" onclick="focusMissingCriterion('${safeJsNote}')">✏️ Bổ sung ngay</button>
         </div>`);
     } else if (missingPhotoRid) {
+        const safeDispPhoto = escapeHtml(String(missingPhotoRid).replace(/_/g, '.'));
+        const safeJsPhoto = escJsInAttr(missingPhotoRid);
         items.push(`<div class="preflight-item ${systemSettings.requirePhotoOnFail ? 'err' : 'warn'}">
-            <span>${systemSettings.requirePhotoOnFail ? '⛔' : '📸'} Mục <b>${missingPhotoRid.replace(/_/g, '.')}</b> (Không đạt) chưa đính kèm ảnh minh chứng.</span>
-            <button type="button" class="btn-preflight-act" onclick="focusMissingCriterion('${missingPhotoRid}')">📸 Thêm ảnh</button>
+            <span>${systemSettings.requirePhotoOnFail ? '⛔' : '📸'} Mục <b>${safeDispPhoto}</b> (Không đạt) chưa đính kèm ảnh minh chứng.</span>
+            <button type="button" class="btn-preflight-act" onclick="focusMissingCriterion('${safeJsPhoto}')">📸 Thêm ảnh</button>
         </div>`);
     } else {
         items.push(`<div class="preflight-item ok"><span>✅ <b>Ghi chú &amp; Ảnh minh chứng lỗi đầy đủ.</b></span></div>`);
@@ -155,7 +191,7 @@ function exportSingleUnitToExcelCSV() {
     const rows = [
         ["BIÊN BẢN TỔNG HỢP ĐÁNH GIÁ CHẤT LƯỢNG DỊCH VỤ ĐVKD"],
         ["Đơn vị kinh doanh", dvkd, "Ngày đánh giá", dStr, "Cán bộ đánh giá", state.user || ''],
-        ["Điểm CLDV", `${m.remainingScore}/${m.baseScore}`, "Tổng điểm trừ", `-${m.totalDeductPoints}`, "Xếp loại", m.rankLabel],
+        ["Điểm CLDV", `${m.remainingScore}/${m.baseScore}`, "Tổng điểm trừ", m.totalDeductPoints || 0, "Xếp loại", m.rankLabel],
         [],
         ["STT", "Nhóm", "Khu vực / Đối tượng", "Nội dung ghi nhận thực tế", "Hình thức xử lý", "Chi tiết điểm/nhắc", "Hướng xử lý", "Thời hạn / Trạng thái"]
     ];
@@ -252,26 +288,65 @@ function saveCurrentToBasketAndNextUnit() {
     const dateVal = document.getElementById('inp_date')?.value || getLocalDateISO(0);
     const key = `${dvkd}__${dateVal}`;
     const basket = getUnitBasket();
-    const state = collectCurrentFormState();
-    state.summaryMetrics = calculateScoreMetrics();
-    state.ownerUsername = currentUser ? currentUser.username : 'guest';
-    state.ownerFullName = currentUser ? currentUser.fullName : (state.user || '');
-    basket[key] = state;
-    persistUnitBasket(basket);
-    updateBasketCountBadge();
-    clearUserDraftStorage(currentUser?.username);
-    _cachedHubDraft = null;
-    confirmClearDraft(true, false);
-    setAppScreen('hub');
-    appendAuditLog(`Hoàn tất & Lưu Giỏ ĐVKD [${dvkd}]`);
-    showToast(`📥 Đã lưu [${dvkd}] vào Giỏ ĐVKD! Mời chọn ĐVKD tiếp theo.`);
+
+    const performSaveAndNext = () => {
+        const state = collectCurrentFormState();
+        const metrics = calculateScoreMetrics();
+        state.summaryMetrics = metrics;
+        state.ownerUsername = currentUser ? currentUser.username : 'guest';
+        state.ownerFullName = currentUser ? currentUser.fullName : (state.user || '');
+        basket[key] = state;
+        persistUnitBasket(basket);
+        updateBasketCountBadge();
+        clearUserDraftStorage(currentUser?.username);
+        _cachedHubDraft = null;
+        confirmClearDraft(true, false);
+        setAppScreen('hub');
+        appendAuditLog(`Hoàn tất & Lưu Giỏ ĐVKD [${dvkd}] (${metrics.remainingScore}/${metrics.baseScore}đ)`);
+        showToast(`📥 Đã lưu [${dvkd}] vào Giỏ ĐVKD! Mời chọn ĐVKD tiếp theo.`);
+    };
+
+    if (basket[key]) {
+        const oldSaved = basket[key].savedDateFull || basket[key].savedAt || '';
+        const oldOwner = basket[key].user || basket[key].ownerFullName || '';
+        openConfirmActionModal(
+            "Phiếu đã tồn tại trong Giỏ hồ sơ",
+            `Giỏ hồ sơ đã có phiếu của <b>${escapeHtml(dvkd)}</b> ngày <b>${dateVal.split('-').reverse().join('/')}</b>${oldOwner ? ` (CB: ${escapeHtml(oldOwner)})` : ''}${oldSaved ? ` lưu lúc ${escapeHtml(oldSaved)}` : ''}.<br><br>Bạn có muốn <b>ghi đè phiếu này</b> và chuyển sang chấm ĐVKD tiếp theo không?`,
+            performSaveAndNext,
+            '#0052cc',
+            'Ghi đè & Chấm ĐV tiếp'
+        );
+    } else {
+        performSaveAndNext();
+    }
 }
 
 
 // === XUẤT EXCEL (.CSV CHUẨN TIẾNG VIỆT UTF-8 BOM) & SAO LƯU / NẠP GIỎ HỒ SƠ ===
 function csvEscapeCell(val) {
-    const s = String(val ?? '').replace(/\r?\n/g, ' ');
+    let s = String(val ?? '').replace(/\r?\n/g, ' ');
+    if (/^[=+\-@]/.test(s)) {
+        s = "'" + s;
+    }
     return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function isBasketErrorActiveForItem(item, err) {
+    const toggles = item && item.secToggles ? item.secToggles : null;
+    if (toggles && toggles.csvc && toggles.csvc.status !== 'Yes') return false;
+    if (err && err.linkedCriteriaId && toggles) {
+        const secKey = (typeof getSecKeyForCriterionId === 'function')
+            ? getSecKeyForCriterionId(err.linkedCriteriaId)
+            : ('sec' + String(err.linkedCriteriaId).split('_')[0]);
+        if (toggles[secKey] && toggles[secKey].status !== 'Yes') return false;
+    }
+    return true;
+}
+
+function isBasketStaffActiveForItem(item) {
+    const toggles = item && item.secToggles ? item.secToggles : null;
+    if (toggles && toggles.staff && toggles.staff.status !== 'Yes') return false;
+    return true;
 }
 
 function exportBasketToExcelCSV() {
@@ -289,6 +364,8 @@ function exportBasketToExcelCSV() {
         const item = basket[k];
         const m = item.summaryMetrics || { baseScore: defaultBase, remainingScore: defaultBase, totalDeductPoints: 0, failDeductCount: 0, failRemindCount: 0, followUpCount: 0, rankLabel: '' };
         const dStr = item.date ? item.date.split('-').reverse().join('/') : '';
+        const activeErrs = (item.errorList || []).filter(e => isBasketErrorActiveForItem(item, e));
+        const activeStaff = isBasketStaffActiveForItem(item) ? (item.staffList || []) : [];
         rows.push([
             idx + 1,
             item.dvkd || '',
@@ -300,8 +377,8 @@ function exportBasketToExcelCSV() {
             m.failDeductCount || 0,
             m.failRemindCount || 0,
             m.followUpCount || 0,
-            (item.errorList || []).length,
-            (item.staffList || []).length,
+            activeErrs.length,
+            activeStaff.length,
             m.rankLabel || ''
         ]);
     });
@@ -313,7 +390,9 @@ function exportBasketToExcelCSV() {
     keys.forEach(k => {
         const item = basket[k];
         const dStr = item.date ? item.date.split('-').reverse().join('/') : '';
-        (item.errorList || []).forEach(e => {
+        const activeErrs = (item.errorList || []).filter(e => isBasketErrorActiveForItem(item, e));
+        const activeStaff = isBasketStaffActiveForItem(item) ? (item.staffList || []) : [];
+        activeErrs.forEach(e => {
             rows.push([
                 stt++,
                 item.dvkd || '',
@@ -327,7 +406,7 @@ function exportBasketToExcelCSV() {
                 e.date || ''
             ]);
         });
-        (item.staffList || []).forEach(st => {
+        activeStaff.forEach(st => {
             rows.push([
                 stt++,
                 item.dvkd || '',
@@ -445,6 +524,11 @@ function confirmClearDraft(silent = false, clearStorage = true) {
     document.getElementById('inp_user').value = currentUser ? currentUser.fullName : '';
     document.getElementById('inp_evaluator').value = '';
     document.getElementById('inp_manager').value = '';
+    const expMgrEl = document.getElementById('exp_mgr_signer_name');
+    if (expMgrEl) {
+        expMgrEl.value = '';
+        expMgrEl.removeAttribute('data-unit');
+    }
     updateUnitSummaryBar();
 
     ['sec1', 'sec2', 'sec3', 'sec4', 'sec5', 'csvc'].forEach(k => {
@@ -482,7 +566,7 @@ function confirmClearDraft(silent = false, clearStorage = true) {
     if (isFilterUnverifiedOnly) {
         isFilterUnverifiedOnly = false;
         const btnU = document.getElementById('btn_filter_unverified');
-        if (btnU) btnU.classList.remove('active-unverified');
+        if (btnU) btnU.classList.remove('active-unverified', 'active-filter');
     }
     clearSearchCriteria();
 
@@ -490,11 +574,17 @@ function confirmClearDraft(silent = false, clearStorage = true) {
     errorList = [];
     renderStaff();
     renderErrors();
+    if (typeof setReportSignMode === 'function') {
+        setReportSignMode('ibpm', true);
+    } else if (typeof reportSignMode !== 'undefined') {
+        reportSignMode = 'ibpm';
+    }
     countFail();
     stageViewMode = 'list';
     focusCardIndex = 0;
     if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet();
-    if (typeof openAuditMap === 'function') openAuditMap(true);
+    if (typeof switchAuditZone === 'function') switchAuditZone(1);
+    else if (typeof openAuditMap === 'function') openAuditMap(true);
     isRestoringDraft = false;
 
     const statusEl = document.getElementById('draft_status_text');
@@ -518,6 +608,7 @@ function updateA4MobileScale() {
     if (!paper.classList.contains('a4-zoom-fit')) {
         paper.style.transform = '';
         paper.style.marginLeft = '';
+        paper.style.marginRight = '';
         viewport.style.height = 'auto';
         viewport.style.overflowX = 'auto';
         return;
@@ -528,6 +619,7 @@ function updateA4MobileScale() {
         const scale = (screenW - 12) / a4WidthPx;
         paper.style.transform = `scale(${scale})`;
         paper.style.marginLeft = '6px';
+        paper.style.marginRight = '';
         viewport.style.overflowX = 'hidden';
         setTimeout(() => {
             viewport.style.height = Math.ceil(paper.offsetHeight * scale + 24) + 'px';
@@ -535,6 +627,7 @@ function updateA4MobileScale() {
     } else {
         paper.style.transform = '';
         paper.style.marginLeft = 'auto';
+        paper.style.marginRight = 'auto';
         viewport.style.height = 'auto';
         viewport.style.overflowX = 'auto';
     }
@@ -589,9 +682,110 @@ function changeReportImageSize(sizeVal) {
     updateA4MobileScale();
 }
 
+// === ĐIỀU HƯỚNG NÚT BACK TRÊN ĐIỆN THOẠI & TRẠNG THÁI MẠNG ONLINE/OFFLINE ===
+let _isHandlingPopState = false;
+function pushNavHistoryState(tag) {
+    if (_isHandlingPopState) return;
+    try {
+        const curTag = history.state && history.state.cldvNav;
+        if (curTag !== tag) {
+            history.pushState({ cldvNav: tag }, '');
+        }
+    } catch (e) {}
+}
+
+function getCurrentNavHistoryTag() {
+    const printEl = document.getElementById('print-section');
+    if (printEl && printEl.style.display === 'block') return 'print';
+    const inputEl = document.getElementById('inputScreen');
+    if (inputEl && inputEl.style.display !== 'none') {
+        return (typeof auditSubView !== 'undefined' && auditSubView === 'export') ? 'export' : 'zone';
+    }
+    return 'hub';
+}
+
+function updateOnlineStatusPill() {
+    const pill = document.getElementById('hub_net_status_pill');
+    if (!pill) return;
+    const isOnline = navigator.onLine !== false;
+    if (isOnline) {
+        pill.innerText = '🟢 Sẵn sàng';
+        pill.style.color = '#047857';
+    } else {
+        pill.innerText = '🟠 Ngoại tuyến (Lưu trên máy)';
+        pill.style.color = '#c2410c';
+    }
+}
+
+window.addEventListener('online', updateOnlineStatusPill);
+window.addEventListener('offline', updateOnlineStatusPill);
+
+window.addEventListener('popstate', function() {
+    _isHandlingPopState = true;
+    try {
+        // 1. Đóng Xem trước Biên bản A4 nếu đang mở
+        const printEl = document.getElementById('print-section');
+        if (printEl && printEl.style.display === 'block') {
+            closePreview();
+            return;
+        }
+        // 2. Đóng Bottom Sheet ghi lỗi nếu đang mở
+        const sheetEl = document.getElementById('issueBottomSheet');
+        if (sheetEl && sheetEl.classList.contains('open')) {
+            if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet(false);
+            return;
+        }
+        // 3. Đóng Menu tiện ích Mobile nếu đang mở
+        const mobMenu = document.getElementById('mobileMenuOverlay');
+        if (mobMenu && mobMenu.classList.contains('open')) {
+            if (typeof closeMobileMenuSheet === 'function') closeMobileMenuSheet();
+            try { history.pushState({ cldvNav: getCurrentNavHistoryTag() }, ''); } catch (e) {}
+            return;
+        }
+        // 4. Đóng bất kỳ Modal nào đang hiển thị
+        const modalCloseMap = [
+            ['confirmActionModal', 'closeConfirmActionModal'],
+            ['annotatorModal', 'closeAnnotatorModal'],
+            ['signatureModal', 'closeSignatureModal'],
+            ['sampleModal', 'closeSampleModal'],
+            ['evaluatorPickerModal', 'closeEvaluatorPickerModal'],
+            ['adminUnlockModal', 'closeAdminUnlockModal'],
+            ['adminCenterModal', 'closeAdminCenterModal'],
+            ['userProfileModal', 'closeUserProfileModal'],
+            ['basketModal', 'closeBasketModal'],
+            ['resetConfirmModal', 'closeResetModal']
+        ];
+        for (let i = 0; i < modalCloseMap.length; i++) {
+            const [mId, fnName] = modalCloseMap[i];
+            const mEl = document.getElementById(mId);
+            if (mEl && mEl.style.display === 'flex') {
+                if (typeof window[fnName] === 'function') window[fnName]();
+                else mEl.style.display = 'none';
+                try { history.pushState({ cldvNav: getCurrentNavHistoryTag() }, ''); } catch (e) {}
+                return;
+            }
+        }
+        // 5. Đang ở Màn hình 3 (Export) -> quay về Màn hình 2 (Khu vực chấm gần nhất)
+        const inputEl = document.getElementById('inputScreen');
+        if (inputEl && inputEl.style.display !== 'none') {
+            if (typeof auditSubView !== 'undefined' && auditSubView === 'export') {
+                const targetZone = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
+                if (typeof switchAuditZone === 'function') switchAuditZone(targetZone);
+                return;
+            }
+            // 6. Đang ở Màn hình 2 (Khu vực chấm) -> quay về Màn hình 1 (Sảnh chọn ĐVKD)
+            if (typeof backToStartHubScreen === 'function') {
+                backToStartHubScreen();
+                return;
+            }
+        }
+    } finally {
+        _isHandlingPopState = false;
+    }
+});
+
 // KHỞI TẠO CHÍNH KHI MỞ TRANG & TỰ ĐỘNG KHÔI PHỤC BẢN NHÁP ĐANG LÀM DỞ
 window.addEventListener('DOMContentLoaded', async function() {
-    document.body.classList.add('login-locked');
     loadRBACAndConfigFromStorage();
     await initSampleImagesFromStorage();
 
@@ -605,23 +799,67 @@ window.addEventListener('DOMContentLoaded', async function() {
         renderAllSectionsOnce();
     }
 
-    setAppScreen('login');
     await initUnitBasketFromStorage();
 
-    // Khởi tạo giao diện form trắng sạch trước khi đăng nhập (không tự nạp dữ liệu cũ trước khi xác thực tài khoản)
+    // Khởi tạo giao diện form trắng sạch trước khi nạp phiên đánh giá viên
     confirmClearDraft(true, false);
 
-    // Kiểm tra phiên đăng nhập gần nhất (nếu có): nếu đang chấm dở mà F5 thì quay lại thẳng Màn hình 3, ngược lại vào Màn hình 2 (Khởi tạo)
-    try {
-        const rawSess = localStorage.getItem(SESSION_STORAGE_KEY);
-        if (rawSess) {
-            const sess = JSON.parse(rawSess);
-            const foundUser = usersDB.find(u => u.username === sess.username && u.active !== false);
-            if (foundUser) {
-                await setActiveSessionUser(foundUser, { resumeAuditIfPossible: !!sess.inAudit });
+    // Gắn mốc lịch sử trình duyệt cho nút Back trên điện thoại
+    try { history.replaceState({ cldvNav: 'hub' }, ''); } catch (e) {}
+    if (typeof window.switchAuditZone === 'function' && !window.switchAuditZone._navWrapped) {
+        const origSwitchZone = window.switchAuditZone;
+        const wrappedSwitchZone = function(zoneNum) {
+            const res = origSwitchZone.apply(this, arguments);
+            if (!isRestoringDraft && isAuditSessionActive) pushNavHistoryState('zone');
+            return res;
+        };
+        wrappedSwitchZone._navWrapped = true;
+        window.switchAuditZone = wrappedSwitchZone;
+    }
+    if (typeof window.openSummaryExportScreen === 'function' && !window.openSummaryExportScreen._navWrapped) {
+        const origOpenExport = window.openSummaryExportScreen;
+        const wrappedOpenExport = function() {
+            const res = origOpenExport.apply(this, arguments);
+            if (!isRestoringDraft && isAuditSessionActive) pushNavHistoryState('export');
+            return res;
+        };
+        wrappedOpenExport._navWrapped = true;
+        window.openSummaryExportScreen = wrappedOpenExport;
+    }
+    if (typeof window.openIssueBottomSheet === 'function' && !window.openIssueBottomSheet._navWrapped) {
+        const origOpenSheet = window.openIssueBottomSheet;
+        const wrappedOpenSheet = function() {
+            const res = origOpenSheet.apply(this, arguments);
+            pushNavHistoryState('sheet');
+            return res;
+        };
+        wrappedOpenSheet._navWrapped = true;
+        window.openIssueBottomSheet = wrappedOpenSheet;
+    }
+
+    // Luồng 1 chạm không cần đăng nhập mật khẩu cho CBCQ
+    if (typeof initDefaultEvaluatorSession === 'function') {
+        await initDefaultEvaluatorSession();
+    } else {
+        try {
+            const rawSess = localStorage.getItem(SESSION_STORAGE_KEY);
+            let targetUser = null;
+            let resumeFlag = false;
+            if (rawSess) {
+                const sess = JSON.parse(rawSess);
+                targetUser = usersDB.find(u => u.username === sess.username && u.active !== false);
+                resumeFlag = !!sess.inAudit;
             }
-        }
-    } catch (e) {}
+            if (!targetUser) {
+                targetUser = usersDB.find(u => u.active !== false && u.role !== 'admin') || usersDB[0];
+            }
+            if (targetUser) {
+                await setActiveSessionUser(targetUser, { resumeAuditIfPossible: resumeFlag, openHub: true });
+            }
+        } catch (e) {}
+    }
+
+    updateOnlineStatusPill();
 
     // Tự động tải file config.json từ GitHub Pages (nếu đang chạy qua HTTP/HTTPS) để đồng bộ User, Tiêu chí & Ảnh mẫu mới nhất
     if (window.location.protocol !== 'file:') {
@@ -786,19 +1024,30 @@ window.addEventListener('DOMContentLoaded', async function() {
 });
 
 function focusMissingCriterion(rid) {
-    const targetStage = getStageForCriterionId(rid);
-    stageViewMode = 'list';
-    switchStepTab(targetStage);
+    if (!rid) return;
+    const secKey = (typeof getSecKeyForCriterionId === 'function')
+        ? getSecKeyForCriterionId(rid)
+        : ('sec' + String(rid).split('_')[0]);
+    const zoneNum = parseInt(String(secKey).replace(/\D/g, ''), 10) || 1;
+
+    if (typeof switchAuditZone === 'function') {
+        switchAuditZone(zoneNum);
+    } else {
+        const targetStage = getStageForCriterionId(rid);
+        stageViewMode = 'list';
+        switchStepTab(targetStage);
+    }
 
     const rowBox = document.getElementById('row_box_' + rid);
     if (!rowBox) return;
 
     if (rowBox.classList.contains('filtered-hidden')) {
-        clearAllMapFilters();
+        if (typeof clearAllMapFilters === 'function') clearAllMapFilters();
+        if (typeof switchAuditZone === 'function') switchAuditZone(zoneNum);
     }
     if (rowBox.classList.contains('collapsed-by-sub')) {
         const subId = rowBox.getAttribute('data-parent-sub');
-        if (subId) toggleSubHeaderGroup(subId);
+        if (subId && typeof toggleSubHeaderGroup === 'function') toggleSubHeaderGroup(subId);
     }
 
     const curVal = document.getElementById('s_' + rid)?.value || 'Đạt';
@@ -807,11 +1056,76 @@ function focusMissingCriterion(rid) {
         rowBox.classList.remove('row-focus-pulse');
         void rowBox.offsetWidth;
         rowBox.classList.add('row-focus-pulse');
-        if (curVal === 'Không đạt' || curVal === 'Đang khắc phục') {
+        if ((curVal === 'Không đạt' || curVal === 'Đang khắc phục') && typeof openIssueBottomSheet === 'function') {
             openIssueBottomSheet(rid, curVal, false);
         }
         setTimeout(() => rowBox.classList.remove('row-focus-pulse'), 2400);
     }, 120);
+}
+
+// === ĐỒNG BỘ CHỈNH SỬA TRỰC TIẾP TRÊN BẢNG A4 NGƯỢC VỀ DỮ LIỆU & BẢN NHÁP ===
+function syncPrintErrorFieldBack(origIdx, field, rawText) {
+    const err = errorList[origIdx];
+    if (!err) return;
+    const clean = (rawText || '').trim();
+    const linkedId = err.linkedCriteriaId;
+
+    if (field === 'actualIssue') {
+        err.actualIssue = clean;
+        if (err.itemTitle) {
+            err.desc = `[${err.areaTitle || 'CSVC/5S'}] ${err.itemTitle}: ${clean}`;
+        } else {
+            err.desc = clean;
+        }
+        if (linkedId) {
+            const noteEl = document.getElementById('inote_' + linkedId);
+            if (noteEl) noteEl.value = clean;
+        }
+    } else if (field === 'desc') {
+        err.desc = clean;
+        err.actualIssue = clean;
+        if (linkedId) {
+            const noteEl = document.getElementById('inote_' + linkedId);
+            if (noteEl) noteEl.value = clean;
+        }
+    } else if (field === 'stdSpec') {
+        err.stdSpec = clean.replace(/^📌?\s*Quy chuẩn VAB yêu cầu:\s*/i, '').trim();
+    } else if (field === 'solution') {
+        err.solution = clean;
+        if (linkedId) {
+            const solEl = document.getElementById('isol_' + linkedId);
+            if (solEl) solEl.value = clean;
+        }
+    } else if (field === 'date') {
+        err.date = clean;
+        if (linkedId) {
+            const dtEl = document.getElementById('idtype_' + linkedId);
+            const dEl = document.getElementById('idate_' + linkedId);
+            if (/^\d{2}\/\d{2}\/\d{4}$/.test(clean) && dtEl && dEl) {
+                dtEl.value = 'date';
+                dEl.value = clean.split('/').reverse().join('-');
+            }
+        }
+    }
+
+    if (linkedId && typeof syncRowIssueSummaryPill === 'function') {
+        syncRowIssueSummaryPill(linkedId);
+    }
+    if (typeof renderErrors === 'function') renderErrors();
+    scheduleSaveDraft(350);
+}
+
+function syncPrintStaffFieldBack(staffIdx, field, rawText) {
+    const st = staffList[staffIdx];
+    if (!st) return;
+    const clean = (rawText || '').trim();
+    if (field === 'name') {
+        st.name = clean;
+    } else if (field === 'fault') {
+        st.fault = clean;
+    }
+    if (typeof renderStaff === 'function') renderStaff();
+    scheduleSaveDraft(350);
 }
 
 function openPreview(skipUnitCheck = false) {
@@ -860,10 +1174,18 @@ function openPreview(skipUnitCheck = false) {
         return;
     }
 
-    let inputDvkd = document.getElementById('inp_dvkd').value.trim() || "Chua_co_don_vi";
-    let inputDate = document.getElementById('inp_date').value;
-    let formattedDate = inputDate ? inputDate.split('-').reverse().join('-') : "Chua_co_ngay";
-    document.title = `BB_DanhGia_CLDV_${inputDvkd}_${formattedDate}`;
+    const inputDvkd = document.getElementById('inp_dvkd').value.trim() || "Chua_co_don_vi";
+    const inputDate = document.getElementById('inp_date').value;
+    document.title = getStandardPdfBaseFilename(inputDvkd, inputDate);
+
+    // Đảm bảo ảnh Header.jpg tải ngay (eager) khi mở Preview A4 để in PDF không bị thiếu tiêu đề
+    const hdrImg = document.getElementById('pdf_header_img');
+    if (hdrImg) {
+        hdrImg.loading = 'eager';
+        if (hdrImg.style.display === 'none' && hdrImg.complete && hdrImg.naturalWidth > 0) {
+            hdrImg.style.display = 'inline-block';
+        }
+    }
 
     document.getElementById('p_dvkd').innerText = document.getElementById('inp_dvkd').value || "....................................................";
     let d = document.getElementById('inp_date').value;
@@ -877,14 +1199,19 @@ function openPreview(skipUnitCheck = false) {
 
     const curUnit = document.getElementById('inp_dvkd').value.trim();
     const dir = getUnitDirectory();
-    const savedMgrName = (curUnit && dir.managers[curUnit]) ? dir.managers[curUnit] : "";
+    const expMgrVal = (document.getElementById('exp_mgr_signer_name')?.value || '').trim();
+    const savedMgrName = expMgrVal || ((curUnit && dir.managers[curUnit]) ? dir.managers[curUnit] : "");
     const mgrSignerEl = document.getElementById('manager_signer_name');
-    if (mgrSignerEl && (!mgrSignerEl.innerText.trim() || mgrSignerEl.getAttribute('data-auto-unit') !== curUnit)) {
+    if (mgrSignerEl && (!mgrSignerEl.innerText.trim() || mgrSignerEl.getAttribute('data-auto-unit') !== curUnit || expMgrVal)) {
         mgrSignerEl.innerText = savedMgrName;
         mgrSignerEl.setAttribute('data-auto-unit', curUnit);
     }
 
-    renderSignatureBoxesOnPreview();
+    if (typeof setReportSignMode === 'function') {
+        setReportSignMode((typeof reportSignMode !== 'undefined' && reportSignMode === 'hand') ? 'hand' : 'ibpm', true);
+    } else if (typeof renderSignatureBoxesOnPreview === 'function') {
+        renderSignatureBoxesOnPreview();
+    }
 
     const scoreMetrics = calculateScoreMetrics();
     document.getElementById('p_rank_label').innerText = scoreMetrics.rankLabel;
@@ -965,6 +1292,7 @@ function openPreview(skipUnitCheck = false) {
     const activeErrList = getActiveErrorList();
 
     setupTable(checkEval('csvc_eval_status'), 'csvc_reason', 'print_error_table', 'print_error_none', activeErrList, (e, i) => {
+        const origIdx = errorList.indexOf(e);
         let formattedType = escapeHtml(e.type || '');
         if (e.type === 'Ghi nhận trừ điểm tuân thủ' && e.detail) {
             let pts = escapeHtml(e.detail.replace('Trừ ', ''));
@@ -984,35 +1312,36 @@ function openPreview(skipUnitCheck = false) {
             const rawNote = (document.getElementById('inote_' + e.linkedCriteriaId)?.value || '').trim();
             const displayActual = rawNote || e.actualIssue || 'Chưa đảm bảo đúng quy chuẩn';
             contentCellHtml = `
-                <div contenteditable="true" class="editable-print-field">
+                <div>
                     ${areaName ? `<div style="font-size:9.5pt; color:#334155; text-transform:uppercase; font-weight:bold;">▪ ${escapeHtml(areaName)}</div>` : ''}
                     <div style="margin-top:2px;"><b>Hạng mục: ${escapeHtml(itemTitle)}</b></div>
-                    <div style="margin-top:3px;">🔍 <b>Thực tế ghi nhận:</b> ${escapeHtml(displayActual)}</div>
+                    <div style="margin-top:3px;">🔍 <b>Thực tế ghi nhận:</b> <span contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)">${escapeHtml(displayActual)}</span></div>
                 </div>
-                ${stdReq ? `<div class="std-quote-box" contenteditable="true">📌 <b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
+                ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)">📌 <b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
             `;
         } else {
             contentCellHtml = `
-                <div contenteditable="true" class="editable-print-field">${escapeHtml(e.desc || '')}</div>
-                ${stdReq ? `<div class="std-quote-box" contenteditable="true">📌 <b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
+                <div contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'desc', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'desc', this.innerText)">${escapeHtml(e.desc || '')}</div>
+                ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)">📌 <b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
             `;
         }
         
-        let solutionCell = `<div contenteditable="true" class="editable-print-field">${escapeHtml(e.solution || '-')}</div>`;
+        let solutionCell = `<div contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'solution', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'solution', this.innerText)">${escapeHtml(e.solution || '-')}</div>`;
         if (e.date) {
-            solutionCell += `<div style="margin-top:6px; font-size:10pt; border-top:1px dashed #cbd5e1; padding-top:4px;">⏳ Thời hạn/Trạng thái: <b contenteditable="true" class="editable-print-field deadline-nowrap">${escapeHtml(e.date)}</b></div>`;
+            solutionCell += `<div style="margin-top:6px; font-size:10pt; border-top:1px dashed #cbd5e1; padding-top:4px;">⏳ Thời hạn/Trạng thái: <b contenteditable="true" class="editable-print-field deadline-nowrap" oninput="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)">${escapeHtml(e.date)}</b></div>`;
         }
         const imgsArr = e.imgs || [];
         const tagsArr = e.imgTags || (e.linkedCriteriaId && inlineCriteriaImgTags[e.linkedCriteriaId]) || [];
         const hasAfterTag = tagsArr.some(t => t === 'Sau KP');
         const gridClass = imgsArr.length === 1 ? 'print-img-grid single-img' : 'print-img-grid';
+        const safeErrImgCap = escJsInAttr(`Hình ảnh thực tế Mục ${i + 1}`);
         const imgsHtml = imgsArr.length > 0
             ? `<div class="${gridClass}">${imgsArr.map((img, idxImg) => {
                 const tag = tagsArr[idxImg];
                 const badgeHtml = (hasAfterTag || e.date === 'Khắc phục ngay trong ngày') && tag
                     ? `<div style="font-size:8.5pt; font-weight:bold; color:${tag === 'Sau KP' ? '#047857' : '#b91c1c'}; margin-bottom:2px;">[${escapeHtml(tag)}]</div>`
                     : '';
-                return `<div style="display:inline-block; text-align:center;">${badgeHtml}<img src="${img}" class="img-print" onclick="openReportImageLightbox(this.src, 'Hình ảnh thực tế Mục ${i+1}')"></div>`;
+                return `<div style="display:inline-block; text-align:center;">${badgeHtml}<img src="${img}" class="img-print" onclick="openReportImageLightbox(this.src, '${safeErrImgCap}')"></div>`;
             }).join('')}</div>`
             : '-';
         
@@ -1034,14 +1363,14 @@ function openPreview(skipUnitCheck = false) {
         } else if (e.levelType === 'Theo dõi') {
             formattedStaffLevel = `<b>Theo dõi</b>`;
         }
-        const safeCaption = (e.name || 'Nhân sự').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeCaption = escJsInAttr(e.name || 'Nhân sự');
         return `
         <tr>
             <td class="text-center">${i+1}</td>
-            <td contenteditable="true" class="editable-print-field"><b>${escapeHtml(e.name || '')}</b></td>
+            <td contenteditable="true" class="editable-print-field" oninput="syncPrintStaffFieldBack(${i}, 'name', this.innerText)" onblur="syncPrintStaffFieldBack(${i}, 'name', this.innerText)"><b>${escapeHtml(e.name || '')}</b></td>
             <td class="text-center">${escapeHtml(e.code || '')}</td>
             <td class="text-center">${escapeHtml(e.title || '')}</td>
-            <td contenteditable="true" class="editable-print-field">${escapeHtml(e.fault || '')}</td>
+            <td contenteditable="true" class="editable-print-field" oninput="syncPrintStaffFieldBack(${i}, 'fault', this.innerText)" onblur="syncPrintStaffFieldBack(${i}, 'fault', this.innerText)">${escapeHtml(e.fault || '')}</td>
             <td class="text-center">${formattedStaffLevel}</td>
             <td class="text-center col-img-cell">
                 ${e.img ? `<div class="print-img-grid single-img"><img src="${e.img}" class="img-print" onclick="openReportImageLightbox(this.src, '${safeCaption}')"></div>` : '-'}
@@ -1064,7 +1393,7 @@ function openPreview(skipUnitCheck = false) {
 
                 imgsArr.forEach((imgSrc, imgIdx) => {
                     const tagLabel = tagsArr[imgIdx] ? ` (${tagsArr[imgIdx]})` : '';
-                    const safeCap = `Mục I.${idx + 1} - Ảnh ${imgIdx + 1}${tagLabel}`.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    const safeCap = escJsInAttr(`Mục I.${idx + 1} - Ảnh ${imgIdx + 1}${tagLabel}`);
                     appendixCards.push(`
                         <div class="appendix-card">
                             <div class="appendix-card-header">
@@ -1083,7 +1412,7 @@ function openPreview(skipUnitCheck = false) {
         if (checkEval('staff_eval_status')) {
             staffList.forEach((st, idx) => {
                 if (!st.img) return;
-                const safeCap = `Nhân sự II.${idx + 1} - ${st.name || ''}`.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                const safeCap = escJsInAttr(`Nhân sự II.${idx + 1} - ${st.name || ''}`);
                 appendixCards.push(`
                     <div class="appendix-card">
                         <div class="appendix-card-header">
@@ -1117,7 +1446,19 @@ function openPreview(skipUnitCheck = false) {
         }
     }
 
+    // Đồng bộ các checkbox tùy chọn hiển thị giữa Màn hình 3 và Thanh Xem trước A4
+    [
+        ['exp_opt_sec_overview', 'sec_overview'],
+        ['exp_opt_std_quote', 'std_quote'],
+        ['exp_opt_images', 'images'],
+        ['exp_opt_appendix', 'appendix']
+    ].forEach(([expId, type]) => {
+        const expEl = document.getElementById(expId);
+        if (expEl) syncExportOptionToPreview(type, expEl.checked);
+    });
+
     setAppScreen('print');
+    pushNavHistoryState('print');
 
     // Áp dụng quyền cho phép hoặc khóa sửa chữ trực tiếp trên Biên bản A4
     const canEditA4 = !currentUser || currentUser.role === 'admin' || (currentUser.perms && currentUser.perms.editPrintReport !== false);
@@ -1134,10 +1475,18 @@ function closePreview() {
 }
 
 function executePrint() {
-    if (systemSettings.requireSignatureOnPrint && (!signaturesData.evaluator || !signaturesData.manager)) {
+    const isIbpmMode = (typeof reportSignMode === 'undefined') || reportSignMode === 'ibpm';
+    if (!isIbpmMode && systemSettings.requireSignatureOnPrint && (!signaturesData.evaluator || !signaturesData.manager)) {
         showToast("✒️ Hệ thống yêu cầu đầy đủ Chữ ký điện tử của Cán bộ Đánh giá & Trưởng ĐVKD trước khi xuất PDF!");
         return;
     }
-    appendAuditLog(`Xuất PDF / In biên bản ĐVKD [${document.getElementById('inp_dvkd').value || 'Chưa rõ'}]`);
+    const inputDvkd = document.getElementById('inp_dvkd')?.value.trim() || "Chua_co_don_vi";
+    const inputDate = document.getElementById('inp_date')?.value || "";
+    document.title = getStandardPdfBaseFilename(inputDvkd, inputDate);
+
+    if (typeof setReportSignMode === 'function') {
+        setReportSignMode(isIbpmMode ? 'ibpm' : 'hand', true);
+    }
+    appendAuditLog(`Xuất PDF / In biên bản ĐVKD [${inputDvkd}] (${isIbpmMode ? 'iBPM' : 'Ký tay'})`);
     window.print();
 }

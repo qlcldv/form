@@ -826,7 +826,7 @@ body.is-filtering-active .sub-header.stage-hidden:not(.filtered-hidden) { displa
 .btn-add { background: var(--danger); color: white; border: none; padding: 9px 14px; width: 100%; border-radius: 8px; font-weight: 600; font-size: 13.5px; margin-top: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .btn-add.staff { background: var(--warning); color: #fff; }
 
-/* === THANH FLOATING BOTTOM BAR (GLASSMORPHISM + PROGRESS) === */
+/* === THANH FLOATING BOTTOM BAR (GLASSMORPHISM + 1-TAY NHANH) === */
 .fab-bar {
     position: fixed;
     bottom: 0;
@@ -834,17 +834,49 @@ body.is-filtering-active .sub-header.stage-hidden:not(.filtered-hidden) { displa
     right: 0;
     background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     padding: 9px 16px calc(9px + env(safe-area-inset-bottom, 0px)) 16px;
     box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
     display: flex;
     justify-content: space-between;
     align-items: center;
     z-index: 9999;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-wrap: nowrap;
+    gap: 10px;
     border-top: 1px solid var(--slate-200);
 }
-.fab-metrics { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; flex: 1; }
+.btn-fab-quick-cam {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 9px 14px;
+    border-radius: 24px;
+    border: 1.5px solid #fca5a5;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.1);
+}
+.btn-fab-quick-cam:hover {
+    background: #fee2e2;
+    border-color: #ef4444;
+}
+.btn-fab-quick-cam:active { transform: scale(0.97); }
+.fab-metrics {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    min-width: 0;
+    flex: 1 1 auto;
+}
 .kpi-pill {
     display: inline-flex;
     align-items: center;
@@ -859,6 +891,10 @@ body.is-filtering-active .sub-header.stage-hidden:not(.filtered-hidden) { displa
 .kpi-pill.fail { background: var(--danger-soft); color: #b91c1c; border: 1px solid #fecaca; }
 .kpi-pill.prog { background: var(--success-soft); color: #047857; border: 1px solid #a7f3d0; font-size: 11.5px; }
 .btn-preview {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
     background: linear-gradient(135deg, #0052cc 0%, #0066ff 100%);
     color: white;
     border: none;
@@ -1055,7 +1091,7 @@ body.is-filtering-active .sub-header.stage-hidden:not(.filtered-hidden) { displa
         flex-shrink: 0;
     }
     .drawer-input {
-        font-size: 14px;
+        font-size: 16px;
         padding: 6px 8px;
     }
     .drawer-bottom-bar {
@@ -1081,7 +1117,7 @@ body.is-filtering-active .sub-header.stage-hidden:not(.filtered-hidden) { displa
     }
     .drawer-select {
         width: 100%;
-        font-size: 12px;
+        font-size: 16px;
         padding: 5px 6px;
     }
     .btn-inline-cam {
@@ -1111,56 +1147,28 @@ body.is-filtering-active .sub-header.stage-hidden:not(.filtered-hidden) { displa
         justify-content: center;
     }
 
-    /* 5. Thanh Đáy (FAB) siêu gọn 1 hàng & bỏ cụm nút nổi góc phải */
+    /* 5. Thanh Đáy (FAB) siêu gọn 1 hàng: 📷 Lỗi nhanh + full-width 📄 Biên bản iBPM ➔ */
     .fab-bar {
-        padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)) 10px;
-        gap: 6px;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) 10px;
+        gap: 8px;
         flex-wrap: nowrap !important;
     }
-    .fab-metrics {
+    .fab-metrics,
+    .mob-fab-pill,
+    .btn-mob-fab-save {
         display: none !important;
     }
-    .mob-fab-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        flex: 1;
-        min-width: 0;
-        padding: 6px 10px;
-        border-radius: 20px;
-        background: var(--primary-soft);
-        border: 1px solid #bfdbfe;
-        color: var(--primary-dark);
-        font-size: 11.5px;
-        font-weight: 700;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        cursor: pointer;
-    }
-    .mob-fab-pill.has-issues {
-        background: #fef2f2;
-        border-color: #fecaca;
-        color: #b91c1c;
-    }
-    .btn-mob-fab-save {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 7px 10px;
-        border-radius: 20px;
-        border: 1px solid #bfdbfe;
-        background: #eff6ff;
-        color: var(--primary-dark);
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        white-space: nowrap;
-        flex-shrink: 0;
+    .btn-fab-quick-cam {
+        padding: 10px 13px;
+        font-size: 12.5px;
     }
     .fab-bar .btn-preview {
-        padding: 7px 12px;
-        font-size: 12px;
+        flex: 1;
+        width: 100%;
+        padding: 10px 14px;
+        font-size: 13px;
+        text-align: center;
+        justify-content: center;
     }
     .floating-quick-jump {
         display: none !important;
@@ -1883,3 +1891,375 @@ body.is-filtering-active .sub-header.stage-hidden:not(.filtered-hidden) { displa
     cursor: pointer;
 }
 .btn-focus-nav:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* === CLDV V2.1: THẺ TIÊU CHÍ 1 DÒNG SIÊU GỌN (.row-item.v21-row) === */
+.row-item.v21-row {
+    padding: 10px 11px !important;
+    margin-bottom: 8px !important;
+    border-radius: 13px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #fff !important;
+    gap: 6px;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.row-item.v21-row:hover {
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+}
+.row-item.v21-row.is-verified-row:not(.is-issue-row):not(.is-pending-row):not(.is-na-row) {
+    border-color: #a7f3d0 !important;
+    border-left: 3.5px solid #10b981 !important;
+    background: #fbfffd !important;
+}
+.row-item.v21-row.is-issue-row {
+    border-color: #fca5a5 !important;
+    border-left: 3.5px solid #ef4444 !important;
+    background: #fff8f8 !important;
+}
+.row-item.v21-row.is-pending-row {
+    border-color: #fcd34d !important;
+    border-left: 3.5px solid #f59e0b !important;
+    background: #fffdf4 !important;
+}
+.row-item.v21-row.is-na-row {
+    border-color: #cbd5e1 !important;
+    border-left: 3.5px solid #64748b !important;
+    background: #f8fafc !important;
+}
+.row-item.v21-row .row-top {
+    display: flex;
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+}
+
+/* Nút tròn 34x34 bên trái tick Đã kiểm */
+.btn-v21-check {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    border-radius: 50%;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    color: #94a3b8;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 0;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.btn-v21-check:hover {
+    border-color: #10b981;
+    background: #ecfdf5;
+    color: #10b981;
+}
+.btn-v21-check:active { transform: scale(0.92); }
+.btn-v21-check.is-pass,
+.btn-v21-check.checked,
+.btn-v21-check.pass,
+.row-item.v21-row.is-verified-row:not(.is-issue-row):not(.is-pending-row):not(.is-na-row) .btn-v21-check {
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+    box-shadow: 0 2px 7px rgba(16, 185, 129, 0.32);
+}
+.btn-v21-check.is-issue,
+.btn-v21-check.is-fail,
+.btn-v21-check.fail,
+.row-item.v21-row.is-issue-row .btn-v21-check {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #fff;
+    box-shadow: 0 2px 7px rgba(239, 68, 68, 0.32);
+}
+.btn-v21-check.is-pending,
+.btn-v21-check.pending,
+.row-item.v21-row.is-pending-row .btn-v21-check {
+    background: #f59e0b;
+    border-color: #f59e0b;
+    color: #fff;
+    box-shadow: 0 2px 7px rgba(245, 158, 11, 0.32);
+}
+.btn-v21-check.is-na,
+.btn-v21-check.na,
+.row-item.v21-row.is-na-row .btn-v21-check {
+    background: #64748b;
+    border-color: #64748b;
+    color: #fff;
+    box-shadow: none;
+}
+
+/* Cột giữa: Tên tiêu chí + meta quy chuẩn / ảnh mẫu */
+.v21-title-btn {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    padding: 0;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.v21-title-btn .item-short-title,
+.v21-title-btn .v21-title-txt {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--slate-900);
+    line-height: 1.35;
+    word-break: break-word;
+}
+@media (min-width: 640px) {
+    .v21-title-btn .item-short-title,
+    .v21-title-btn .v21-title-txt {
+        font-size: 14px;
+    }
+}
+.row-item.v21-row.is-na-row .v21-title-btn .item-short-title,
+.row-item.v21-row.is-na-row .v21-title-btn .v21-title-txt {
+    color: var(--slate-500);
+}
+.v21-meta-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--slate-500);
+    line-height: 1.3;
+}
+.v21-status-txt {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
+    white-space: nowrap;
+}
+.v21-status-txt.is-pass,
+.v21-status-txt.pass {
+    background: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+}
+.v21-status-txt.is-fail,
+.v21-status-txt.fail,
+.v21-status-txt.is-issue {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+.v21-status-txt.is-pending,
+.v21-status-txt.pending {
+    background: #fffbeb;
+    color: #b45309;
+    border-color: #fde68a;
+}
+.v21-status-txt.is-na,
+.v21-status-txt.na {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+.v21-spec-link {
+    color: var(--primary);
+    font-weight: 600;
+}
+.v21-meta-line .btn-eye-sample {
+    padding: 1.5px 7px;
+    font-size: 10.5px;
+    line-height: 1.25;
+}
+
+/* Cột phải: 2 nút lớn thân thiện ngón cái (Lỗi + K/A) */
+.v21-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+.btn-v21-err {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1.5px solid #fecaca;
+    background: #fff;
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+}
+.btn-v21-err:hover {
+    background: #fef2f2;
+    border-color: #f87171;
+}
+.btn-v21-err:active { transform: scale(0.96); }
+.btn-v21-err.active,
+.btn-v21-err.active-fail,
+.btn-v21-err.is-fail,
+.btn-v21-err.fail {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.28);
+}
+.btn-v21-err.active-pending,
+.btn-v21-err.is-pending,
+.btn-v21-err.pending {
+    background: #f59e0b;
+    border-color: #f59e0b;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.28);
+}
+.btn-v21-na {
+    min-height: 36px;
+    min-width: 40px;
+    padding: 0 9px;
+    border-radius: 9px;
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    transition: all 0.14s ease;
+}
+.btn-v21-na:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+.btn-v21-na:active { transform: scale(0.96); }
+.btn-v21-na.active,
+.btn-v21-na.is-na,
+.btn-v21-na.na {
+    background: #334155;
+    border-color: #334155;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(51, 65, 85, 0.25);
+}
+
+/* Hộp quy chuẩn & viên tóm tắt lỗi thoáng sạch bên trong thẻ v2.1 */
+.row-item.v21-row .spec-detail-collapse {
+    margin-top: 6px;
+    padding: 9px 11px;
+    border: 1px solid #dbeafe;
+    border-left: 3.5px solid #3b82f6;
+    border-radius: 8px;
+    background: #f8fafc;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+.row-item.v21-row .row-issue-pill {
+    margin-top: 4px;
+}
+
+@media (max-width: 440px) {
+    .row-item.v21-row {
+        padding: 9px 9px !important;
+    }
+    .row-item.v21-row .row-top {
+        gap: 8px;
+    }
+    .btn-v21-err {
+        padding: 0 8px;
+        font-size: 11.5px;
+    }
+    .btn-v21-na {
+        min-width: 36px;
+        padding: 0 7px;
+        font-size: 11px;
+    }
+}
+
+/* === THẺ CHỌN CHẾ ĐỘ KÝ SỐ iBPM & TÊN FILE PDF CHUẨN (#grp7) === */
+.ibpm-sign-mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin-bottom: 4px;
+}
+@media (max-width: 420px) {
+    .ibpm-sign-mode-grid {
+        grid-template-columns: 1fr;
+        gap: 7px;
+    }
+}
+.ibpm-sign-card {
+    text-align: left;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--slate-200);
+    background: var(--slate-50);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: all 0.15s ease;
+}
+.ibpm-sign-card:hover {
+    border-color: #93c5fd;
+    background: #f8fbff;
+}
+.ibpm-sign-card.active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: 0 0 0 3px rgba(0, 82, 204, 0.12);
+}
+.ibpm-sign-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--slate-900);
+    line-height: 1.3;
+}
+.ibpm-sign-card.active .ibpm-sign-title {
+    color: var(--primary-dark);
+}
+.ibpm-sign-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--slate-500);
+    line-height: 1.35;
+}
+.ibpm-sign-card.active .ibpm-sign-sub {
+    color: #1e40af;
+}
+.ibpm-filename-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 11px;
+    word-break: break-all;
+    line-height: 1.35;
+}
+

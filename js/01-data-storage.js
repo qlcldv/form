@@ -100,7 +100,7 @@ let customCriteriaConfig = { added: [], overrides: {}, deletedIds: [], hiddenSam
 let stagedAdminCritSampleBase64 = null;
 
 const sampleImages = {
-    '1_1': '1_1.png',
+    '1_1': "1. Bảo vệ chuẩn'.png",
     '1_5': '',
     '1_7': '',
     '1_8': '',
@@ -124,6 +124,9 @@ let isFilterIssuesOnly = false;
 let isFilterUnverifiedOnly = false;
 let currentSearchQuery = '';
 let currentActiveTab = 1;
+let lastCriteriaZone = 1;
+let reportSignMode = 'ibpm';
+let isAdminUnlocked = false;
 let signaturesData = { manager: null, evaluator: null };
 let hasSignatureStroke = false;
 
@@ -285,6 +288,69 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
+function escapeAttr(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function escapeJsInAttr(str) {
+    return escapeAttr(
+        String(str ?? '')
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/\r?\n/g, ' ')
+    );
+}
+
+function stripVNAccentsKeepCase(str) {
+    return String(str ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D');
+}
+
+function normalizeVN(str) {
+    return stripVNAccentsKeepCase(str)
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function buildStandardPdfFilename(dvkd, dateIso) {
+    const rawUnit = String(dvkd || '').trim() || 'Chua_co_don_vi';
+    const safeUnit = stripVNAccentsKeepCase(rawUnit)
+        .replace(/[^A-Za-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'Chua_co_don_vi';
+    let formattedDate = '';
+    const rawDate = String(dateIso || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+        formattedDate = rawDate.split('-').reverse().join('-');
+    } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(rawDate)) {
+        formattedDate = rawDate.replace(/\//g, '-');
+    } else if (/^\d{2}-\d{2}-\d{4}$/.test(rawDate)) {
+        formattedDate = rawDate;
+    } else {
+        formattedDate = getLocalDateISO(0).split('-').reverse().join('-');
+    }
+    return `BB_CLDV_${safeUnit}_${formattedDate}`;
+}
+
+function togglePwdVisibility(inputId, btnEl) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    const isPwd = inp.type === 'password';
+    inp.type = isPwd ? 'text' : 'password';
+    if (btnEl) {
+        btnEl.innerText = isPwd ? '🙈' : '👁️';
+        btnEl.setAttribute('aria-pressed', isPwd ? 'true' : 'false');
+    }
+}
+
 // Luôn tính ngày theo múi giờ địa phương Việt Nam (tránh lỗi nhảy về hôm qua lúc 00:00 - 06:59)
 function getLocalDateISO(daysOffset = 0, baseDateStr = '') {
     let d;
@@ -386,7 +452,67 @@ function syncPrintFieldBack(field, rawText) {
     const clean = (rawText || '').trim();
     if (field === 'dvkd') {
         const el = document.getElementById('inp_dvkd');
-        if (el) { el.value = clean; updateUnitSummaryBar(); }
+        if (el) {
+            el.value = clean;
+            if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
+        }
+        const curDate = document.getElementById('inp_date')?.value || '';
+        document.title = buildStandardPdfFilename(clean, curDate);
+        const fnPreview = document.getElementById('exp_pdf_filename_preview');
+        if (fnPreview) fnPreview.innerText = buildStandardPdfFilename(clean, curDate) + '.pdf';
+    } else if (field === 'date') {
+        const el = document.getElementById('inp_date');
+        let isoDate = '';
+        const m = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (m) {
+            const dd = m[1].padStart(2, '0');
+            const mm = m[2].padStart(2, '0');
+            const yyyy = m[3];
+            isoDate = `${yyyy}-${mm}-${dd}`;
+            if (el) {
+                el.value = isoDate;
+                if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
+            }
+        } else if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+            isoDate = clean;
+            if (el) {
+                el.value = isoDate;
+                if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
+            }
+        }
+        const curDvkd = document.getElementById('inp_dvkd')?.value.trim() || document.getElementById('p_dvkd')?.innerText.trim() || '';
+        document.title = buildStandardPdfFilename(curDvkd, isoDate || clean);
+        const fnPreview = document.getElementById('exp_pdf_filename_preview');
+        if (fnPreview) fnPreview.innerText = buildStandardPdfFilename(curDvkd, isoDate || clean) + '.pdf';
+    } else if (field === 'user') {
+        const el = document.getElementById('inp_user');
+        if (el) {
+            const optMatch = Array.from(el.options || []).find(o => o.value.toLowerCase() === clean.toLowerCase());
+            if (optMatch) {
+                el.value = optMatch.value;
+                if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
+            }
+        }
+        const signerEl = document.getElementById('signer_name');
+        if (signerEl && document.activeElement !== signerEl) {
+            signerEl.innerText = clean;
+        }
+    } else if (field === 'signer') {
+        const el = document.getElementById('inp_user');
+        if (el) {
+            const optMatch = Array.from(el.options || []).find(o => o.value.toLowerCase() === clean.toLowerCase());
+            if (optMatch) {
+                el.value = optMatch.value;
+                if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
+            }
+        }
+        const pUserEl = document.getElementById('p_user');
+        if (pUserEl && document.activeElement !== pUserEl && clean) {
+            pUserEl.innerText = clean;
+        }
+    } else if (field === 'rank') {
+        const rankEl = document.getElementById('exp_kpi_rank');
+        if (rankEl && clean) rankEl.innerText = `🏆 Xếp loại: ${clean}`;
     } else if (field === 'evaluator') {
         const el = document.getElementById('inp_evaluator');
         if (el) el.value = clean;
@@ -394,7 +520,7 @@ function syncPrintFieldBack(field, rawText) {
         const el = document.getElementById('inp_manager');
         if (el) el.value = clean;
     }
-    scheduleSaveDraft(350);
+    if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(350);
 }
 
 // === DANH BẠ TRƯỞNG ĐVKD & LỊCH SỬ NHÂN SỰ THEO TỪNG ĐƠN VỊ ===
@@ -411,10 +537,19 @@ function saveUnitDirectory(dir) {
     try { localStorage.setItem(DIRECTORY_STORAGE_KEY, JSON.stringify(dir)); } catch (e) {}
 }
 function saveManagerNameForCurrentUnit(nameStr) {
-    const dvkd = document.getElementById('inp_dvkd')?.value.trim();
     const cleanName = (nameStr || '').trim();
+    const expEl = document.getElementById('exp_mgr_signer_name');
+    if (expEl && document.activeElement !== expEl && expEl.value !== cleanName) {
+        expEl.value = cleanName;
+    }
+    const mgrEl = document.getElementById('manager_signer_name');
+    if (mgrEl && document.activeElement !== mgrEl && mgrEl.innerText.trim() !== cleanName) {
+        mgrEl.innerText = cleanName;
+    }
+    const dvkd = document.getElementById('inp_dvkd')?.value.trim();
     if (!dvkd || !cleanName) return;
     const dir = getUnitDirectory();
+    if (!dir.managers) dir.managers = {};
     dir.managers[dvkd] = cleanName;
     saveUnitDirectory(dir);
 }

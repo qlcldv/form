@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Phiếu Đánh Giá CLDV tại ĐVKD</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230052cc'/%3E%3Cpath d='M16 44L32 16l16 28H16z' fill='%23ef4444'/%3E%3Cpath d='M25 44l7-13 7 13H25z' fill='%23ffffff'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -16,8 +17,8 @@
 
 <div id="toast_msg"></div>
 
-<!-- MÀN HÌNH ĐĂNG NHẬP HỆ THỐNG (USER & ADMIN RBAC) -->
-<div class="login-overlay" id="loginOverlay">
+<!-- MÀN HÌNH ĐĂNG NHẬP HỆ THỐNG (ẨN MẶC ĐỊNH TRONG V2.1 — CHỈ MỞ KHI CẦN) -->
+<div class="login-overlay" id="loginOverlay" style="display:none;">
     <div class="login-card">
         <div class="login-logo-wrap">
             <img src="Logo.png" alt="VAB" style="max-height:28px;" onerror="this.style.display='none'; this.parentElement.innerHTML='<b style=\'color:#004a99;font-size:15px;\'>VIETABANK</b>';">
@@ -32,7 +33,10 @@
             </div>
             <div class="login-field">
                 <label>🔒 Mật khẩu:</label>
-                <input type="password" id="login_password" class="form-control" placeholder="Nhập mật khẩu đăng nhập..." required autocomplete="current-password">
+                <div class="pwd-input-wrap">
+                    <input type="password" id="login_password" class="form-control" placeholder="Nhập mật khẩu đăng nhập..." required autocomplete="current-password">
+                    <button type="button" class="btn-pwd-eye" onclick="togglePwdVisibility('login_password', this)" title="Hiện / ẩn mật khẩu">👁️</button>
+                </div>
             </div>
             <div id="login_error_msg" style="display:none; color:#dc2626; font-size:12px; font-weight:600; margin-bottom:8px;"></div>
             <button type="submit" class="btn-login-submit">🔐 ĐĂNG NHẬP HỆ THỐNG</button>
@@ -48,6 +52,49 @@
                 <button type="button" class="quick-acc-btn" onclick="fillQuickLogin('minhtv', '')">👤 Trần Viết Minh</button>
                 <button type="button" class="quick-acc-btn" onclick="fillQuickLogin('anhnt14', '')">👤 Nguyễn Tuấn Anh</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CHỌN TÊN CÁN BỘ ĐÁNH GIÁ 1 CHẠM (TỰ NHỚ — KHÔNG CẦN NHẬP MẬT KHẨU) -->
+<div class="sample-modal-overlay" id="evaluatorPickerModal" onclick="if(event.target===this) closeEvaluatorPickerModal()">
+    <div class="sample-modal-box" style="max-width:420px;">
+        <div class="sample-modal-header" style="background: linear-gradient(135deg, #003380 0%, #0052cc 100%);">
+            <span>👤 Chọn Cán bộ Đánh giá (1 chạm)</span>
+            <button type="button" class="sample-modal-close" onclick="closeEvaluatorPickerModal()">×</button>
+        </div>
+        <div class="sample-modal-body" style="text-align:left;">
+            <p style="font-size:12.5px; color:#475569; margin:0 0 10px 0; line-height:1.45;">
+                Chọn tên của bạn để tự động điền lên Biên bản A4 trình ký iBPM. Trình duyệt sẽ <b>tự nhớ cho các lần mở sau</b>, không cần đăng nhập mật khẩu.
+            </p>
+            <div id="evaluator_picker_list" class="eval-picker-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL MỞ KHÓA RIÊNG QUẢN TRỊ ADMIN -->
+<div class="sample-modal-overlay" id="adminUnlockModal" onclick="if(event.target===this) closeAdminUnlockModal()">
+    <div class="sample-modal-box" style="max-width:400px;">
+        <div class="sample-modal-header" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
+            <span>🔒 Mở khóa Quản trị Admin</span>
+            <button type="button" class="sample-modal-close" onclick="closeAdminUnlockModal()">×</button>
+        </div>
+        <div class="sample-modal-body" style="text-align:left;">
+            <p style="font-size:12.5px; color:#475569; margin:0 0 10px 0; line-height:1.45;">
+                Chỉ <b>Quản trị viên (Admin)</b> cần nhập mật khẩu để chỉnh sửa Tiêu chí chuẩn, Danh sách ĐVKD, Tài khoản &amp; Đồng bộ GitHub.
+            </p>
+            <form onsubmit="handleAdminUnlockSubmit(event)">
+                <label class="input-label" for="adm_unlock_pwd">🔑 Mật khẩu Admin:</label>
+                <div class="pwd-input-wrap" style="margin-bottom:8px;">
+                    <input type="password" id="adm_unlock_pwd" class="form-control" placeholder="Nhập mật khẩu Admin..." autocomplete="current-password" required>
+                    <button type="button" class="btn-pwd-eye" onclick="togglePwdVisibility('adm_unlock_pwd', this)" title="Hiện / ẩn mật khẩu">👁️</button>
+                </div>
+                <div id="adm_unlock_err" style="display:none; color:#dc2626; font-size:12px; font-weight:600; margin-bottom:8px;"></div>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
+                    <button type="button" class="btn-basket-sm" onclick="closeAdminUnlockModal()">Đóng</button>
+                    <button type="submit" class="btn-basket-sm" style="background:#0f172a; color:#fff; border-color:#0f172a; padding:8px 16px;">🔓 Mở khóa Admin</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -390,7 +437,7 @@
     </div>
 </div>
 
-<!-- MÀN HÌNH 2: SẢNH KHỞI TẠO PHIÊN ĐÁNH GIÁ (SAU ĐĂNG NHẬP) -->
+<!-- MÀN HÌNH 1: KHỞI ĐỘNG NHANH (KHÔNG CẦN ĐĂNG NHẬP MẬT KHẨU — CHỌN TÊN 1 CHẠM) -->
 <div class="start-hub-screen" id="startHubScreen">
     <div class="start-hub-container">
         <div class="hub-hero-bar">
@@ -400,24 +447,25 @@
                 </div>
                 <div style="min-width:0;">
                     <div style="font-size:11px; opacity:0.86; font-weight:600;">ĐÁNH GIÁ CLDV TẠI ĐVKD • 2026</div>
-                    <div style="font-size:14.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                        👋 <span id="hub_user_name">Đánh giá viên</span>
-                    </div>
+                    <button type="button" class="hub-eval-picker-btn" id="hub_eval_picker_btn" onclick="openEvaluatorPickerModal()" title="Chạm để đổi tên Cán bộ đánh giá (1 chạm)">
+                        <span>👤</span>
+                        <span id="hub_user_name">Đánh giá viên</span>
+                        <span style="opacity:0.8; font-size:11px;">▾</span>
+                    </button>
                 </div>
             </div>
-            <button type="button" class="user-session-pill" onclick="openUserProfileModal()" style="cursor:pointer; flex-shrink:0;" title="Xem tài khoản / Đổi mật khẩu">
-                <span class="role-tag" id="hub_user_role_tag">USER</span>
-                <span style="font-size:11px;">⚙️</span>
+            <button type="button" class="user-session-pill" id="hub_btn_admin_lock" onclick="openAdminAccessModal()" style="cursor:pointer; flex-shrink:0;" title="Mở khóa Quản trị Admin">
+                <span class="role-tag" id="hub_user_role_tag">🔒 ADMIN</span>
             </button>
         </div>
 
-        <!-- KHỐI A: CHỈ HIỆN KHI TÀI KHOẢN NÀY ĐANG CÓ PHIẾU CHẤM DỞ -->
+        <!-- KHỐI A: CHỈ HIỆN KHI ĐANG CÓ PHIẾU CHẤM DỞ -->
         <div class="hub-card hub-resume-card" id="hub_resume_card" style="display:none;">
             <div class="hub-card-title">
-                <span>📌 Phiếu đang đánh giá dở</span>
-                <button type="button" onclick="discardUserDraftFromHub()" style="background:none; border:none; color:#b91c1c; font-size:11.5px; font-weight:700; cursor:pointer; padding:2px 6px;">🗑 Hủy nháp</button>
+                <span>▶ Tiếp tục phiếu đang đánh giá dở</span>
+                <button type="button" onclick="discardUserDraftFromHub()" style="background:none; border:none; color:#b91c1c; font-size:12px; font-weight:700; cursor:pointer; padding:4px 8px;">🗑 Hủy nháp</button>
             </div>
-            <div style="font-size:14px; color:var(--slate-900); line-height:1.45;">
+            <div style="font-size:14.5px; color:var(--slate-900); line-height:1.45;">
                 🏢 <b id="hub_resume_dvkd">---</b> <span style="color:#94a3b8;">•</span> 📅 <span id="hub_resume_date">--/--/----</span>
             </div>
             <div class="hub-resume-meta" id="hub_resume_meta"></div>
@@ -427,27 +475,33 @@
             </div>
         </div>
 
-        <!-- KHỐI B: TẠO PHIẾU ĐÁNH GIÁ MỚI (FORM TRẮNG) -->
+        <!-- KHỐI B: TẠO PHIẾU ĐÁNH GIÁ MỚI (TÌM ĐVKD KHÔNG DẤU 1 CHẠM) -->
         <div class="hub-card" id="hub_new_audit_card">
             <div class="hub-card-title">
                 <span>✨ Bắt đầu phiếu đánh giá mới</span>
-                <span style="font-size:11px; color:var(--slate-500); font-weight:600;">Form trắng 100%</span>
+                <span id="hub_net_status_pill" style="font-size:11px; color:#047857; font-weight:700;">🟢 Sẵn sàng</span>
             </div>
             <div class="hub-field">
-                <label class="input-label">🏢 Đơn vị kinh doanh (<span id="hub_unit_count_label">98</span> ĐVKD) <span style="color:#dc2626;">*</span>:</label>
-                <input type="text" id="hub_inp_dvkd" class="form-control" list="dvkd_list" placeholder="Chọn hoặc gõ tên ĐVKD cần chấm..." oninput="this.classList.remove('hub-field-error')">
+                <label class="input-label" for="hub_inp_dvkd">🏢 Đơn vị kinh doanh (<span id="hub_unit_count_label">98</span> ĐVKD) <span style="color:#dc2626;">*</span>:</label>
+                <div class="unit-search-wrap">
+                    <input type="text" id="hub_inp_dvkd" class="form-control" placeholder="Gõ tìm không dấu (VD: ha noi, tan binh, da nang)..." oninput="onHubUnitSearchInput(this.value)" autocomplete="off">
+                    <button type="button" class="btn-clear-unit" id="btn_clear_hub_dvkd" onclick="clearHubUnitSearch()" style="display:none;" title="Xóa ô tìm kiếm">×</button>
+                </div>
+                <div class="unit-chips-wrap" id="hub_unit_chips_wrap"></div>
             </div>
-            <div class="hub-field">
-                <label class="input-label">📅 Ngày đánh giá:</label>
-                <input type="date" id="hub_inp_date" class="form-control">
+            <div class="hub-field-row-2">
+                <div class="hub-field" style="margin-bottom:0;">
+                    <label class="input-label" for="hub_inp_date">📅 Ngày đánh giá:</label>
+                    <input type="date" id="hub_inp_date" class="form-control">
+                </div>
+                <div class="hub-field" style="margin-bottom:0;">
+                    <label class="input-label" for="hub_inp_user">👤 Cán bộ đánh giá:</label>
+                    <select id="hub_inp_user" class="form-control" onchange="onHubEvaluatorSelectChange(this.value)">
+                        <option value="">-- Chọn Cán bộ --</option>
+                    </select>
+                </div>
             </div>
-            <div class="hub-field" style="margin-bottom:14px;">
-                <label class="input-label">👤 Cán bộ đánh giá:</label>
-                <select id="hub_inp_user" class="form-control">
-                    <option value="">-- Chọn Cán bộ --</option>
-                </select>
-            </div>
-            <button type="button" class="btn-hub-primary" onclick="startNewAuditFromHub()">
+            <button type="button" class="btn-hub-primary" style="margin-top:14px;" onclick="startNewAuditFromHub()">
                 🚀 BẮT ĐẦU ĐÁNH GIÁ ➔
             </button>
         </div>
@@ -457,52 +511,100 @@
             <button type="button" class="btn-hub-shortcut" onclick="openBasketModal()">
                 📂 Giỏ ĐVKD (<span id="hub_basket_cnt">0</span>)
             </button>
-            <button type="button" class="btn-hub-shortcut admin" id="hub_btn_admin" style="display:none;" onclick="openAdminCenterModal()">
-                ⚙️ Quản trị Admin
+            <button type="button" class="btn-hub-shortcut admin" id="hub_btn_admin" onclick="openAdminAccessModal()">
+                🔒 Quản trị Admin
             </button>
-            <button type="button" class="btn-hub-shortcut logout" onclick="logoutCurrentUser()">
-                🚪 Đăng xuất
+            <button type="button" class="btn-hub-shortcut" onclick="openEvaluatorPickerModal()">
+                👤 Đổi Cán bộ
             </button>
         </div>
     </div>
 </div>
 
 <div class="app-container" id="inputScreen" style="display:none;">
-    <!-- THANH TOP BAR HỢP NHẤT SIÊU GỌN (54PX, STICKY) CHO CẢ ĐIỆN THOẠI & MÁY TÍNH -->
-    <div class="app-topbar-v2" id="appTopbarV2">
-        <button type="button" class="topbar-v2-left" id="topbar_left_btn" onclick="handleTopbarLeftAction()">
-            🏠 Sảnh
-        </button>
-        <button type="button" class="topbar-v2-center" id="topbar_center_btn" onclick="handleTopbarCenterAction()" title="Chạm để sửa nhanh ĐVKD, ngày &amp; cán bộ">
-            <span class="topbar-v2-title" id="topbar_v2_title">🏢 Chưa chọn ĐVKD ▾</span>
-            <span class="topbar-v2-sub" id="topbar_v2_sub">📅 --/--/---- • 👤 Chưa chọn CB</span>
-        </button>
-        <div class="topbar-v2-actions">
-            <button type="button" class="btn-topbar-v2 focus-pill" id="btn_topbar_focus_toggle" style="display:none;" onclick="toggleStageViewMode()" title="Chuyển nhanh giữa Danh sách &amp; Chế độ 1 thẻ">
-                🃏 1 thẻ
+    <!-- THANH TOP BAR HỢP NHẤT SIÊU GỌN (STICKY) CHO CẢ ĐIỆN THOẠI & MÁY TÍNH -->
+    <div class="v2-sticky-shell" id="v2StickyShell">
+        <div class="app-topbar-v2" id="appTopbarV2">
+            <button type="button" class="topbar-v2-left" id="topbar_left_btn" onclick="handleTopbarLeftAction()">
+                ← Sảnh
             </button>
-            <button type="button" class="btn-topbar-v2" id="btn_topbar_basket" onclick="openBasketModal()" title="Mở Giỏ hồ sơ ĐVKD">
-                📂 <span id="basket_count_badge">0</span>
+            <button type="button" class="topbar-v2-center" id="topbar_center_btn" onclick="handleTopbarCenterAction()" title="Chạm để sửa nhanh ĐVKD, ngày &amp; cán bộ">
+                <span class="topbar-v2-title" id="topbar_v2_title">🏢 Chưa chọn ĐVKD ▾</span>
+                <span class="topbar-v2-sub" id="topbar_v2_sub">⭐ 100/100đ • 0 lỗi • ✓ 0/70</span>
             </button>
-            <button type="button" class="btn-topbar-v2 admin-pill" id="btn_open_admin_center" style="display:none;" onclick="openAdminCenterModal()" title="Trung tâm Quản trị Admin">
-                ⚙️ Quản trị
-            </button>
-            <button type="button" class="btn-topbar-v2" id="btn_mob_menu_open" onclick="openMobileMenuSheet()" title="Mở Menu tiện ích">
-                ☰
-            </button>
+            <div class="topbar-v2-actions">
+                <button type="button" class="btn-topbar-v2" id="btn_v2_search_toggle" onclick="toggleV2SearchBar()" title="Tìm nhanh tiêu chí &amp; quy chuẩn">
+                    🔍
+                </button>
+                <button type="button" class="btn-topbar-v2" id="btn_filter_unverified" onclick="toggleFilterUnverified()" title="Lọc tiêu chí chưa kiểm">
+                    Chưa kiểm <span class="v2-mini-cnt" id="unverified_count_badge">0</span>
+                </button>
+                <button type="button" class="btn-topbar-v2" id="btn_filter_issues" onclick="toggleFilterIssues()" title="Lọc tiêu chí có lỗi">
+                    Lỗi <span class="v2-mini-cnt err" id="filter_issue_count">0</span>
+                </button>
+                <button type="button" class="btn-topbar-v2" id="btn_mob_menu_open" onclick="openMobileMenuSheet()" title="Mở Menu tiện ích">
+                    ☰
+                </button>
+            </div>
+        </div>
+
+        <!-- Ô TÌM KIẾM TỨC THÌ TOÀN BỘ 5 KHU VỰC (MẶC ĐỊNH ẨN CHO THOÁNG) -->
+        <div class="v2-search-bar-wrap" id="v2SearchBarWrap" style="display:none;">
+            <div class="map-search-box" id="search_input_wrap">
+                <span class="search-icon-left">🔎</span>
+                <input type="text" id="inp_search_criteria" placeholder="Tìm không dấu tiêu chí hoặc quy chuẩn (VD: bao ve, den, atm, 65 cm)..." oninput="handleSearchCriteria(this.value)">
+                <button type="button" class="search-clear-btn" id="btn_clear_search" onclick="clearSearchCriteria()">×</button>
+            </div>
+        </div>
+
+        <!-- BANNER THÔNG BÁO ĐANG LỌC TOÀN PHIẾU -->
+        <div class="map-filter-active-banner" id="map_filter_active_banner">
+            <span id="map_filter_banner_text">🔎 Đang lọc trên toàn bộ 5 khu vực</span>
+            <button type="button" class="btn-basket-sm" style="background:#fff; color:#0052cc; border-color:#93c5fd;" onclick="clearAllMapFilters()">✖ Đóng lọc</button>
+        </div>
+
+        <!-- THANH 5 KHU VỰC TRƯỢT NGANG 1 CHẠM (BỎ MÀN HÌNH BẢN ĐỒ TRUNG GIAN) -->
+        <div class="v2-area-tabs-bar" id="v2AreaTabsBar">
+            <button type="button" class="v2-area-tab active" data-zone="1" onclick="switchAuditZone(1)">1. Tiền sảnh <span class="v2-tab-badge" id="zone_badge_1"></span></button>
+            <button type="button" class="v2-area-tab" data-zone="2" onclick="switchAuditZone(2)">2. Sảnh KH <span class="v2-tab-badge" id="zone_badge_2"></span></button>
+            <button type="button" class="v2-area-tab" data-zone="3" onclick="switchAuditZone(3)">3. Quầy GD <span class="v2-tab-badge" id="zone_badge_3"></span></button>
+            <button type="button" class="v2-area-tab" data-zone="4" onclick="switchAuditZone(4)">4. Khu phụ <span class="v2-tab-badge" id="zone_badge_4"></span></button>
+            <button type="button" class="v2-area-tab" data-zone="5" onclick="switchAuditZone(5)">5. Chuyên đề <span class="v2-tab-badge" id="zone_badge_5"></span></button>
+        </div>
+
+        <!-- THANH TIẾN ĐỘ ĐÃ KIỂM CỦA KHU VỰC HIỆN TẠI -->
+        <div class="v2-zone-progress-strip" id="v2ZoneProgressStrip">
+            <div class="v2-zone-prog-top">
+                <span class="v2-zone-title" id="v2_zone_title">1. Tiền sảnh &amp; Bảo vệ</span>
+                <div class="v2-zone-prog-right">
+                    <span class="v2-zone-prog-pill" id="v2_zone_prog_text">Đã kiểm 0/14</span>
+                    <label class="v2-zone-skip-lbl" title="Đánh dấu bỏ qua khu vực này (không tính điểm trừ)">
+                        <input type="checkbox" id="v2_zone_skip_chk" onchange="onV2ZoneSkipToggle(this.checked)">
+                        <span>Bỏ qua KV</span>
+                    </label>
+                </div>
+            </div>
+            <div class="v2-zone-prog-track">
+                <div class="v2-zone-prog-fill" id="v2_zone_prog_fill" style="width:0%;"></div>
+            </div>
         </div>
     </div>
 
     <!-- CÁC PHẦN TỬ TƯƠNG THÍCH NGẦM CHO JS HIỆN HÀNH (KHÔNG CHIẾM KHÔNG GIAN) -->
     <div style="display:none;" aria-hidden="true">
         <span id="header_subtitle_label">Tiêu chuẩn 2026</span>
-        <span id="cur_user_display_name">Chưa đăng nhập</span>
+        <span id="cur_user_display_name">Đánh giá viên</span>
         <span id="cur_user_role_tag">USER</span>
         <span id="mob_basket_badge">0</span>
+        <span id="basket_count_badge">0</span>
         <span id="mob_unit_name"></span>
         <span id="mob_unit_sub"></span>
         <span id="mob_filter_issue_count">0</span>
         <span id="mob_unverified_count_badge">0</span>
+        <span id="draft_status_text">✨ Phiếu mới</span>
+        <button type="button" id="btn_topbar_focus_toggle"></button>
+        <button type="button" id="btn_topbar_basket"></button>
+        <button type="button" id="btn_open_admin_center" onclick="openAdminAccessModal()"></button>
         <button type="button" id="btn_toggle_admin_inline_edit" onclick="toggleAdminInlineEditMode()"></button>
         <input type="checkbox" id="chk_watermark_img" checked onchange="syncWatermarkCheckbox(this.checked)">
     </div>
@@ -547,117 +649,12 @@
         </div>
     </div>
 
-    <!-- VIEW A: BẢN ĐỒ HÀNH TRÌNH 7 CHẶNG (MÀN HÌNH TRUNG TÂM SIÊU THOÁNG) -->
-    <div class="audit-map-view active" id="auditMapView">
-        <div class="map-hero-card">
-            <div class="map-hero-top">
-                <div style="min-width:0; flex:1;">
-                    <div class="map-hero-unit" id="map_hero_unit">🏢 Chưa chọn ĐVKD</div>
-                    <div class="map-hero-meta">
-                        <span id="map_hero_meta_text">📅 --/--/---- • 👤 Chưa chọn CB</span>
-                        <span class="draft-pill" id="draft_status_text" style="background:rgba(255,255,255,0.18); color:#fff; border:none;">✨ Phiếu mới</span>
-                    </div>
-                </div>
-                <div class="map-score-badge">
-                    <div class="map-score-num" id="map_hero_score">100/100</div>
-                    <div class="map-score-lbl" id="map_hero_deduct">Đạt chuẩn</div>
-                </div>
-            </div>
-
-            <div class="map-progress-wrap">
-                <div class="map-progress-labels">
-                    <span id="map_progress_text">Tiến độ: 0/70 tiêu chí (0%)</span>
-                    <span id="map_issues_text">0 tồn tại</span>
-                </div>
-                <div class="map-progress-track">
-                    <div class="map-progress-fill" id="map_progress_fill"></div>
-                </div>
-            </div>
-
-            <div class="map-hero-cta-row">
-                <button type="button" class="btn-map-continue" id="btn_map_continue" onclick="continueNextIncompleteStage()">
-                    ▶ Bắt đầu Chặng 1: Tiền sảnh ➔
-                </button>
-                <button type="button" class="btn-map-save-ghost" onclick="saveCurrentToBasket()">
-                    📥 Lưu Giỏ
-                </button>
-            </div>
-        </div>
-
-        <!-- TÌM KIẾM & LỌC NHANH TOÀN PHIẾU -->
-        <div class="map-search-card">
-            <div class="map-search-top">
-                <div class="map-search-box" id="search_input_wrap">
-                    <span class="search-icon-left">🔎</span>
-                    <input type="text" id="inp_search_criteria" placeholder="Tìm nhanh tiêu chí (VD: biển đồng, lãi suất, ATM, wifi...)" oninput="handleSearchCriteria(this.value)">
-                    <button type="button" class="search-clear-btn" id="btn_clear_search" onclick="clearSearchCriteria()">×</button>
-                </div>
-                <div class="map-filter-chips">
-                    <button type="button" class="btn-map-chip" id="btn_filter_issues" onclick="toggleFilterIssues()">
-                        🔴 Lọc lỗi (<span id="filter_issue_count">0</span>)
-                    </button>
-                    <button type="button" class="btn-map-chip" id="btn_filter_unverified" onclick="toggleFilterUnverified()">
-                        👁️ Chưa kiểm (<span id="unverified_count_badge">0</span>)
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="map-filter-active-banner" id="map_filter_active_banner">
-            <span id="map_filter_banner_text">🔎 Đang hiển thị kết quả lọc trên toàn phiếu</span>
-            <button type="button" class="btn-basket-sm" style="background:#fff; color:#0052cc; border-color:#93c5fd;" onclick="clearAllMapFilters()">✖ Đóng lọc</button>
-        </div>
-
-        <div id="map_journey_sections">
-            <div class="map-section-title">
-                <span>🗺️ Chọn khu vực kiểm tra (7 chặng)</span>
-                <span style="font-size:11px; font-weight:600; color:#94a3b8; text-transform:none;">Chạm từng chặng để chấm</span>
-            </div>
-            <div class="map-stages-grid" id="map_stages_grid"></div>
-
-            <div class="map-section-title">
-                <span>🏁 Tổng kết &amp; Xuất hồ sơ</span>
-            </div>
-            <div class="map-final-grid">
-                <button type="button" class="map-final-card" onclick="openAuditStage(8)">
-                    <div class="map-stage-icon" style="background:#fef3c7;">👥</div>
-                    <div class="map-stage-body">
-                        <div class="map-stage-name">Bước 3: Nhân sự &amp; Ý kiến</div>
-                        <div class="map-stage-sub" id="map_step3_sub">Vi phạm nhân sự, tổng hợp lỗi &amp; nhận xét</div>
-                    </div>
-                    <div class="map-stage-right">
-                        <span class="map-stage-pill" id="map_step3_pill">0 mục</span>
-                        <span class="map-stage-chevron">›</span>
-                    </div>
-                </button>
-                <button type="button" class="map-final-card export-cta" onclick="openAuditStage(9)">
-                    <div class="map-stage-icon">📤</div>
-                    <div class="map-stage-body">
-                        <div class="map-stage-name">Bước 4: Chốt &amp; Xuất File</div>
-                        <div class="map-stage-sub" id="map_step4_sub">Rà soát chống sót, ký tên, xuất PDF / Excel</div>
-                    </div>
-                    <div class="map-stage-right">
-                        <span class="map-stage-pill" id="map_step4_pill">Xuất ➔</span>
-                        <span class="map-stage-chevron">›</span>
-                    </div>
-                </button>
-            </div>
-        </div>
+    <!-- TƯƠNG THÍCH NGẦM (BẢN ĐỒ CŨ & 1 THẺ — ẨN TRONG LUỒNG 3 MÀN HÌNH TINH GỌN) -->
+    <div id="auditMapView" style="display:none;" aria-hidden="true">
+        <div id="map_journey_sections"><div id="map_stages_grid"></div></div>
     </div>
-
-    <!-- THANH CHUYỂN CHẾ ĐỘ TRONG CHẶNG 1-7 (DANH SÁCH ↔ 1 THẺ TẬP TRUNG) -->
-    <div class="stage-mode-toolbar" id="stageModeToolbar">
-        <div class="mode-segmented">
-            <button type="button" class="mode-seg-btn active" id="btn_seg_list" onclick="setStageViewMode('list')">📋 Danh sách</button>
-            <button type="button" class="mode-seg-btn" id="btn_seg_focus" onclick="setStageViewMode('focus')">🃏 1 thẻ (Tập trung)</button>
-        </div>
-        <button type="button" class="btn-stage-quick-pass" id="btn_stage_quick_pass" onclick="completeCurrentStageAndNext()">
-            ⚡ Đạt hết &amp; Chặng tiếp
-        </button>
-    </div>
-
-    <!-- VIEW B2: CHẾ ĐỘ 1 THẺ TẬP TRUNG (MẪU 1) -->
-    <div class="focus-stage-view" id="focusCardStageView"></div>
+    <div id="stageModeToolbar" style="display:none;" aria-hidden="true"></div>
+    <div id="focusCardStageView" style="display:none;" aria-hidden="true"></div>
 
 
     <!-- KHU VỰC 1 (CHẶNG 1) -->
@@ -690,19 +687,18 @@
         <div id="sec5_container"></div>
     </div>
 
-    <!-- THANH CHÂN CHẶNG THÔNG MINH (HIỆN CHO CHẶNG 1-7: CHỐNG SÓT & SANG CHẶNG 1 CHẠM) -->
+    <!-- THANH CHÂN KHU VỰC (CHỐNG SÓT & XÁC NHẬN ĐẠT CÓ HỎI XÁC NHẬN) -->
     <div class="stage-smart-footer" id="stage_smart_footer">
         <div class="stage-smart-status" id="stage_smart_status">
-            <span>📍 Chặng 1/7: Tiền sảnh &amp; Bảo vệ</span>
+            <span>📍 Khu vực 1/5: Tiền sảnh &amp; Bảo vệ</span>
             <span id="stage_smart_count" style="color:var(--primary);">Đã kiểm 0/14</span>
         </div>
-        <button type="button" class="btn-stage-complete-next" id="btn_stage_complete_next" onclick="completeCurrentStageAndNext()">
-            ✔ Xác nhận các mục còn lại Đạt &amp; Sang Chặng 2 ➔
+        <button type="button" class="btn-stage-complete-next" id="btn_stage_complete_next" onclick="promptConfirmRemainingZonePass()">
+            ✔ Xác nhận Đạt các mục còn lại &amp; Sang Khu vực 2 ➔
         </button>
         <div class="stage-smart-sub-nav">
-            <button type="button" class="btn-step-nav" onclick="openAuditMap()">🗺️ Về Bản đồ</button>
-            <button type="button" class="btn-step-nav" id="btn_stage_prev" onclick="goPrevAuditStage()" style="display:none;">⬅ Chặng trước</button>
-            <button type="button" class="btn-step-nav" id="btn_stage_skip_next" onclick="goNextAuditStage()">Chuyển chặng (chưa chốt hết) ➔</button>
+            <button type="button" class="btn-step-nav" id="btn_stage_prev" onclick="goPrevAuditStage()" style="display:none;">⬅ Khu vực trước</button>
+            <button type="button" class="btn-step-nav" id="btn_stage_skip_next" onclick="goNextAuditStage()">Sang Khu vực tiếp ➔</button>
         </div>
     </div>
     
@@ -896,16 +892,16 @@
             </div>
         </div>
 
-        <div class="step-nav-footer">
-            <button type="button" class="btn-step-nav" onclick="switchStepTab(7)">⬅ Quay lại Chặng 7</button>
-            <button type="button" class="btn-preview" onclick="switchStepTab(9)">🏁 HOÀN TẤT &amp; XUẤT HỒ SƠ ➔</button>
+        <div class="step-nav-footer" id="grp6_nav_footer" style="display:none;">
+            <button type="button" class="btn-step-nav" onclick="switchAuditZone(5)">⬅ Quay lại Khu vực 5</button>
+            <button type="button" class="btn-preview" onclick="openPreview()">📄 XUẤT PDF TRÌNH KÝ iBPM ➔</button>
         </div>
     </div>
 
-    <!-- BƯỚC 4 (CHẶNG 9): RÀ SOÁT CHỐNG SÓT, KÝ ĐIỆN TỬ & TÙY CHỌN XUẤT HỒ SƠ -->
+    <!-- MÀN HÌNH 3: HOÀN TẤT, CẤU HÌNH PDF TRÌNH KÝ iBPM & XUẤT HỒ SƠ -->
     <div id="grp7" class="section-box criteria-group">
         <div class="export-hub-hero">
-            <div style="font-size:11px; opacity:0.86; font-weight:700; text-transform:uppercase;">BƯỚC 4/4 • HOÀN TẤT ĐÁNH GIÁ &amp; XUẤT HỒ SƠ</div>
+            <div style="font-size:11px; opacity:0.86; font-weight:700; text-transform:uppercase;">MÀN HÌNH 3/3 • HOÀN TẤT &amp; BIÊN BẢN TRÌNH KÝ iBPM</div>
             <div style="font-size:16px; font-weight:800; margin-top:3px;" id="exp_hero_unit">🏢 Chưa chọn ĐVKD</div>
             <div style="font-size:12px; opacity:0.9; margin-top:2px;" id="exp_hero_sub">📅 --/--/---- • 👤 Đánh giá viên</div>
             <div class="export-kpi-grid">
@@ -914,11 +910,11 @@
                     <div class="export-kpi-val" id="exp_kpi_score">100/100</div>
                 </div>
                 <div class="export-kpi-card">
-                    <div class="export-kpi-lbl">Tiến độ kiểm</div>
+                    <div class="export-kpi-lbl">Đã kiểm</div>
                     <div class="export-kpi-val" id="exp_kpi_progress">0/70</div>
                 </div>
                 <div class="export-kpi-card">
-                    <div class="export-kpi-lbl">Tồn tại ghi nhận</div>
+                    <div class="export-kpi-lbl">Tồn tại</div>
                     <div class="export-kpi-val" id="exp_kpi_issues">0 mục</div>
                 </div>
             </div>
@@ -927,26 +923,58 @@
             </div>
         </div>
 
-        <!-- KHỐI 1: ĐÈN KIỂM TRA CHỐNG SÓT (PRE-FLIGHT CHECK) & CHỮ KÝ -->
+        <!-- KHỐI 1: ĐÈN KIỂM TRA CHỐNG SÓT (PRE-FLIGHT CHECK) -->
         <div class="export-card">
             <div class="export-card-hdr">
-                <span>🛡️ 1. Kiểm tra chống sót trước khi xuất</span>
+                <span>🛡️ 1. Rà soát chống sót trước khi xuất Biên bản</span>
                 <button type="button" class="btn-basket-sm" onclick="refreshExportHubPanel()">🔄 Quét lại</button>
             </div>
             <div id="exp_preflight_list"></div>
+        </div>
 
-            <!-- KÝ ĐIỆN TỬ NHANH NGAY TẠI BƯỚC 4 -->
-            <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--slate-200);">
-                <div style="font-size:12.5px; font-weight:700; color:var(--slate-800); margin-bottom:7px;">✍️ Chữ ký điện tử (Tùy chọn ký trước khi xuất PDF):</div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
-                    <div style="background:var(--slate-50); border:1px solid var(--slate-200); border-radius:9px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+        <!-- KHỐI 2: CẤU HÌNH PDF CHUẨN TRÌNH KÝ iBPM -->
+        <div class="export-card" style="border: 1.5px solid #93c5fd;">
+            <div class="export-card-hdr">
+                <span>📄 2. Cấu hình Biên bản PDF chuẩn trình ký iBPM</span>
+                <span style="font-size:11px; font-weight:700; color:#047857; background:#ecfdf5; padding:2px 8px; border-radius:12px;">Chuẩn A4 VAB</span>
+            </div>
+
+            <!-- Chọn chế độ ký: Ký số iBPM (mặc định) vs Ký tay trực tiếp -->
+            <div class="ibpm-sign-mode-grid">
+                <button type="button" class="ibpm-sign-card active" id="btn_sig_mode_ibpm" onclick="setReportSignMode('ibpm')">
+                    <div class="ibpm-sign-title">🔏 Trình ký số iBPM</div>
+                    <div class="ibpm-sign-sub">Chừa vùng trắng chuẩn để đóng chữ ký số trên iBPM</div>
+                </button>
+                <button type="button" class="ibpm-sign-card" id="btn_sig_mode_hand" onclick="setReportSignMode('hand')">
+                    <div class="ibpm-sign-title">✍️ Ký tay tại chỗ</div>
+                    <div class="ibpm-sign-sub">Vẽ chữ ký điện tử trực tiếp trên điện thoại</div>
+                </button>
+            </div>
+
+            <!-- Tên Đại diện ĐVKD & Tên file PDF chuẩn iBPM -->
+            <div class="info-grid" style="margin-top:10px; margin-bottom:10px;">
+                <div>
+                    <label class="input-label" for="exp_mgr_signer_name">👔 Đại diện ĐVKD ký biên bản:</label>
+                    <input type="text" id="exp_mgr_signer_name" class="form-control" placeholder="VD: Nguyễn Văn A (Tự nhớ theo ĐVKD)" oninput="saveManagerNameForCurrentUnit(this.value)">
+                </div>
+                <div>
+                    <label class="input-label">📎 Tên file PDF tự đặt (upload iBPM):</label>
+                    <div id="exp_pdf_filename_preview" class="ibpm-filename-pill">BB_CLDV_Chua_co_don_vi.pdf</div>
+                </div>
+            </div>
+
+            <!-- Khối nút ký tay (chỉ hiện khi chọn chế độ Ký tay tại chỗ) -->
+            <div id="exp_hand_sign_wrap" style="display:none; margin-bottom:10px; padding:9px 10px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px;">
+                <div style="font-size:12px; font-weight:700; color:#334155; margin-bottom:7px;">✍️ Ký tay điện tử trực tiếp:</div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
                         <div style="font-size:12px;">
                             <b>Cán bộ ĐG</b><br>
                             <span id="exp_sig_eval_status" style="font-size:11px; color:#64748b;">Chưa ký</span>
                         </div>
                         <button type="button" class="btn-basket-sm" style="background:#eff6ff; color:#0052cc; border-color:#bfdbfe;" onclick="openSignatureModal('evaluator')">✍️ Ký ngay</button>
                     </div>
-                    <div style="background:var(--slate-50); border:1px solid var(--slate-200); border-radius:9px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:9px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
                         <div style="font-size:12px;">
                             <b>Trưởng ĐVKD</b><br>
                             <span id="exp_sig_mgr_status" style="font-size:11px; color:#64748b;">Chưa ký</span>
@@ -955,19 +983,13 @@
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- KHỐI 2: TÙY CHỌN XUẤT BIÊN BẢN PDF A4 -->
-        <div class="export-card">
-            <div class="export-card-hdr">
-                <span>🎛️ 2. Tùy chọn nội dung khi xuất Biên bản PDF</span>
-            </div>
             <div class="export-preset-row">
                 <button type="button" class="btn-export-preset active" id="btn_preset_full" onclick="applyExportPreset('full')">
                     📄 Bản đầy đủ<br><small style="font-weight:500;">(Bảng điểm + Ảnh + Phụ lục)</small>
                 </button>
                 <button type="button" class="btn-export-preset" id="btn_preset_compact" onclick="applyExportPreset('compact')">
-                    ⚡ Bản tóm tắt gọn<br><small style="font-weight:500;">(Chỉ bảng điểm &amp; lỗi, không ảnh)</small>
+                    ⚡ Bản gọn nhẹ iBPM<br><small style="font-weight:500;">(Chỉ bảng điểm &amp; lỗi, nhẹ dung lượng)</small>
                 </button>
             </div>
             <div class="export-opt-grid">
@@ -991,7 +1013,7 @@
             <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-top:6px; border-top:1px solid var(--slate-100);">
                 <span style="font-size:12px; font-weight:700; color:var(--slate-700);">🖼️ Cỡ ảnh trong Biên bản PDF:</span>
                 <select id="exp_opt_img_size" class="drawer-select" style="width:auto; min-width:160px;" onchange="syncExportImageSizeToPreview(this.value)">
-                    <option value="md">Vừa (Gọn số trang)</option>
+                    <option value="md">Vừa (Gọn nhẹ upload iBPM)</option>
                     <option value="lg" selected>Lớn (Khuyên dùng)</option>
                     <option value="xl">Rất lớn (Chi tiết)</option>
                 </select>
@@ -1001,17 +1023,17 @@
         <!-- KHỐI 3: HÀNH ĐỘNG XUẤT FILE, CHIA SẺ & CHẤM TIẾP -->
         <div class="export-card" style="margin-bottom:10px;">
             <div class="export-card-hdr">
-                <span>📤 3. Xuất hồ sơ &amp; Chia sẻ kết quả</span>
+                <span>📤 3. Xuất hồ sơ trình ký &amp; Chia sẻ</span>
             </div>
             <button type="button" class="btn-hub-primary" onclick="openPreview()" style="font-size:15px; padding:13px 16px;">
-                🖨 XEM TRƯỚC &amp; XUẤT BIÊN BẢN PDF A4
+                🖨 XEM TRƯỚC &amp; XUẤT PDF TRÌNH KÝ iBPM
             </button>
             <div class="export-actions-grid">
                 <button type="button" class="btn-export-sec excel" onclick="exportSingleUnitToExcelCSV()">
                     📊 Xuất Excel phiếu này
                 </button>
                 <button type="button" class="btn-export-sec zalo" onclick="copyAuditSummaryForZalo()">
-                    📋 Copy gửi Zalo / Email
+                    💬 Copy gửi Zalo / Email
                 </button>
                 <button type="button" class="btn-export-sec next-unit" onclick="saveCurrentToBasketAndNextUnit()">
                     📥 Lưu Giỏ &amp; Chấm ĐV tiếp
@@ -1020,54 +1042,57 @@
         </div>
 
         <div class="step-nav-footer">
-            <button type="button" class="btn-step-nav" onclick="switchStepTab(8)">⬅ Quay lại Bước 3 (Nhân sự &amp; Ý kiến)</button>
-            <button type="button" class="btn-step-nav" onclick="switchStepTab(1)">🔎 Rà lại từ Chặng 1</button>
+            <button type="button" class="btn-step-nav" onclick="switchAuditZone(lastCriteriaZone || 1)">⬅ Quay lại chấm tiêu chí</button>
+            <button type="button" class="btn-step-nav" onclick="backToStartHubScreen()">🏠 Về màn hình Chọn ĐVKD</button>
         </div>
     </div>
 </div>
 
-<!-- NÚT NỔI LÊN ĐẦU TRANG & TỚI LỖI TIẾP THEO -->
+<!-- NÚT NỔI LÊN ĐẦU TRANG & TỚI LỖI TIẾP THEO (ẨN) -->
 <div class="floating-quick-jump" id="floatingQuickJump" style="display:none;">
     <button type="button" class="btn-float-jump" onclick="jumpToNextIssueRow()" title="Cuộn tới mục lỗi tiếp theo">⚠️</button>
     <button type="button" class="btn-float-jump" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Lên đầu trang">↑</button>
 </div>
 
-<!-- THANH FLOATING BAR CỐ ĐỊNH DƯỚI ĐÁY -->
+<!-- THANH FLOATING BAR CỐ ĐỊNH DƯỚI ĐÁY (1-TAY: LỖI NHANH + HOÀN TẤT BIÊN BẢN iBPM) -->
 <div class="fab-bar" style="display:none;">
+    <button type="button" class="btn-fab-quick-cam" id="btn_fab_quick_cam" onclick="openQuickCaptureBottomSheet()" title="Gặp lỗi bất kỳ — chụp ảnh &amp; chọn tiêu chí ngay">
+        📷 Lỗi nhanh
+    </button>
     <div class="fab-metrics">
-        <span class="kpi-pill score" id="fab_score_summary">⭐ Điểm: 100/100 (-0đ)</span>
-        <span class="kpi-pill fail">⚠️ Tồn tại: <span id="count_fail">0</span></span>
-        <span class="kpi-pill prog" id="fab_progress_pill">✔ Đã kiểm: 0/70</span>
+        <span class="kpi-pill score" id="fab_score_summary">⭐ 100/100</span>
+        <span class="kpi-pill fail">⚠️ <span id="count_fail">0</span> lỗi</span>
+        <span class="kpi-pill prog" id="fab_progress_pill">✓ 0/70</span>
     </div>
-    <button type="button" class="mob-fab-pill" id="mob_fab_compact_pill" onclick="jumpToNextIssueRow()" title="Chạm để nhảy tới mục lỗi tiếp theo">
+    <button type="button" class="mob-fab-pill" id="mob_fab_compact_pill" style="display:none;" onclick="jumpToNextIssueRow()">
         ⭐ 100đ • 0 lỗi • 0/70
     </button>
-    <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
-        <button type="button" class="btn-mob-fab-save" id="mob_fab_save_btn" onclick="saveCurrentToBasket()" title="Lưu nhanh vào Giỏ ĐVKD">💾 Lưu</button>
-        <button type="button" class="btn-preview" id="btn_fab_finish_export" onclick="switchStepTab(9)">
-            <span class="eval-full">🏁 HOÀN TẤT &amp; XUẤT FILE</span>
-            <span class="eval-short">🏁 Chốt &amp; Xuất</span>
+    <div style="display:flex; gap:6px; align-items:center; flex-shrink:0; flex:1; justify-content:flex-end;">
+        <button type="button" class="btn-mob-fab-save" id="mob_fab_save_btn" style="display:none;" onclick="saveCurrentToBasket()" title="Lưu nhanh vào Giỏ ĐVKD">💾</button>
+        <button type="button" class="btn-preview" id="btn_fab_finish_export" onclick="openSummaryExportScreen()">
+            <span class="eval-full">📄 Biên bản iBPM (<span id="fab_err_cnt_btn">0</span> lỗi) ➔</span>
+            <span class="eval-short">📄 Biên bản iBPM ➔</span>
         </button>
     </div>
 </div>
 
-<!-- NGĂN KÉO MENU TIỆN ÍCH TRƯỢT TỪ DƯỚI LÊN (MOBILE) -->
+<!-- NGĂN KÉO MENU TIỆN ÍCH TRƯỢT TỪ DƯỚI LÊN -->
 <div class="mobile-menu-overlay" id="mobileMenuOverlay" onclick="if(event.target===this) closeMobileMenuSheet()">
     <div class="mobile-menu-sheet">
         <div class="sheet-handle"></div>
-        <div class="mob-sheet-user" onclick="closeMobileMenuSheet(); openUserProfileModal();">
+        <div class="mob-sheet-user" onclick="closeMobileMenuSheet(); openEvaluatorPickerModal();">
             <div style="min-width:0;">
                 <div style="font-size:13.5px; font-weight:800; color:var(--slate-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                    👤 <span id="mob_menu_user_name">Chưa đăng nhập</span>
+                    👤 <span id="mob_menu_user_name">Đánh giá viên</span>
                 </div>
-                <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">Chạm để xem tài khoản hoặc đổi mật khẩu</div>
+                <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">Chạm để đổi tên Cán bộ đánh giá (1 chạm)</div>
             </div>
-            <span class="role-tag" id="mob_menu_role_tag">USER</span>
+            <span class="role-tag" id="mob_menu_role_tag">CBCQ</span>
         </div>
 
         <div class="mob-sheet-grid">
             <button type="button" class="mob-sheet-action" style="grid-column:1 / -1; background:#eff6ff; border-color:#bfdbfe; color:#003380;" onclick="closeMobileMenuSheet(); backToStartHubScreen();">
-                <span>🏠</span><span>Về màn hình Khởi tạo / Đổi ĐVKD</span>
+                <span>🏠</span><span>Về màn hình Chọn ĐVKD</span>
             </button>
             <button type="button" class="mob-sheet-action" onclick="closeMobileMenuSheet(); saveCurrentToBasket();">
                 <span>📥</span><span>Lưu vào Giỏ</span>
@@ -1075,8 +1100,8 @@
             <button type="button" class="mob-sheet-action" onclick="closeMobileMenuSheet(); openBasketModal();">
                 <span>📂</span><span>Giỏ ĐVKD (<span id="mob_menu_basket_cnt">0</span>)</span>
             </button>
-            <button type="button" class="mob-sheet-action admin-btn" id="mob_menu_admin_btn" style="display:none;" onclick="closeMobileMenuSheet(); openAdminCenterModal();">
-                <span>⚙️</span><span>Quản trị Admin</span>
+            <button type="button" class="mob-sheet-action admin-btn" id="mob_menu_admin_btn" onclick="closeMobileMenuSheet(); openAdminAccessModal();">
+                <span>🔒</span><span>Quản trị Admin</span>
             </button>
             <button type="button" class="mob-sheet-action danger-btn" onclick="closeMobileMenuSheet(); openResetModal();">
                 <span>🔄</span><span>Làm mới phiếu</span>
@@ -1093,29 +1118,31 @@
                 <input type="checkbox" id="mob_chk_admin_inline_edit" onchange="toggleAdminInlineEditMode(this.checked)">
             </label>
         </div>
-
-        <button type="button" class="mob-sheet-logout" onclick="closeMobileMenuSheet(); logoutCurrentUser();">
-            🚪 Đăng xuất / Đổi tài khoản
-        </button>
     </div>
 </div>
 
-<!-- BOTTOM SHEET GHI NHẬN LỖI & CHỤP ẢNH SIÊU GỌN (TRƯỢT TỪ DƯỚI LÊN) -->
-<div class="issue-sheet-overlay" id="issueBottomSheet" onclick="if(event.target===this) closeIssueBottomSheet()">
+<!-- BOTTOM SHEET GHI NHẬN LỖI & CHỤP ẢNH SIÊU GỌN (2–3 CHẠM, TỰ TICK ĐÃ KIỂM) -->
+<div class="issue-sheet-overlay" id="issueBottomSheet" onclick="if(event.target===this) closeIssueBottomSheet(true)">
     <div class="issue-sheet-panel">
         <div class="issue-sheet-handle"></div>
         <div class="issue-sheet-header">
             <div style="min-width:0; flex:1;">
-                <div style="font-size:11px; font-weight:800; color:#dc2626; text-transform:uppercase; letter-spacing:0.03em;" id="sheet_kicker">🔴 Ghi nhận tồn tại</div>
+                <div style="font-size:11px; font-weight:800; color:#dc2626; text-transform:uppercase; letter-spacing:0.03em;" id="sheet_kicker">🔴 Ghi nhận lỗi (tự tick Đã kiểm)</div>
                 <div class="issue-sheet-title" id="sheet_crit_title">Tiêu chí đánh giá</div>
             </div>
-            <button type="button" class="issue-sheet-close" onclick="closeIssueBottomSheet()" title="Đóng">×</button>
+            <button type="button" class="issue-sheet-close" onclick="closeIssueBottomSheet(true)" title="Đóng">×</button>
         </div>
         <div class="issue-sheet-body">
+            <!-- Chọn tiêu chí nhanh (Chỉ hiện khi bấm nút "📷 Lỗi nhanh") -->
+            <div id="sheet_quick_crit_wrap" style="display:none; margin-bottom:10px;">
+                <label class="sheet-field-lbl" for="sheet_quick_crit_select">📌 Chọn tiêu chí gặp lỗi:</label>
+                <select id="sheet_quick_crit_select" class="form-control" onchange="onQuickSheetCritChange(this.value)"></select>
+            </div>
+
             <!-- Chuyển nhanh Không đạt / Đang khắc phục -->
             <div class="sheet-status-pills">
-                <button type="button" class="sheet-status-btn fail active" id="sheet_st_fail" onclick="sheetSetStatus('Không đạt')">✖ Không đạt (Lỗi)</button>
-                <button type="button" class="sheet-status-btn pending" id="sheet_st_pending" onclick="sheetSetStatus('Đang khắc phục')">⏳ Đang khắc phục</button>
+                <button type="button" class="sheet-status-btn fail active" id="sheet_st_fail" onclick="sheetSetStatus('Không đạt')">✖ Không đạt (-1đ)</button>
+                <button type="button" class="sheet-status-btn pending" id="sheet_st_pending" onclick="sheetSetStatus('Đang khắc phục')">⏳ Đang xử lý (0đ)</button>
             </div>
 
             <!-- Chọn nhanh 13 vị trí mặt quầy (Chỉ hiện cho mục 3_1_6) -->
@@ -1124,63 +1151,64 @@
                 <div class="sub-item-chips" id="sheet_sub316_chips"></div>
             </div>
 
+            <!-- Chụp / Chọn ảnh + Nói ghi chú giọng nói -->
+            <div class="sheet-field-lbl">📸 Hình ảnh minh chứng (<span id="sheet_img_cnt">0</span> ảnh — chạm ảnh để khoanh đỏ):</div>
+            <div class="sheet-cam-row">
+                <label class="sheet-cam-btn cam">
+                    📸 Chụp ảnh
+                    <input type="file" id="sheet_cam_inp" accept="image/*" capture="environment" style="display:none;" onchange="sheetHandleImgUpload(event)">
+                </label>
+                <label class="sheet-cam-btn">
+                    🖼️ Thư viện
+                    <input type="file" id="sheet_gal_inp" accept="image/*" multiple style="display:none;" onchange="sheetHandleImgUpload(event)">
+                </label>
+                <button type="button" class="sheet-cam-btn voice" id="btn_sheet_voice" onclick="startSheetVoiceInput()" title="Đọc mô tả lỗi bằng giọng nói tiếng Việt">
+                    🎙️ Nói
+                </button>
+            </div>
+            <div class="inline-thumbs" id="sheet_thumbs" style="margin-bottom:11px;"></div>
+
             <!-- Gợi ý nhanh theo ngữ cảnh -->
-            <div class="sheet-field-lbl">⚡ Gợi ý mô tả nhanh (chạm để điền):</div>
+            <div class="sheet-field-lbl">⚡ Chạm chọn nhanh mô tả lỗi:</div>
             <div class="sheet-chips-wrap" id="sheet_quick_chips"></div>
 
             <!-- Mô tả thực tế -->
             <label class="sheet-field-lbl" for="sheet_note">✍️ Hiện trạng thực tế ghi nhận tại ĐVKD:</label>
-            <textarea id="sheet_note" class="sheet-note-area" rows="2" placeholder="Nhập mô tả chi tiết lỗi hoặc chạm các gợi ý nhanh phía trên..."></textarea>
+            <textarea id="sheet_note" class="sheet-note-area" rows="2" placeholder="Nhập mô tả lỗi hoặc bấm gợi ý / 🎙️ Nói..."></textarea>
 
-            <!-- Chụp / Chọn ảnh & Ảnh thu nhỏ (chạm để vẽ khoanh đỏ!) -->
-            <div class="sheet-field-lbl">📸 Hình ảnh minh chứng (<span id="sheet_img_cnt">0</span> ảnh — chạm ảnh để khoanh đỏ):</div>
-            <div class="sheet-cam-row">
-                <label class="sheet-cam-btn cam">
-                    📸 Chụp trực tiếp
-                    <input type="file" id="sheet_cam_inp" accept="image/*" capture="environment" style="display:none;" onchange="sheetHandleImgUpload(event)">
-                </label>
-                <label class="sheet-cam-btn">
-                    🖼️ Chọn từ thư viện
-                    <input type="file" id="sheet_gal_inp" accept="image/*" multiple style="display:none;" onchange="sheetHandleImgUpload(event)">
-                </label>
-            </div>
-            <div class="inline-thumbs" id="sheet_thumbs" style="margin-bottom:11px;"></div>
-
-            <!-- Hình thức & Mức điểm trừ / Nhắc nhở -->
-            <div class="sheet-grid-2">
-                <div>
-                    <label class="sheet-field-lbl" for="sheet_type">Hình thức ghi nhận:</label>
-                    <select id="sheet_type" class="drawer-select" style="width:100%; padding:8px;" onchange="sheetOnTypeChange()">
-                        <option value="Ghi nhận trừ điểm tuân thủ">🔴 Trừ điểm</option>
-                        <option value="Nhắc nhở (không trừ điểm)">🟡 Nhắc nhở</option>
-                        <option value="Theo dõi">🔵 Theo dõi</option>
-                    </select>
-                </div>
-                <div id="sheet_pt_wrap">
-                    <label class="sheet-field-lbl" for="sheet_pt">Mức trừ điểm:</label>
-                    <select id="sheet_pt" class="drawer-select deduct" style="width:100%; padding:8px;">
-                        <option value="Trừ 1 điểm">-1 điểm</option>
-                        <option value="Trừ 2 điểm">-2 điểm</option>
-                        <option value="Trừ 3 điểm">-3 điểm</option>
-                        <option value="Trừ 4 điểm">-4 điểm</option>
-                        <option value="Trừ 5 điểm">-5 điểm</option>
-                    </select>
-                </div>
-                <div id="sheet_rmd_wrap" style="display:none;">
-                    <label class="sheet-field-lbl" for="sheet_rmd">Số lần nhắc:</label>
-                    <select id="sheet_rmd" class="drawer-select" style="width:100%; padding:8px;">
-                        <option value="Lần 1">Nhắc Lần 1</option>
-                        <option value="Lần 2">Nhắc Lần 2</option>
-                        <option value="Lần 3">Nhắc Lần 3</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Tùy chọn nâng cao: Hạn khắc phục & Hướng xử lý -->
+            <!-- Tùy chọn nâng cao (mặc định gọn — đã điền sẵn Trừ 1đ, Hạn +7 ngày) -->
             <button type="button" class="sheet-adv-toggle" id="sheet_adv_btn" onclick="sheetToggleAdv()">
-                ⚙️ Thời hạn khắc phục &amp; Đề xuất xử lý ▾
+                ⚙️ Tùy chỉnh thêm (Mặc định: -1đ • Hạn +7 ngày • Hướng XL) ▾
             </button>
             <div class="sheet-adv-panel" id="sheet_adv_panel">
+                <div class="sheet-grid-2" style="margin-bottom:8px;">
+                    <div>
+                        <label class="sheet-field-lbl" for="sheet_type">Hình thức ghi nhận:</label>
+                        <select id="sheet_type" class="drawer-select" style="width:100%; padding:8px;" onchange="sheetOnTypeChange()">
+                            <option value="Ghi nhận trừ điểm tuân thủ">🔴 Trừ điểm</option>
+                            <option value="Nhắc nhở (không trừ điểm)">🟡 Nhắc nhở</option>
+                            <option value="Theo dõi">🔵 Theo dõi</option>
+                        </select>
+                    </div>
+                    <div id="sheet_pt_wrap">
+                        <label class="sheet-field-lbl" for="sheet_pt">Mức trừ điểm:</label>
+                        <select id="sheet_pt" class="drawer-select deduct" style="width:100%; padding:8px;">
+                            <option value="Trừ 1 điểm">-1 điểm</option>
+                            <option value="Trừ 2 điểm">-2 điểm</option>
+                            <option value="Trừ 3 điểm">-3 điểm</option>
+                            <option value="Trừ 4 điểm">-4 điểm</option>
+                            <option value="Trừ 5 điểm">-5 điểm</option>
+                        </select>
+                    </div>
+                    <div id="sheet_rmd_wrap" style="display:none;">
+                        <label class="sheet-field-lbl" for="sheet_rmd">Số lần nhắc:</label>
+                        <select id="sheet_rmd" class="drawer-select" style="width:100%; padding:8px;">
+                            <option value="Lần 1">Nhắc Lần 1</option>
+                            <option value="Lần 2">Nhắc Lần 2</option>
+                            <option value="Lần 3">Nhắc Lần 3</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="sheet-grid-2" style="margin-bottom:7px;">
                     <div>
                         <label class="sheet-field-lbl" for="sheet_dtype">Loại thời hạn:</label>
@@ -1395,6 +1423,10 @@
                 <input type="checkbox" id="chk_show_sec_overview" checked="" onchange="togglePreviewOption('sec_overview', this.checked)">
                 Bảng 5 KV
             </label>
+            <label class="preview-opt-label" style="background:rgba(59, 130, 246, 0.28); border:1px solid #60a5fa;" title="Chừa sẵn khoảng trắng chuẩn để đóng chữ ký số khi trình ký trên iBPM">
+                <input type="checkbox" id="chk_ibpm_sign_mode" checked onchange="setReportSignMode(this.checked ? 'ibpm' : 'hand')">
+                🔏 Ký số iBPM
+            </label>
             <label class="preview-opt-label">
                 <input type="checkbox" id="chk_show_images" checked="" onchange="togglePreviewOption('images', this.checked)">
                 Hiện ảnh
@@ -1403,7 +1435,7 @@
     </div>
 
     <div id="a4_scroll_viewport">
-        <div class="paper img-size-lg" id="a4_paper">
+        <div class="paper img-size-lg ibpm-sign-mode" id="a4_paper">
             <div style="margin-bottom: 8px; text-align: center;">
                 <img src="Header.jpg" id="pdf_header_img" style="max-width: 100%; max-height: 85px; display: inline-block; object-fit: contain;" alt="Header Bản In" onerror="this.style.display='none'; document.getElementById('pdf_header_fallback').style.display='block';">
                 <div id="pdf_header_fallback" style="display:none; border-bottom:2px solid #003380; padding-bottom:6px; margin-bottom:4px;">
@@ -1419,11 +1451,11 @@
             <table style="width:100%; border:none; margin-bottom:10px; font-size: 11.2pt;">
                 <tbody><tr>
                     <td style="border:none; width: 52%; padding: 2px 6px 2px 0;">Đơn vị được đánh giá: <b id="p_dvkd" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('dvkd', this.innerText)"></b></td>
-                    <td style="border:none; width: 48%; padding: 2px 0;">Ngày đánh giá: <b id="p_date" contenteditable="true" class="editable-print-field"></b></td>
+                    <td style="border:none; width: 48%; padding: 2px 0;">Ngày đánh giá: <b id="p_date" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('date', this.innerText)"></b></td>
                 </tr>
                 <tr>
-                    <td style="border:none; padding: 2px 6px 2px 0;">Cán bộ đánh giá: <b id="p_user" contenteditable="true" class="editable-print-field"></b></td>
-                    <td style="border:none; padding: 2px 0;">Xếp loại tuân thủ: <b id="p_rank_label" contenteditable="true" class="editable-print-field"></b></td>
+                    <td style="border:none; padding: 2px 6px 2px 0;">Cán bộ đánh giá: <b id="p_user" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('user', this.innerText)"></b></td>
+                    <td style="border:none; padding: 2px 0;">Xếp loại tuân thủ: <b id="p_rank_label" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('rank', this.innerText)"></b></td>
                 </tr>
             </tbody></table>
 
@@ -1471,7 +1503,7 @@
                 <div id="print_staff_none" class="no-eval-note" style="text-align: center; display: none;"></div>
             </div>
 
-            <!-- PHẦN Ý KIẾN & CHỮ KÝ (CÓ HỖ TRỢ KÝ TÊN ĐIỆN TỬ TRÊN MÀN HÌNH) -->
+            <!-- PHẦN Ý KIẾN & CHỮ KÝ (HỖ TRỢ CẢ TRÌNH KÝ SỐ iBPM & KÝ TAY ĐIỆN TỬ) -->
             <div class="signature-container" style="margin-top: 14px;">
                 <div class="signature-block">
                     <b>Ý KIẾN CỦA CÁN BỘ ĐÁNH GIÁ:</b><br>
@@ -1487,19 +1519,19 @@
                     <tbody><tr>
                         <td style="border:none; text-align:center; width:50%; vertical-align:top;">
                             <b>TRƯỞNG ĐƠN VỊ / PHỤ TRÁCH ĐVKD</b><br>
-                            <i>(Ký, ghi rõ họ tên)</i>
-                            <div class="sig-box-interactive" id="sig_box_manager" onclick="openSignatureModal('manager')" title="Bấm để ký tên điện tử trực tiếp">
-                                <span class="sig-placeholder-hint">✍️ Chạm để ký trực tiếp</span>
+                            <i id="sig_sub_manager">(Ký số xác nhận trên iBPM)</i>
+                            <div class="sig-box-interactive" id="sig_box_manager" onclick="handlePreviewSigBoxClick('manager')" title="Bấm để ký tên điện tử trực tiếp">
+                                <span class="sig-placeholder-hint">🔏 Vùng chừa sẵn cho chữ ký số iBPM</span>
                             </div>
                             <div id="manager_signer_name" contenteditable="true" class="editable-print-field" oninput="saveManagerNameForCurrentUnit(this.innerText)" style="font-weight:bold; min-height:20px;" title="Nhập họ tên Trưởng ĐVKD (Tự động nhớ cho ĐVKD này)"></div>
                         </td>
                         <td style="border:none; text-align:center; width:50%; vertical-align:top;">
                             <b>CÁN BỘ ĐÁNH GIÁ</b><br>
-                            <i>(Ký, ghi rõ họ tên)</i>
-                            <div class="sig-box-interactive" id="sig_box_evaluator" onclick="openSignatureModal('evaluator')" title="Bấm để ký tên điện tử trực tiếp">
-                                <span class="sig-placeholder-hint">✍️ Chạm để ký trực tiếp</span>
+                            <i id="sig_sub_evaluator">(Ký số trình ký trên iBPM)</i>
+                            <div class="sig-box-interactive" id="sig_box_evaluator" onclick="handlePreviewSigBoxClick('evaluator')" title="Bấm để ký tên điện tử trực tiếp">
+                                <span class="sig-placeholder-hint">🔏 Vùng chừa sẵn cho chữ ký số iBPM</span>
                             </div>
-                            <div id="signer_name" contenteditable="true" class="editable-print-field" style="text-transform:uppercase; font-weight:bold;"></div>
+                            <div id="signer_name" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('signer', this.innerText)" style="text-transform:uppercase; font-weight:bold;"></div>
                         </td>
                     </tr>
                 </tbody></table>
@@ -1512,7 +1544,7 @@
 
     <div class="print-controls">
         <button type="button" class="btn-back" onclick="closePreview()">⬅ QUAY LẠI CHỈNH SỬA</button>
-        <button type="button" class="btn-print-real" onclick="executePrint()">🖨 XUẤT PDF / IN BIÊN BẢN A4</button>
+        <button type="button" class="btn-print-real" onclick="executePrint()">🖨 XUẤT PDF TRÌNH KÝ iBPM (A4)</button>
     </div>
 </div>
 

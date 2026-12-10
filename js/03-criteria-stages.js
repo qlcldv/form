@@ -151,30 +151,27 @@ function createRow(id, label) {
     const parts = splitLabelSpec(finalLabel);
     const showSample = isSampleVisibleForCriterion(id);
     return `
-    <div class="row-item is-unchecked-row" id="row_box_${id}">
+    <div class="row-item v21-row is-unchecked-row" id="row_box_${id}">
         <div class="row-top">
-            <div class="row-label ${showSample ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}">
+            <button type="button" class="btn-v21-check" id="vchk_${id}" onclick="toggleVerifiedCriterion('${id}')" title="Tick Đã kiểm (Đạt)" aria-label="Tick Đã kiểm">✓</button>
+            <div class="v21-title-btn ${showSample ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}" onclick="toggleSpecDetail('${id}')">
                 <span id="lbl_${id}" style="display:none;">${finalLabel}</span>
-                <span class="item-short-title" id="short_lbl_${id}" onclick="toggleVerifiedCriterion('${id}')" style="cursor:pointer;" title="Chạm để đánh dấu/bỏ đánh dấu Đã kiểm thực tế">${parts.shortTitle}</span>
-                <span class="unchecked-badge">○ Chưa kiểm</span>
-                <span class="verified-badge" id="ver_badge_${id}" onclick="toggleVerifiedCriterion('${id}')" title="Chạm để bỏ đánh dấu Đã kiểm">✓ Đã kiểm</span>
-                <span id="prev_badge_wrap_${id}"></span>
-                ${parts.specDetail ? `<button type="button" class="btn-info-spec" onclick="toggleSpecDetail('${id}')" title="Xem yêu cầu quy chuẩn chi tiết">ⓘ Quy chuẩn</button>` : ''}
-                <button type="button" class="btn-eye-sample" id="btn_sample_${id}" style="${showSample ? '' : 'display:none;'}" onclick="openSampleModal('${id}')" title="Xem quy chuẩn &amp; hình ảnh mẫu">
-                    <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                    <span class="desk-lbl">Mẫu</span><span class="mob-lbl">ⓘ Mẫu</span>
-                </button>
-                <span class="admin-inline-ctrl">
-                    <button type="button" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu cho tiêu chí này">${showSample ? '✔ Hiện Mẫu' : '🚫 Ẩn Mẫu'}</button>
-                    <button type="button" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${id}')" title="Admin: Sửa nội dung & ảnh mẫu tiêu chí này">✏️ Sửa</button>
-                    <button type="button" class="btn-admin-mini del" onclick="adminDeleteCriterionQuick('${id}')" title="Admin: Ẩn/Xóa tiêu chí này">🗑</button>
-                </span>
+                <span class="item-short-title" id="short_lbl_${id}">${parts.shortTitle}</span>
+                <div class="v21-meta-line">
+                    <span id="vstatus_${id}" class="v21-status-txt">Chưa kiểm</span>
+                    <span id="prev_badge_wrap_${id}"></span>
+                    ${parts.specDetail ? `<span class="v21-spec-link">• Xem quy chuẩn</span>` : ''}
+                    <button type="button" class="btn-eye-sample" id="btn_sample_${id}" style="${showSample ? '' : 'display:none;'}" onclick="event.stopPropagation(); openSampleModal('${id}')" title="Xem quy chuẩn &amp; hình ảnh mẫu">👁️ Mẫu</button>
+                    <span class="admin-inline-ctrl" onclick="event.stopPropagation();">
+                        <button type="button" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu">${showSample ? '✔ Mẫu' : '🚫 Mẫu'}</button>
+                        <button type="button" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${id}')" title="Admin: Sửa nội dung &amp; ảnh mẫu">✏️</button>
+                        <button type="button" class="btn-admin-mini del" onclick="adminDeleteCriterionQuick('${id}')" title="Admin: Ẩn/Xóa tiêu chí">🗑</button>
+                    </span>
+                </div>
             </div>
-            <div class="btn-group">
-                <button type="button" class="btn-eval pass" onclick="setRate('${id}', 'Đạt', this)"><span class="eval-full">✔ Đạt</span><span class="eval-short">✔ Đạt</span></button>
-                <button type="button" class="btn-eval pending" onclick="setRate('${id}', 'Đang khắc phục', this)"><span class="eval-full">⏳ Đang xử lý</span><span class="eval-short">⏳ Xử lý</span></button>
-                <button type="button" class="btn-eval fail" onclick="setRate('${id}', 'Không đạt', this)"><span class="eval-full">✖ Không Đạt</span><span class="eval-short">✖ Lỗi</span></button>
-                <button type="button" class="btn-eval na" onclick="setRate('${id}', 'K.Áp dụng', this)" title="Không áp dụng tại ĐVKD này"><span class="eval-full">— Không có</span><span class="eval-short">— K.có</span></button>
+            <div class="v21-actions">
+                <button type="button" class="btn-v21-err" id="btn_err_${id}" onclick="openIssueBottomSheet('${id}')">✖ Lỗi</button>
+                <button type="button" class="btn-v21-na" id="btn_na_${id}" onclick="toggleCriterionNA('${id}')" title="Không áp dụng tại ĐVKD này">K/A</button>
             </div>
         </div>
         ${parts.specDetail ? `<div class="spec-detail-collapse" id="spec_box_${id}">${parts.specDetail}</div>` : ''}
@@ -216,31 +213,26 @@ function createDeskRow(id) {
     `).join('');
 
     return `
-    <div class="row-item is-unchecked-row" id="row_box_${id}">
+    <div class="row-item v21-row is-unchecked-row" id="row_box_${id}">
         <div class="row-top">
-            <div class="row-label ${showSample ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}">
+            <button type="button" class="btn-v21-check" id="vchk_${id}" onclick="toggleVerifiedCriterion('${id}')" title="Tick Đã kiểm (Đạt)" aria-label="Tick Đã kiểm">✓</button>
+            <div class="v21-title-btn ${showSample ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}" onclick="toggleDeskDetail('${id}')">
                 <span id="lbl_${id}" style="display:none;">${fullTitle}</span>
-                <span class="item-short-title" id="short_lbl_${id}" onclick="toggleVerifiedCriterion('${id}')" style="cursor:pointer;">${shortTitle}</span>
-                <span class="unchecked-badge">○ Chưa kiểm</span>
-                <span class="verified-badge" id="ver_badge_${id}" onclick="toggleVerifiedCriterion('${id}')">✓ Đã kiểm</span>
-                <span id="prev_badge_wrap_${id}"></span>
-                <button type="button" class="btn-toggle-detail" id="btn_desk_toggle_${id}" onclick="toggleDeskDetail('${id}')">
-                    📋 13 vị trí chuẩn ▼
-                </button>
-                <button type="button" class="btn-eye-sample" id="btn_sample_${id}" style="${showSample ? '' : 'display:none;'}" onclick="openSampleModal('${id}')" title="Xem sơ đồ hình ảnh mẫu">
-                    <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                    <span class="desk-lbl">Mẫu</span><span class="mob-lbl">ⓘ Mẫu</span>
-                </button>
-                <span class="admin-inline-ctrl">
-                    <button type="button" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu cho tiêu chí này">${showSample ? '✔ Hiện Mẫu' : '🚫 Ẩn Mẫu'}</button>
-                    <button type="button" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${id}')" title="Admin: Sửa nội dung & ảnh mẫu tiêu chí này">✏️ Sửa</button>
-                </span>
+                <span class="item-short-title" id="short_lbl_${id}">${shortTitle}</span>
+                <div class="v21-meta-line">
+                    <span id="vstatus_${id}" class="v21-status-txt">Chưa kiểm</span>
+                    <span id="prev_badge_wrap_${id}"></span>
+                    <span class="v21-spec-link" id="btn_desk_toggle_${id}">• 📋 13 vị trí chuẩn ▼</span>
+                    <button type="button" class="btn-eye-sample" id="btn_sample_${id}" style="${showSample ? '' : 'display:none;'}" onclick="event.stopPropagation(); openSampleModal('${id}')" title="Xem sơ đồ hình ảnh mẫu">👁️ Mẫu</button>
+                    <span class="admin-inline-ctrl" onclick="event.stopPropagation();">
+                        <button type="button" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu">${showSample ? '✔ Mẫu' : '🚫 Mẫu'}</button>
+                        <button type="button" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${id}')" title="Admin: Sửa nội dung &amp; ảnh mẫu">✏️</button>
+                    </span>
+                </div>
             </div>
-            <div class="btn-group">
-                <button type="button" class="btn-eval pass" onclick="setRate('${id}', 'Đạt', this)"><span class="eval-full">✔ Đạt</span><span class="eval-short">✔ Đạt</span></button>
-                <button type="button" class="btn-eval pending" onclick="setRate('${id}', 'Đang khắc phục', this)"><span class="eval-full">⏳ Đang xử lý</span><span class="eval-short">⏳ Xử lý</span></button>
-                <button type="button" class="btn-eval fail" onclick="setRate('${id}', 'Không đạt', this)"><span class="eval-full">✖ Không Đạt</span><span class="eval-short">✖ Lỗi</span></button>
-                <button type="button" class="btn-eval na" onclick="setRate('${id}', 'K.Áp dụng', this)" title="Không áp dụng tại ĐVKD này"><span class="eval-full">— Không có</span><span class="eval-short">— K.có</span></button>
+            <div class="v21-actions">
+                <button type="button" class="btn-v21-err" id="btn_err_${id}" onclick="openIssueBottomSheet('${id}')">✖ Lỗi</button>
+                <button type="button" class="btn-v21-na" id="btn_na_${id}" onclick="toggleCriterionNA('${id}')" title="Không áp dụng tại ĐVKD này">K/A</button>
             </div>
         </div>
 
@@ -311,7 +303,7 @@ function createSectionTopBar(key, title) {
 function renderAllSectionsOnce() {
     const datalist = document.getElementById('dvkd_list');
     if (datalist) {
-        datalist.innerHTML = unitList.map(u => `<option value="${u}"></option>`).join('');
+        datalist.innerHTML = unitList.map(u => `<option value="${escapeHtml(u)}"></option>`).join('');
     }
 
     // Mount Topbars
@@ -535,13 +527,13 @@ function updateSubHeaderBadges() {
             if (!st) return;
             const rowId = st.getAttribute('data-id');
             if (verifiedCriteriaMap[rowId]) verified++;
-            if (st.value !== 'K.Áp dụng') total++;
+            if (st.value !== 'K.Áp dụng' && st.value !== 'Không có') total++;
             if (st.value === 'Không đạt' || st.value === 'Đang khắc phục') issues++;
         });
         const badge = document.getElementById('badge_' + subId);
         if (badge) {
             if (issues > 0) {
-                badge.innerText = `${issues} lỗi • Đã kiểm ${verified}/${ rows.length }`;
+                badge.innerText = `${issues} lỗi • Đã kiểm ${verified}/${rows.length}`;
                 badge.classList.add('has-err');
             } else {
                 badge.innerText = `Đạt (${verified}/${rows.length})`;
@@ -635,29 +627,184 @@ function applyBatchDeadlineToAllErrors() {
     showToast(`📅 Đã đồng bộ hạn xử lý (${formatted}) cho toàn bộ ${errorList.length} mục lỗi!`);
 }
 
-// === ĐÁNH DẤU TIẾN ĐỘ ĐÃ KIỂM TRA THỰC TẾ (VERIFIED CHECK) ===
-function syncRowUncheckedVisual(id) {
+// === ĐỒNG BỘ HIỂN THỊ THẺ TIÊU CHÍ V2.1 (vchk_, vstatus_, btn_err_, btn_na_) ===
+function syncV21RowVisual(id) {
     const rowBox = document.getElementById('row_box_' + id);
     const sInput = document.getElementById('s_' + id);
     if (!rowBox || !sInput) return;
+
     const val = sInput.value || 'Đạt';
+    const isFail = (val === 'Không đạt');
+    const isPending = (val === 'Đang khắc phục');
+    const isNA = (val === 'K.Áp dụng' || val === 'Không có');
     const isVer = !!verifiedCriteriaMap[id];
+    const isPassVerified = (!isFail && !isPending && !isNA && isVer);
     const isUnchecked = (!isVer && val === 'Đạt');
+
     rowBox.classList.toggle('is-verified-row', isVer);
     rowBox.classList.toggle('is-unchecked-row', isUnchecked);
+    rowBox.classList.toggle('is-issue-row', isFail);
+    rowBox.classList.toggle('is-pending-row', isPending);
+    rowBox.classList.toggle('is-na-row', isNA);
+
+    // 1. Nút tròn bên trái (vchk_${id})
+    const vchk = document.getElementById('vchk_' + id);
+    if (vchk) {
+        vchk.classList.remove('is-pass', 'is-fail', 'is-pending', 'is-na');
+        if (isFail) {
+            vchk.classList.add('is-fail');
+            vchk.innerText = '!';
+            vchk.title = 'Đang ghi nhận Không đạt (chạm để mở chi tiết lỗi)';
+        } else if (isPending) {
+            vchk.classList.add('is-pending');
+            vchk.innerText = '⏳';
+            vchk.title = 'Đang xử lý / theo dõi (chạm để mở chi tiết)';
+        } else if (isNA) {
+            vchk.classList.add('is-na');
+            vchk.innerText = '—';
+            vchk.title = 'Không áp dụng (chạm để chuyển lại Đạt)';
+        } else if (isPassVerified) {
+            vchk.classList.add('is-pass');
+            vchk.innerText = '✓';
+            vchk.title = 'Đã kiểm — Đạt (chạm để bỏ tick)';
+        } else {
+            vchk.innerText = '✓';
+            vchk.title = 'Tick Đã kiểm (Đạt)';
+        }
+    }
+
+    // 2. Nhãn trạng thái dưới tiêu đề (vstatus_${id})
+    const vstatus = document.getElementById('vstatus_' + id);
+    if (vstatus) {
+        vstatus.classList.remove('is-pass', 'is-fail', 'is-pending', 'is-na');
+        if (isFail) {
+            vstatus.classList.add('is-fail');
+            vstatus.innerText = 'Không đạt';
+        } else if (isPending) {
+            vstatus.classList.add('is-pending');
+            vstatus.innerText = 'Đang xử lý';
+        } else if (isNA) {
+            vstatus.classList.add('is-na');
+            vstatus.innerText = 'K/A';
+        } else if (isPassVerified) {
+            vstatus.classList.add('is-pass');
+            vstatus.innerText = '✓ Đạt';
+        } else {
+            vstatus.innerText = 'Chưa kiểm';
+        }
+    }
+
+    // 3. Nút ✖ Lỗi bên phải (btn_err_${id})
+    const btnErr = document.getElementById('btn_err_' + id);
+    if (btnErr) {
+        btnErr.classList.remove('is-fail', 'is-pending', 'active');
+        if (isFail) {
+            btnErr.classList.add('is-fail');
+            const typeVal = document.getElementById('itype_' + id)?.value || 'Ghi nhận trừ điểm tuân thủ';
+            if (typeVal === 'Ghi nhận trừ điểm tuân thủ') {
+                const ptRaw = document.getElementById('ipt_' + id)?.value || 'Trừ 1 điểm';
+                const mPt = ptRaw.match(/(\d+)/);
+                const pts = mPt ? mPt[1] : '1';
+                btnErr.innerText = `✖ -${pts}đ`;
+            } else if (typeVal === 'Nhắc nhở (không trừ điểm)') {
+                btnErr.innerText = '⚠ Nhắc';
+            } else {
+                btnErr.innerText = '✖ Lỗi';
+            }
+        } else if (isPending) {
+            btnErr.classList.add('is-pending');
+            btnErr.innerText = '⏳ ĐXL';
+        } else {
+            btnErr.innerText = '✖ Lỗi';
+        }
+    }
+
+    // 4. Nút K/A bên phải (btn_na_${id})
+    const btnNa = document.getElementById('btn_na_' + id);
+    if (btnNa) {
+        btnNa.classList.toggle('active', isNA);
+        btnNa.classList.toggle('is-na', isNA);
+    }
+
+    // Tương thích ngược nếu còn nút .btn-eval
     const passBtn = rowBox.querySelector('.btn-eval.pass');
     if (passBtn && val === 'Đạt') {
         passBtn.classList.toggle('active', isVer);
     }
 }
 
+function syncRowUncheckedVisual(id) {
+    syncV21RowVisual(id);
+}
+
 function toggleVerifiedCriterion(id, forceState) {
-    const newState = (forceState !== undefined) ? forceState : !verifiedCriteriaMap[id];
+    if (currentUser && currentUser.role !== 'admin' && currentUser.perms && currentUser.perms.eval === false) {
+        showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền chấm điểm!");
+        return;
+    }
+    const sInput = document.getElementById('s_' + id);
+    const curVal = sInput ? (sInput.value || 'Đạt') : 'Đạt';
+
+    if (forceState === undefined) {
+        if (curVal === 'Không đạt' || curVal === 'Đang khắc phục') {
+            if (typeof openIssueBottomSheet === 'function') openIssueBottomSheet(id);
+            return;
+        }
+        if (curVal === 'K.Áp dụng' || curVal === 'Không có') {
+            setRate(id, 'Đạt', null, true);
+            return;
+        }
+    }
+
+    const newState = (forceState !== undefined) ? !!forceState : !verifiedCriteriaMap[id];
     verifiedCriteriaMap[id] = newState;
     syncRowUncheckedVisual(id);
     countFail();
-    saveDraft();
+    if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(350); else saveDraft();
     if (isFilterUnverifiedOnly) applyFilterIssuesView();
+}
+
+function toggleCriterionNA(id) {
+    if (currentUser && currentUser.role !== 'admin' && currentUser.perms && currentUser.perms.eval === false) {
+        showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền chấm điểm!");
+        return;
+    }
+    const sInput = document.getElementById('s_' + id);
+    if (!sInput) return;
+    const isCurrentlyNA = (sInput.value === 'K.Áp dụng' || sInput.value === 'Không có');
+    const nextVal = isCurrentlyNA ? 'Đạt' : 'K.Áp dụng';
+
+    if (typeof setRate === 'function') {
+        setRate(id, nextVal, null, true);
+    } else {
+        sInput.value = nextVal;
+        verifiedCriteriaMap[id] = true;
+        if (!isCurrentlyNA && typeof removeInlineRowFromErrorList === 'function') {
+            removeInlineRowFromErrorList(id);
+        }
+        syncRowUncheckedVisual(id);
+        syncRowIssueSummaryPill(id);
+        countFail();
+        if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(350); else saveDraft();
+    }
+}
+
+function toggleV2SearchBar(forceState) {
+    const wrap = document.getElementById('v2SearchBarWrap');
+    const btn = document.getElementById('btn_v2_search_toggle');
+    if (!wrap) return;
+    const isCurrentlyOpen = (wrap.style.display === 'block');
+    const willOpen = (forceState !== undefined) ? !!forceState : !isCurrentlyOpen;
+    wrap.style.display = willOpen ? 'block' : 'none';
+    if (btn) btn.classList.toggle('active-filter', willOpen);
+    if (willOpen) {
+        setTimeout(() => {
+            const inp = document.getElementById('inp_search_criteria');
+            if (inp) inp.focus();
+        }, 50);
+    } else {
+        clearSearchCriteria();
+    }
 }
 
 function toggleFilterUnverified() {
@@ -667,19 +814,22 @@ function toggleFilterUnverified() {
         document.getElementById('btn_filter_issues')?.classList.remove('active-filter');
     }
     const btn = document.getElementById('btn_filter_unverified');
-    if (btn) btn.classList.toggle('active-unverified', isFilterUnverifiedOnly);
-    updateMobileSearchToggleUI();
+    if (btn) {
+        btn.classList.toggle('active-unverified', isFilterUnverifiedOnly);
+        btn.classList.toggle('active-filter', isFilterUnverifiedOnly);
+    }
+    if (typeof updateMobileSearchToggleUI === 'function') updateMobileSearchToggleUI();
     applyFilterIssuesView();
 }
 
 function jumpToNextIssueRow() {
-    const visibleIssues = Array.from(document.querySelectorAll('.row-item.is-issue-row')).filter(r => r.offsetParent !== null);
+    const visibleIssues = Array.from(document.querySelectorAll('.row-item.is-issue-row, .row-item.is-pending-row')).filter(r => r.offsetParent !== null);
     if (visibleIssues.length > 0) {
         const nextRow = visibleIssues.find(r => r.getBoundingClientRect().top > 120) || visibleIssues[0];
         nextRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
-    const anyIssue = document.querySelector('.row-item.is-issue-row .val-storage');
+    const anyIssue = document.querySelector('.row-item.is-issue-row .val-storage, .row-item.is-pending-row .val-storage');
     if (anyIssue) {
         const rid = anyIssue.getAttribute('data-id');
         if (rid) {
@@ -694,7 +844,7 @@ function handleSearchCriteria(val) {
     currentSearchQuery = (val || '').trim().toLowerCase();
     const clearBtn = document.getElementById('btn_clear_search');
     if (clearBtn) clearBtn.style.display = currentSearchQuery ? 'block' : 'none';
-    updateMobileSearchToggleUI();
+    if (typeof updateMobileSearchToggleUI === 'function') updateMobileSearchToggleUI();
     applyFilterIssuesView();
 }
 
@@ -707,8 +857,7 @@ function clearSearchCriteria() {
 function markAllSectionPass(secKey) {
     const container = document.getElementById(`${secKey}_container`);
     if (!container) return;
-    const stage = AUDIT_STAGES.find(s => s.step === currentActiveTab && s.secKey === secKey);
-    const targetRows = stage ? getStageRows(stage.step) : Array.from(container.querySelectorAll('.row-item'));
+    const targetRows = Array.from(container.querySelectorAll('.row-item'));
     const issueCount = targetRows.filter(r => {
         const el = r.querySelector('.val-storage');
         return el && (el.value === 'Không đạt' || el.value === 'Đang khắc phục');
@@ -718,17 +867,16 @@ function markAllSectionPass(secKey) {
             const el = r.querySelector('.val-storage');
             if (!el) return;
             const id = el.getAttribute('data-id') || el.id.replace('s_', '');
-            if (el.value !== 'K.Áp dụng') {
-                const passBtn = document.querySelector(`#row_box_${id} .btn-eval.pass`);
-                if (passBtn) setRate(id, 'Đạt', passBtn);
+            if (el.value !== 'K.Áp dụng' && el.value !== 'Không có') {
+                setRate(id, 'Đạt', null, true);
             }
         });
-        showToast("✔ Đã xác nhận Đạt toàn bộ tiêu chí trong chặng này!");
+        showToast("✔ Đã xác nhận Đạt toàn bộ tiêu chí trong khu vực này!");
     };
     if (issueCount > 0) {
         openConfirmActionModal(
-            "Xác nhận đặt lại Đạt toàn bộ chặng",
-            `Chặng này đang có <b>${issueCount} mục Không đạt / Đang xử lý</b>. Đặt lại toàn bộ về <b>Đạt</b> sẽ gỡ các lỗi này khỏi danh sách tồn tại. Bạn có chắc chắn muốn tiếp tục?`,
+            "Xác nhận đặt lại Đạt cả khu vực",
+            `Khu vực này đang có <b>${issueCount} mục Không đạt / Đang xử lý</b>. Đặt lại toàn bộ về <b>Đạt</b> sẽ gỡ các lỗi này khỏi danh sách tồn tại. Bạn có chắc chắn muốn tiếp tục?`,
             doMarkAll,
             '#d97706',
             'Đặt tất cả về Đạt'
@@ -750,24 +898,70 @@ function appendQuickIssueNote(id, text) {
     onInlineIssueChange(id);
 }
 
-// === HỆ THỐNG CHẤM THEO 9 CHẶNG HƯỚNG DẪN (7 CHẶNG TIÊU CHÍ + BƯỚC 3 NHÂN SỰ/YK + BƯỚC 4 XUẤT FILE) ===
+// =========================================================================
+// HỆ THỐNG ĐIỀU HƯỚNG 5 KHU VỰC TINH GỌN (V2.1 — KHÔNG QUA BẢN ĐỒ TRUNG GIAN)
+// =========================================================================
+const AUDIT_ZONES = [
+    { zone: 1, grpId: 'grp1', secKey: 'sec1', permSec: 1, short: '1. Tiền sảnh', full: '1. Tiền sảnh & Bảo vệ' },
+    { zone: 2, grpId: 'grp2', secKey: 'sec2', permSec: 2, short: '2. Sảnh KH', full: '2. Không gian & Tiện ích KH' },
+    { zone: 3, grpId: 'grp3', secKey: 'sec3', permSec: 3, short: '3. Quầy GD', full: '3. Quầy giao dịch & Tác phong' },
+    { zone: 4, grpId: 'grp4', secKey: 'sec4', permSec: 4, short: '4. Khu phụ', full: '4. Nhà vệ sinh, Phòng họp, Kho' },
+    { zone: 5, grpId: 'grp5', secKey: 'sec5', permSec: 5, short: '5. Chuyên đề', full: '5. Chuyên đề kiểm tra trong kỳ' }
+];
+
+// Giữ AUDIT_STAGES để tương thích ngược với RBAC / các lời gọi cũ
 const AUDIT_STAGES = [
-    { step: 1, grpId: 'grp1', secKey: 'sec1', permSec: 1, shortName: '1. Tiền sảnh', fullName: 'Chặng 1/7: Tiền sảnh & Bảo vệ', filterFn: () => true },
-    { step: 2, grpId: 'grp2', secKey: 'sec2', permSec: 2, shortName: '2. Sảnh & Niêm yết', fullName: 'Chặng 2/7: Không gian chung & Ấn phẩm', filterFn: (id) => id.startsWith('2_1_') || (id.startsWith('2_2_') && (parseInt(id.split('_')[2], 10) || 99) <= 11) },
-    { step: 3, grpId: 'grp2', secKey: 'sec2', permSec: 2, shortName: '3. Tiện ích KH', fullName: 'Chặng 3/7: Bàn ghế, Tiện ích & Thiết bị KH', filterFn: (id) => !(id.startsWith('2_1_') || (id.startsWith('2_2_') && (parseInt(id.split('_')[2], 10) || 99) <= 11)) },
-    { step: 4, grpId: 'grp3', secKey: 'sec3', permSec: 3, shortName: '4. Quầy GD', fullName: 'Chặng 4/7: Khu vực Quầy giao dịch', filterFn: (id) => !id.startsWith('3_2_') },
-    { step: 5, grpId: 'grp3', secKey: 'sec3', permSec: 3, shortName: '5. Tác phong', fullName: 'Chặng 5/7: Diện mạo & Tác phong CBNV', filterFn: (id) => id.startsWith('3_2_') },
-    { step: 6, grpId: 'grp4', secKey: 'sec4', permSec: 4, shortName: '6. KV phụ trợ', fullName: 'Chặng 6/7: Khu vực phụ trợ (NVS, họp, kho...)', filterFn: () => true },
-    { step: 7, grpId: 'grp5', secKey: 'sec5', permSec: 5, shortName: '7. Chuyên đề', fullName: 'Chặng 7/7: Chuyên đề kiểm tra trong kỳ', filterFn: () => true },
-    { step: 8, grpId: 'grp6', secKey: 'sec6', permSec: 6, shortName: '8. Nhân sự & YK', fullName: 'Bước 3: Nhân sự & Ý kiến hai bên', filterFn: null },
-    { step: 9, grpId: 'grp7', secKey: 'export', permSec: 6, shortName: '9. Chốt & Xuất', fullName: 'Bước 4: Rà soát chống sót & Xuất hồ sơ', filterFn: null }
+    { step: 1, grpId: 'grp1', secKey: 'sec1', permSec: 1, shortName: '1. Tiền sảnh', fullName: '1. Tiền sảnh & Bảo vệ', filterFn: () => true },
+    { step: 2, grpId: 'grp2', secKey: 'sec2', permSec: 2, shortName: '2. Sảnh & Niêm yết', fullName: '2. Không gian & Tiện ích KH', filterFn: (id) => id.startsWith('2_1_') || (id.startsWith('2_2_') && (parseInt(id.split('_')[2], 10) || 99) <= 11) },
+    { step: 3, grpId: 'grp2', secKey: 'sec2', permSec: 2, shortName: '3. Tiện ích KH', fullName: '2. Không gian & Tiện ích KH', filterFn: (id) => !(id.startsWith('2_1_') || (id.startsWith('2_2_') && (parseInt(id.split('_')[2], 10) || 99) <= 11)) },
+    { step: 4, grpId: 'grp3', secKey: 'sec3', permSec: 3, shortName: '4. Quầy GD', fullName: '3. Quầy giao dịch & Tác phong', filterFn: (id) => !id.startsWith('3_2_') },
+    { step: 5, grpId: 'grp3', secKey: 'sec3', permSec: 3, shortName: '5. Tác phong', fullName: '3. Quầy giao dịch & Tác phong', filterFn: (id) => id.startsWith('3_2_') },
+    { step: 6, grpId: 'grp4', secKey: 'sec4', permSec: 4, shortName: '6. KV phụ trợ', fullName: '4. Nhà vệ sinh, Phòng họp, Kho', filterFn: () => true },
+    { step: 7, grpId: 'grp5', secKey: 'sec5', permSec: 5, shortName: '7. Chuyên đề', fullName: '5. Chuyên đề kiểm tra trong kỳ', filterFn: () => true },
+    { step: 8, grpId: 'grp6', secKey: 'sec6', permSec: 6, shortName: '8. Nhân sự & YK', fullName: 'Màn hình 3: Nhân sự & Ý kiến hai bên', filterFn: null },
+    { step: 9, grpId: 'grp7', secKey: 'export', permSec: 6, shortName: '9. Chốt & Xuất', fullName: 'Màn hình 3: Hoàn tất & Biên bản iBPM', filterFn: null }
 ];
 let lastCriteriaStage = 1;
 
+const STAGE_ICONS_V2 = {
+    1: '🚪',
+    2: '🏛️',
+    3: '🛋️',
+    4: '💼',
+    5: '👔',
+    6: '🏢',
+    7: '🎯'
+};
+
+let auditSubView = 'zone';       // 'zone' | 'export' (tương thích 'map' | 'stage' | 'summary')
+let stageViewMode = 'list';      // 'list' | 'focus'
+let focusCardIndex = 0;
+let focusShowSpec = false;
+let focusShowDesk13 = false;
+let activeSheetCritId = null;
+let sheetStatusValue = 'Không đạt';
+let sheetAdvanceAfterSave = false;
+
+function getZoneForCriterionId(id) {
+    if (!id) return 1;
+    if (typeof getSecKeyForCriterionId === 'function') {
+        const secKey = getSecKeyForCriterionId(id);
+        const found = AUDIT_ZONES.find(z => z.secKey === secKey);
+        if (found) return found.zone;
+    }
+    const m = String(id).match(/^([1-5])_/);
+    return m ? parseInt(m[1], 10) : 1;
+}
+
+function getZoneRows(zoneNum) {
+    const z = AUDIT_ZONES.find(item => item.zone === zoneNum) || AUDIT_ZONES[0];
+    const container = document.getElementById(`${z.secKey}_container`);
+    if (!container) return [];
+    return Array.from(container.querySelectorAll('.row-item'));
+}
+
 function getStageForCriterionId(id) {
-    const secKey = getSecKeyForCriterionId(id);
-    const found = AUDIT_STAGES.find(s => s.secKey === secKey && s.filterFn && s.filterFn(id));
-    return found ? found.step : 1;
+    return getZoneForCriterionId(id);
 }
 
 function getStageRows(stepNum) {
@@ -783,89 +977,299 @@ function getStageRows(stepNum) {
     });
 }
 
-function applyStageSubFiltering(stepNum) {
-    // Hiện toàn bộ khi đang bật lọc/tìm kiếm, ngược lại chỉ hiện các mục thuộc chặng đang chọn
+function isStageAllowedForCurrentUser(permSec) {
+    if (!currentUser) return true;
+    if ((typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) || currentUser.role === 'admin') return true;
+    const allowed = currentUser.perms && currentUser.perms.allowedSecs;
+    if (!Array.isArray(allowed)) return true;
+    return allowed.includes(permSec);
+}
+
+function clearActiveCriteriaFiltersState() {
+    isFilterIssuesOnly = false;
+    isFilterUnverifiedOnly = false;
+    currentSearchQuery = '';
+    document.getElementById('btn_filter_issues')?.classList.remove('active-filter');
+    const unvBtn = document.getElementById('btn_filter_unverified');
+    if (unvBtn) unvBtn.classList.remove('active-unverified', 'active-filter');
+    const sInp = document.getElementById('inp_search_criteria');
+    if (sInp) sInp.value = '';
+    const clr = document.getElementById('btn_clear_search');
+    if (clr) clr.style.display = 'none';
+    const filterBanner = document.getElementById('map_filter_active_banner');
+    if (filterBanner) filterBanner.classList.remove('show');
+    document.body.classList.remove('is-filtering-active');
+    document.querySelectorAll('.filtered-hidden').forEach(el => el.classList.remove('filtered-hidden'));
+}
+
+function switchAuditZone(zoneNum, options = {}) {
+    let targetZone = Math.max(1, Math.min(5, parseInt(zoneNum, 10) || 1));
+    let z = AUDIT_ZONES.find(item => item.zone === targetZone) || AUDIT_ZONES[0];
+
+    if (!isStageAllowedForCurrentUser(z.permSec)) {
+        const firstAllowed = AUDIT_ZONES.find(item => isStageAllowedForCurrentUser(item.permSec));
+        if (!firstAllowed) {
+            showToast("⛔ Tài khoản của bạn chưa được phân quyền chấm khu vực này!");
+            return;
+        }
+        if (options.fallbackAllowed) {
+            z = firstAllowed;
+            targetZone = z.zone;
+        } else {
+            showToast("⛔ Tài khoản của bạn chưa được phân quyền chấm khu vực này!");
+            return;
+        }
+    }
+
+    if (!options.keepFilters && (isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery)) {
+        clearActiveCriteriaFiltersState();
+    }
+
+    auditSubView = 'zone';
+    stageViewMode = 'list';
+    if (typeof lastCriteriaZone !== 'undefined') lastCriteriaZone = z.zone;
+    else window.lastCriteriaZone = z.zone;
+    lastCriteriaStage = z.zone;
+    currentActiveTab = z.zone;
+
+    // Gỡ toàn bộ .stage-hidden cũ để hiển thị trọn vẹn khu vực
     ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach(secKey => {
         const c = document.getElementById(`${secKey}_container`);
-        if (!c) return;
-        c.querySelectorAll('.stage-hidden').forEach(el => el.classList.remove('stage-hidden'));
+        if (c) c.querySelectorAll('.stage-hidden').forEach(el => el.classList.remove('stage-hidden'));
     });
 
-    const st = AUDIT_STAGES.find(s => s.step === stepNum);
-    if (!st || !st.filterFn) return;
-    if (st.secKey !== 'sec2' && st.secKey !== 'sec3') return;
+    // Chỉ hiện đúng #grp${zone}, ẩn #grp6 & #grp7
+    ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
+        document.getElementById(gId)?.classList.toggle('show', gId === z.grpId);
+    });
 
-    const container = document.getElementById(`${st.secKey}_container`);
-    if (!container) return;
+    // Hiện thanh 5 khu vực, thanh tiến độ khu vực & thanh chân khu vực
+    const tabsBar = document.getElementById('v2AreaTabsBar');
+    const progStrip = document.getElementById('v2ZoneProgressStrip');
+    const smartFooter = document.getElementById('stage_smart_footer');
+    if (tabsBar) tabsBar.style.display = 'flex';
+    if (progStrip) progStrip.style.display = 'block';
+    if (smartFooter) smartFooter.style.display = 'flex';
 
-    let currentSubHeader = null;
-    let currentSubHasVisible = false;
-    Array.from(container.children).forEach(child => {
-        if (child.classList.contains('sub-header')) {
-            if (currentSubHeader) {
-                currentSubHeader.classList.toggle('stage-hidden', !currentSubHasVisible);
-            }
-            currentSubHeader = child;
-            currentSubHasVisible = false;
-        } else if (child.classList.contains('row-item')) {
-            const el = child.querySelector('.val-storage');
-            const rid = el ? (el.getAttribute('data-id') || el.id.replace('s_', '')) : '';
-            const inStage = st.filterFn(rid);
-            child.classList.toggle('stage-hidden', !inStage);
-            if (inStage) currentSubHasVisible = true;
+    // Cập nhật active tab và cuộn ngang tab vào tầm nhìn
+    document.querySelectorAll('#v2AreaTabsBar .v2-area-tab').forEach(btn => {
+        const btnZone = parseInt(btn.getAttribute('data-zone'), 10);
+        const isActive = (btnZone === z.zone);
+        btn.classList.toggle('active', isActive);
+        if (isActive && typeof btn.scrollIntoView === 'function') {
+            try { btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
         }
     });
-    if (currentSubHeader) {
-        currentSubHeader.classList.toggle('stage-hidden', !currentSubHasVisible);
+
+    updateV2ZoneTabsAndProgress();
+    updateTopbarV2();
+    syncFabVisibility();
+
+    if (!options.silentScroll) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 }
 
-function updateWizardAndStageFooter() {
+function openSummaryExportScreen(options = {}) {
+    if (isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery) {
+        clearActiveCriteriaFiltersState();
+    }
+
+    auditSubView = 'export';
+    currentActiveTab = 9;
+
+    // Ẩn toàn bộ thanh khu vực & nhóm tiêu chí 1..5
+    ['grp1', 'grp2', 'grp3', 'grp4', 'grp5'].forEach(gId => {
+        document.getElementById(gId)?.classList.remove('show');
+    });
+
+    const tabsBar = document.getElementById('v2AreaTabsBar');
+    const progStrip = document.getElementById('v2ZoneProgressStrip');
+    const smartFooter = document.getElementById('stage_smart_footer');
+    const searchWrap = document.getElementById('v2SearchBarWrap');
+    const searchBtn = document.getElementById('btn_v2_search_toggle');
+    if (tabsBar) tabsBar.style.display = 'none';
+    if (progStrip) progStrip.style.display = 'none';
+    if (smartFooter) smartFooter.style.display = 'none';
+    if (searchWrap) searchWrap.style.display = 'none';
+    if (searchBtn) searchBtn.classList.remove('active-filter');
+
+    // Đặt #grp7 (Export & iBPM Config) lên TRÊN #grp6 (Nhân sự / Lỗi / Ý kiến) trên CÙNG 1 màn hình cuộn
+    const grp6 = document.getElementById('grp6');
+    const grp7 = document.getElementById('grp7');
+    if (grp6 && grp7 && grp6.parentNode === grp7.parentNode) {
+        if (grp6.compareDocumentPosition(grp7) & Node.DOCUMENT_POSITION_FOLLOWING) {
+            grp6.parentNode.insertBefore(grp7, grp6);
+        }
+    }
+    if (grp7) grp7.classList.add('show');
+    if (grp6) grp6.classList.add('show');
+
+    if (typeof refreshExportHubPanel === 'function') refreshExportHubPanel();
+    if (typeof renderErrors === 'function') renderErrors();
+    if (typeof renderStaff === 'function') renderStaff();
+    updateTopbarV2();
+    syncFabVisibility();
+
+    if (!options.silentScroll) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+}
+
+function onV2ZoneSkipToggle(isSkipped) {
+    const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
+    const isAdmin = (typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) || (currentUser && currentUser.role === 'admin');
+    if (!isAdmin && currentUser && currentUser.perms && currentUser.perms.skipSec === false) {
+        const chk = document.getElementById('v2_zone_skip_chk');
+        if (chk) chk.checked = false;
+        showToast("⛔ Tài khoản của bạn chưa được phân quyền Bỏ qua khu vực!");
+        return;
+    }
+    toggleSectionState('sec' + zNum, !isSkipped);
+    updateV2ZoneTabsAndProgress();
+    updateTopbarV2();
+}
+
+function promptConfirmRemainingZonePass() {
+    const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
+    const z = AUDIT_ZONES.find(item => item.zone === zNum) || AUDIT_ZONES[0];
+    const isSecEval = document.getElementById(`${z.secKey}_eval_status`)?.value === 'Yes';
+
+    const goNext = () => {
+        if (zNum < 5) switchAuditZone(zNum + 1);
+        else openSummaryExportScreen();
+    };
+
+    if (!isSecEval) {
+        goNext();
+        return;
+    }
+
+    const rows = getZoneRows(zNum);
+    const uncheckedIds = [];
+    rows.forEach(r => {
+        const el = r.querySelector('.val-storage');
+        if (!el) return;
+        const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
+        if (!verifiedCriteriaMap[rid] && el.value === 'Đạt') {
+            uncheckedIds.push(rid);
+        }
+    });
+
+    if (uncheckedIds.length === 0) {
+        goNext();
+        return;
+    }
+
+    const nextTargetLabel = zNum < 5
+        ? `<b>${escapeHtml(AUDIT_ZONES[zNum].short)}</b>`
+        : '<b>Màn hình 3: Hoàn tất &amp; Biên bản iBPM</b>';
+
+    openConfirmActionModal(
+        "Xác nhận Đạt các mục còn lại",
+        `Khu vực <b>${escapeHtml(z.full)}</b> vẫn còn <b>${uncheckedIds.length} tiêu chí chưa kiểm</b>.<br><br>Bạn có chắc chắn xác nhận toàn bộ ${uncheckedIds.length} mục còn lại là <b>✔ Đạt</b> và chuyển sang ${nextTargetLabel} không?`,
+        () => {
+            uncheckedIds.forEach(rid => {
+                verifiedCriteriaMap[rid] = true;
+                syncRowUncheckedVisual(rid);
+            });
+            countFail();
+            if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200); else saveDraft();
+            showToast(`✔ Đã xác nhận Đạt ${uncheckedIds.length} mục còn lại của ${z.short}!`);
+            goNext();
+        },
+        '#059669',
+        `Xác nhận Đạt (${uncheckedIds.length} mục) & Đi tiếp`
+    );
+}
+
+function updateV2ZoneTabsAndProgress() {
+    const curZoneNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
     const isFiltering = isFilterIssuesOnly || isFilterUnverifiedOnly || (currentSearchQuery && currentSearchQuery.length > 0);
-    const st = AUDIT_STAGES.find(s => s.step === currentActiveTab) || AUDIT_STAGES[0];
+    const isAdmin = (typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) || (currentUser && currentUser.role === 'admin');
+    const canSkip = isAdmin || !currentUser || !currentUser.perms || currentUser.perms.skipSec !== false;
 
-    // 1. Cập nhật thanh tiến độ 4 giai đoạn
-    const p2 = document.getElementById('wiz_phase_2');
-    const p3 = document.getElementById('wiz_phase_3');
-    const p4 = document.getElementById('wiz_phase_4');
-    const stLbl = document.getElementById('wiz_stage_lbl');
-    if (stLbl) stLbl.innerText = `${Math.min(7, lastCriteriaStage || 1)}/7`;
-    if (p2) {
-        p2.classList.toggle('active', currentActiveTab >= 1 && currentActiveTab <= 7);
-        p2.classList.toggle('done', currentActiveTab >= 8);
+    let curZoneStats = { zone: AUDIT_ZONES[0], isSecEval: true, total: 0, checked: 0, issues: 0 };
+
+    AUDIT_ZONES.forEach(z => {
+        const isAllowed = isStageAllowedForCurrentUser(z.permSec);
+        const tabBtn = document.querySelector(`#v2AreaTabsBar .v2-area-tab[data-zone="${z.zone}"]`);
+        const badgeEl = document.getElementById(`zone_badge_${z.zone}`);
+        const isSecEval = document.getElementById(`${z.secKey}_eval_status`)?.value === 'Yes';
+        const rows = getZoneRows(z.zone);
+
+        let total = rows.length;
+        let checked = 0;
+        let issues = 0;
+        rows.forEach(r => {
+            const el = r.querySelector('.val-storage');
+            if (!el) return;
+            const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
+            if (verifiedCriteriaMap[rid]) checked++;
+            if (el.value === 'Không đạt' || el.value === 'Đang khắc phục') issues++;
+        });
+
+        if (tabBtn) {
+            tabBtn.style.display = isAllowed ? 'inline-flex' : 'none';
+            tabBtn.classList.toggle('is-skipped', !isSecEval);
+            tabBtn.classList.toggle('active', auditSubView === 'zone' && z.zone === curZoneNum);
+        }
+
+        if (badgeEl) {
+            badgeEl.className = 'v2-tab-badge';
+            if (!isSecEval) {
+                badgeEl.innerText = 'Bỏ qua';
+                badgeEl.classList.add('skipped');
+            } else if (issues > 0) {
+                badgeEl.innerText = `${issues}`;
+                badgeEl.classList.add('err', 'has-err');
+            } else if (total > 0 && checked === total) {
+                badgeEl.innerText = '✓';
+                badgeEl.classList.add('ok', 'all-done');
+            } else if (checked > 0) {
+                badgeEl.innerText = `${checked}/${total}`;
+            } else {
+                badgeEl.innerText = '';
+            }
+        }
+
+        if (z.zone === curZoneNum) {
+            curZoneStats = { zone: z, isSecEval, total, checked, issues };
+        }
+    });
+
+    // Cập nhật thanh tiến độ của Khu vực hiện tại (#v2ZoneProgressStrip)
+    const { zone: cz, isSecEval, total, checked, issues } = curZoneStats;
+    const remaining = isSecEval ? Math.max(0, total - checked) : 0;
+    const pct = (isSecEval && total > 0) ? Math.round((checked / total) * 100) : 0;
+
+    const titleEl = document.getElementById('v2_zone_title');
+    const progTextEl = document.getElementById('v2_zone_prog_text');
+    const progFillEl = document.getElementById('v2_zone_prog_fill');
+    const skipChk = document.getElementById('v2_zone_skip_chk');
+    if (titleEl) titleEl.innerText = cz.full;
+    if (progTextEl) {
+        if (!isSecEval) {
+            progTextEl.innerText = 'Đang bỏ qua KV';
+        } else {
+            progTextEl.innerText = `Đã kiểm ${checked}/${total}${issues > 0 ? ` • ${issues} lỗi` : ''}`;
+        }
     }
-    if (p3) {
-        p3.classList.toggle('active', currentActiveTab === 8);
-        p3.classList.toggle('done', currentActiveTab === 9);
-    }
-    if (p4) {
-        p4.classList.toggle('active', currentActiveTab === 9);
+    if (progFillEl) progFillEl.style.width = `${pct}%`;
+    if (skipChk) {
+        skipChk.checked = !isSecEval;
+        skipChk.disabled = !canSkip;
+        if (skipChk.parentElement) skipChk.parentElement.style.display = canSkip ? 'inline-flex' : 'none';
     }
 
-    // 2. Cập nhật thanh chân chặng thông minh (chỉ hiện ở Chặng 1-7 chế độ Danh sách khi không lọc)
+    // Cập nhật thanh chân khu vực (#stage_smart_footer)
     const footer = document.getElementById('stage_smart_footer');
     if (!footer) return;
-    if (auditSubView !== 'stage' || stageViewMode !== 'list' || currentActiveTab < 1 || currentActiveTab > 7 || isFiltering) {
+    if (auditSubView !== 'zone' || isFiltering) {
         footer.style.display = 'none';
         return;
     }
     footer.style.display = 'flex';
-
-    const isSecEval = document.getElementById(`${st.secKey}_eval_status`)?.value === 'Yes';
-    const stageRows = getStageRows(st.step);
-    const total = stageRows.length;
-    let checked = 0;
-    let issues = 0;
-    stageRows.forEach(r => {
-        const el = r.querySelector('.val-storage');
-        if (!el) return;
-        const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
-        if (verifiedCriteriaMap[rid]) checked++;
-        if (el.value === 'Không đạt' || el.value === 'Đang khắc phục') issues++;
-    });
-    const remaining = isSecEval ? Math.max(0, total - checked) : 0;
-    const nextStage = AUDIT_STAGES.find(s => s.step === st.step + 1);
-    const prevStage = AUDIT_STAGES.find(s => s.step === st.step - 1);
 
     const statusEl = document.getElementById('stage_smart_status');
     if (statusEl) {
@@ -874,79 +1278,70 @@ function updateWizardAndStageFooter() {
             : (remaining === 0
                 ? `<span style="color:#059669;">✅ Đã kiểm đủ ${total}/${total}${issues > 0 ? ` (${issues} lỗi)` : ''}</span>`
                 : `<span style="color:#d97706;">⏳ Đã kiểm ${checked}/${total} (còn ${remaining} mục)</span>`);
-        statusEl.innerHTML = `<span>📍 ${escapeHtml(st.fullName)}</span>${rightBadge}`;
+        statusEl.innerHTML = `<span>📍 Khu vực ${cz.zone}/5: ${escapeHtml(cz.full)}</span>${rightBadge}`;
     }
 
+    const nextLabel = cz.zone < 5 ? AUDIT_ZONES[cz.zone].short : 'Hoàn tất & Biên bản iBPM';
     const primaryBtn = document.getElementById('btn_stage_complete_next');
-    if (primaryBtn && nextStage) {
+    if (primaryBtn) {
         if (!isSecEval || remaining === 0) {
             primaryBtn.classList.add('blue-cta');
-            primaryBtn.innerText = `✔ Sang ${nextStage.shortName} ➔`;
+            primaryBtn.innerText = `✔ Sang ${nextLabel} ➔`;
         } else {
             primaryBtn.classList.remove('blue-cta');
-            primaryBtn.innerText = `✔ Xác nhận ${remaining} mục còn lại Đạt & Sang ${nextStage.shortName} ➔`;
+            primaryBtn.innerText = `✔ Xác nhận ${remaining} mục còn lại Đạt & Sang ${nextLabel} ➔`;
         }
     }
 
     const prevBtn = document.getElementById('btn_stage_prev');
     if (prevBtn) {
-        prevBtn.style.display = prevStage ? 'inline-flex' : 'none';
-        if (prevStage) prevBtn.innerText = `⬅ ${prevStage.shortName}`;
+        prevBtn.style.display = cz.zone > 1 ? 'inline-flex' : 'none';
+        if (cz.zone > 1) prevBtn.innerText = `⬅ ${AUDIT_ZONES[cz.zone - 2].short}`;
     }
 
     const skipBtn = document.getElementById('btn_stage_skip_next');
-    if (skipBtn && nextStage) {
+    if (skipBtn) {
         skipBtn.style.display = (isSecEval && remaining > 0) ? 'inline-flex' : 'none';
-        skipBtn.innerText = `Đi tiếp (để lại ${remaining} mục) ➔`;
+        skipBtn.innerText = cz.zone < 5
+            ? `Sang ${AUDIT_ZONES[cz.zone].short} (chưa chốt) ➔`
+            : 'Sang Biên bản iBPM ➔';
     }
+}
+
+function updateWizardAndStageFooter() {
+    updateV2ZoneTabsAndProgress();
 }
 
 function completeCurrentStageAndNext() {
-    const st = AUDIT_STAGES.find(s => s.step === currentActiveTab);
-    if (!st || !st.filterFn) {
-        goNextAuditStage();
-        return;
-    }
-    const isSecEval = document.getElementById(`${st.secKey}_eval_status`)?.value === 'Yes';
-    if (isSecEval) {
-        let markedCnt = 0;
-        const stageRows = getStageRows(st.step);
-        stageRows.forEach(r => {
-            const el = r.querySelector('.val-storage');
-            if (!el) return;
-            const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
-            if (!verifiedCriteriaMap[rid] && el.value === 'Đạt') {
-                verifiedCriteriaMap[rid] = true;
-                syncRowUncheckedVisual(rid);
-                markedCnt++;
-            }
-        });
-        if (markedCnt > 0) {
-            countFail();
-            saveDraft();
-            showToast(`✔ Đã chốt Đạt ${markedCnt} mục còn lại của ${st.shortName}!`);
-        }
-    }
-    goNextAuditStage();
+    promptConfirmRemainingZonePass();
 }
 
 function goNextAuditStage() {
-    if (currentActiveTab < 9) {
-        switchStepTab(currentActiveTab + 1);
+    if (auditSubView === 'export') return;
+    const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
+    if (zNum < 5) {
+        switchAuditZone(zNum + 1);
+    } else {
+        openSummaryExportScreen();
     }
 }
 
 function goPrevAuditStage() {
-    if (currentActiveTab > 1) {
-        switchStepTab(currentActiveTab - 1);
+    if (auditSubView === 'export') {
+        switchAuditZone(5);
+        return;
+    }
+    const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
+    if (zNum > 1) {
+        switchAuditZone(zNum - 1);
     }
 }
 
 function jumpToFirstUncheckedCriterion() {
-    for (const st of AUDIT_STAGES) {
-        if (!st.filterFn) continue;
-        if (document.getElementById(`${st.secKey}_eval_status`)?.value !== 'Yes') continue;
-        const rows = getStageRows(st.step);
+    for (const z of AUDIT_ZONES) {
+        if (!isStageAllowedForCurrentUser(z.permSec)) continue;
+        if (document.getElementById(`${z.secKey}_eval_status`)?.value !== 'Yes') continue;
+        const rows = getZoneRows(z.zone);
         const firstUnchecked = rows.find(r => {
             const el = r.querySelector('.val-storage');
             const rid = el ? (el.getAttribute('data-id') || el.id.replace('s_', '')) : '';
@@ -954,8 +1349,16 @@ function jumpToFirstUncheckedCriterion() {
         });
         if (firstUnchecked) {
             const rid = firstUnchecked.querySelector('.val-storage').getAttribute('data-id');
-            focusMissingCriterion(rid);
-            showToast(`🔎 Đã dẫn tới mục đầu tiên chưa kiểm (${st.shortName})!`);
+            if (typeof focusMissingCriterion === 'function') {
+                focusMissingCriterion(rid);
+            } else {
+                switchAuditZone(z.zone, { silentScroll: true });
+                setTimeout(() => {
+                    const rb = document.getElementById('row_box_' + rid);
+                    if (rb) rb.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 120);
+            }
+            showToast(`🔎 Đã dẫn tới mục đầu tiên chưa kiểm (${z.short})!`);
             return;
         }
     }
@@ -965,7 +1368,7 @@ function jumpToFirstUncheckedCriterion() {
 function markAllRemainingPassGlobal() {
     openConfirmActionModal(
         "Xác nhận Đạt toàn bộ mục chưa kiểm",
-        "Tất cả các tiêu chí đang ở trạng thái <b>○ Chưa kiểm</b> (chưa ghi lỗi) sẽ được xác nhận là <b>✔ Đạt</b>. Các mục bạn đã đánh dấu Lỗi / Đang xử lý / Không có sẽ được giữ nguyên.",
+        "Tất cả các tiêu chí đang ở trạng thái <b>Chưa kiểm</b> (chưa ghi lỗi) sẽ được xác nhận là <b>✔ Đạt</b>. Các mục bạn đã đánh dấu Lỗi / Đang xử lý / K/A sẽ được giữ nguyên.",
         () => {
             let cnt = 0;
             ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach(secKey => {
@@ -982,8 +1385,8 @@ function markAllRemainingPassGlobal() {
                 });
             });
             countFail();
-            saveDraft();
-            refreshExportHubPanel();
+            if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200); else saveDraft();
+            if (typeof refreshExportHubPanel === 'function') refreshExportHubPanel();
             showToast(`✔ Đã xác nhận Đạt ${cnt} tiêu chí còn lại!`);
         },
         '#059669',
@@ -991,182 +1394,126 @@ function markAllRemainingPassGlobal() {
     );
 }
 
-// =========================================================================
-// ENGINE GIAO DIỆN MỚI V2: BẢN ĐỒ 7 CHẶNG + CHẾ ĐỘ 1 THẺ + BOTTOM SHEET
-// =========================================================================
-const STAGE_ICONS_V2 = {
-    1: '🚪',
-    2: '🏛️',
-    3: '🛋️',
-    4: '💼',
-    5: '👔',
-    6: '🏢',
-    7: '🎯'
-};
-
-let auditSubView = 'map';        // 'map' | 'stage' | 'summary' | 'export'
-let stageViewMode = 'list';      // 'list' | 'focus'
-let focusCardIndex = 0;
-let focusShowSpec = false;
-let focusShowDesk13 = false;
-let activeSheetCritId = null;
-let sheetStatusValue = 'Không đạt';
-let sheetAdvanceAfterSave = false;
-
-function isStageAllowedForCurrentUser(permSec) {
-    if (!currentUser || currentUser.role === 'admin') return true;
-    const allowed = currentUser.perms && currentUser.perms.allowedSecs;
-    if (!Array.isArray(allowed)) return true;
-    return allowed.includes(permSec);
-}
-
 function syncFabVisibility() {
     const fabEl = document.querySelector('.fab-bar');
     if (!fabEl) return;
-    if (!isAuditSessionActive) {
+    const hubEl = document.getElementById('startHubScreen');
+    const printEl = document.getElementById('print-section');
+    const isHubVisible = hubEl && hubEl.style.display !== 'none';
+    const isPrintVisible = printEl && printEl.style.display !== 'none';
+    if (!isAuditSessionActive || isHubVisible || isPrintVisible) {
         fabEl.style.display = 'none';
         return;
     }
-    const isFiltering = isFilterIssuesOnly || isFilterUnverifiedOnly || (currentSearchQuery && currentSearchQuery.length > 0);
-    const shouldShow = (auditSubView === 'summary')
-        || (auditSubView === 'stage' && stageViewMode === 'list')
-        || (auditSubView === 'map' && isFiltering);
+    const shouldShow = (auditSubView === 'zone');
     fabEl.style.display = shouldShow ? 'flex' : 'none';
 }
 
-function updateTopbarV2() {
+function updateTopbarV2(metricsOpt) {
     const leftBtn = document.getElementById('topbar_left_btn');
     const titleEl = document.getElementById('topbar_v2_title');
     const subEl = document.getElementById('topbar_v2_sub');
-    const focusBtn = document.getElementById('btn_topbar_focus_toggle');
-    const basketBtn = document.getElementById('btn_topbar_basket');
     if (!leftBtn || !titleEl || !subEl) return;
 
-    const rawDvkd = document.getElementById('inp_dvkd')?.value.trim() || 'Chọn ĐVKD...';
-    const rawDate = document.getElementById('inp_date')?.value || '';
-    const dateStr = rawDate ? rawDate.split('-').reverse().join('/') : '--/--/----';
-    const user = document.getElementById('inp_user')?.value || 'Chưa chọn CB';
+    const rawDvkd = document.getElementById('inp_dvkd')?.value.trim() || 'Chưa chọn ĐVKD';
+    const m = metricsOpt || (typeof calculateScoreMetrics === 'function' ? calculateScoreMetrics() : null);
+    const score = m ? m.remainingScore : 100;
+    const base = m ? m.baseScore : (systemSettings.baseScore || 100);
+    const failCnt = m ? (m.totalFail + m.pendingCount) : 0;
 
-    if (auditSubView === 'map') {
-        leftBtn.innerText = '🏠 Sảnh';
-        titleEl.innerText = `🏢 ${rawDvkd} ▾`;
-        subEl.innerText = `📅 ${dateStr} • 👤 ${user}`;
-        if (focusBtn) focusBtn.style.display = 'none';
-        if (basketBtn) basketBtn.style.display = 'inline-flex';
-    } else if (auditSubView === 'stage') {
-        const st = AUDIT_STAGES.find(s => s.step === currentActiveTab) || AUDIT_STAGES[0];
-        const rows = getStageRows(st.step);
-        let checked = 0, issues = 0;
-        rows.forEach(r => {
-            const el = r.querySelector('.val-storage');
-            if (!el) return;
+    let tot = 0, ver = 0;
+    ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach(secKey => {
+        if (document.getElementById(`${secKey}_eval_status`)?.value !== 'Yes') return;
+        const c = document.getElementById(`${secKey}_container`);
+        if (!c) return;
+        c.querySelectorAll('.val-storage').forEach(el => {
+            tot++;
             const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
-            if (verifiedCriteriaMap[rid]) checked++;
-            if (el.value === 'Không đạt' || el.value === 'Đang khắc phục') issues++;
+            if (verifiedCriteriaMap[rid]) ver++;
         });
-        leftBtn.innerText = '⬅ Bản đồ';
-        titleEl.innerText = `${STAGE_ICONS_V2[st.step] || '📍'} ${st.shortName}`;
-        subEl.innerText = `Chặng ${st.step}/7 • Đã kiểm ${checked}/${rows.length}${issues > 0 ? ` • ${issues} lỗi` : ''}`;
-        if (focusBtn) {
-            focusBtn.style.display = 'inline-flex';
-            focusBtn.classList.toggle('is-focus', stageViewMode === 'focus');
-            focusBtn.innerText = stageViewMode === 'focus' ? '📋 DS' : '🃏 1 thẻ';
-        }
-        if (basketBtn) basketBtn.style.display = 'none';
-    } else if (auditSubView === 'summary') {
-        leftBtn.innerText = '⬅ Bản đồ';
-        titleEl.innerText = '👥 Bước 3: Nhân sự & Ý kiến';
-        subEl.innerText = `🏢 ${rawDvkd} • Tổng hợp lỗi & nhận xét`;
-        if (focusBtn) focusBtn.style.display = 'none';
-        if (basketBtn) basketBtn.style.display = 'none';
-    } else if (auditSubView === 'export') {
-        leftBtn.innerText = '⬅ Bản đồ';
-        titleEl.innerText = '📤 Bước 4: Chốt & Xuất File';
-        subEl.innerText = `🏢 ${rawDvkd} • Rà soát chống sót & xuất hồ sơ`;
-        if (focusBtn) focusBtn.style.display = 'none';
-        if (basketBtn) basketBtn.style.display = 'none';
-    }
+    });
+
+    leftBtn.innerText = (auditSubView === 'export') ? '← Chấm tiếp' : '← Sảnh';
+    titleEl.innerText = `🏢 ${rawDvkd} ▾`;
+    subEl.innerText = `⭐ ${score}/${base}đ • ${failCnt} lỗi • ✓ ${ver}/${tot}`;
 }
 
 function handleTopbarLeftAction() {
-    if (auditSubView === 'map') {
-        backToStartHubScreen();
+    if (auditSubView === 'export') {
+        const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
+        switchAuditZone(zNum);
     } else {
-        openAuditMap();
+        backToStartHubScreen();
     }
 }
 
 function handleTopbarCenterAction() {
-    if (auditSubView === 'map') {
-        toggleUnitInfoCard();
-    } else {
-        openAuditMap();
-    }
+    toggleUnitInfoCard();
 }
 
 function clearAllMapFilters() {
-    if (isFilterIssuesOnly) {
-        isFilterIssuesOnly = false;
-        document.getElementById('btn_filter_issues')?.classList.remove('active-filter');
-    }
-    if (isFilterUnverifiedOnly) {
-        isFilterUnverifiedOnly = false;
-        document.getElementById('btn_filter_unverified')?.classList.remove('active-unverified');
-    }
-    currentSearchQuery = '';
-    const inp = document.getElementById('inp_search_criteria');
-    if (inp) inp.value = '';
-    const clr = document.getElementById('btn_clear_search');
-    if (clr) clr.style.display = 'none';
+    clearActiveCriteriaFiltersState();
+    const searchWrap = document.getElementById('v2SearchBarWrap');
+    const searchBtn = document.getElementById('btn_v2_search_toggle');
+    if (searchWrap) searchWrap.style.display = 'none';
+    if (searchBtn) searchBtn.classList.remove('active-filter');
     applyFilterIssuesView();
 }
 
+// === CÁC HÀM TƯƠNG THÍCH NGƯỢC (ALIASES CHO LUỒNG 5 KHU VỰC + MÀN HÌNH 3) ===
 function openAuditMap(silentScroll = false) {
-    auditSubView = 'map';
-    if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet();
+    const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
+    switchAuditZone(zNum, { silentScroll, fallbackAllowed: true });
+}
 
-    const mapEl = document.getElementById('auditMapView');
-    const modeBar = document.getElementById('stageModeToolbar');
-    const focusEl = document.getElementById('focusCardStageView');
-    const footerEl = document.getElementById('stage_smart_footer');
-    const isFiltering = isFilterIssuesOnly || isFilterUnverifiedOnly || (currentSearchQuery && currentSearchQuery.length > 0);
+function openAuditStage(stepNum) {
+    switchStepTab(stepNum);
+}
 
-    if (mapEl) mapEl.classList.add('active');
-    if (modeBar) modeBar.classList.remove('show');
-    if (focusEl) focusEl.classList.remove('show');
-    if (footerEl) footerEl.style.display = 'none';
-
-    if (!isFiltering) {
-        ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
-            document.getElementById(gId)?.classList.remove('show');
-        });
-        const journeySec = document.getElementById('map_journey_sections');
-        const filterBanner = document.getElementById('map_filter_active_banner');
-        if (journeySec) journeySec.style.display = 'block';
-        if (filterBanner) filterBanner.classList.remove('show');
-    } else {
-        applyFilterIssuesView();
+function switchStepTab(stepNum) {
+    const n = parseInt(stepNum, 10) || 0;
+    if (n === 0) {
+        const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
+        switchAuditZone(zNum, { fallbackAllowed: true });
+        return;
     }
+    if (n === 1) { switchAuditZone(1); return; }
+    if (n === 2 || n === 3) { switchAuditZone(2); return; }
+    if (n === 4 || n === 5) { switchAuditZone(3); return; }
+    if (n === 6) { switchAuditZone(4); return; }
+    if (n === 7) { switchAuditZone(5); return; }
+    if (n === 8) {
+        openSummaryExportScreen({ silentScroll: true });
+        setTimeout(() => {
+            document.getElementById('grp6')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+        return;
+    }
+    openSummaryExportScreen();
+}
 
-    renderAuditMapCards();
-    updateTopbarV2();
-    syncFabVisibility();
-    if (!silentScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+function applyStageSubFiltering() {
+    ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach(secKey => {
+        const c = document.getElementById(`${secKey}_container`);
+        if (c) c.querySelectorAll('.stage-hidden').forEach(el => el.classList.remove('stage-hidden'));
+    });
 }
 
 function renderAuditMapCards() {
+    const mapView = document.getElementById('auditMapView');
+    if (!mapView || mapView.style.display === 'none' || !mapView.classList.contains('active')) return;
     const gridEl = document.getElementById('map_stages_grid');
     if (!gridEl) return;
 
     const m = calculateScoreMetrics();
     let totalActive = 0;
     let totalChecked = 0;
-    let firstIncompleteStage = null;
+    let firstIncompleteZone = null;
 
-    const cardsHtml = AUDIT_STAGES.filter(st => st.step >= 1 && st.step <= 7).map(st => {
-        const isAllowed = isStageAllowedForCurrentUser(st.permSec);
-        const isSecEval = document.getElementById(`${st.secKey}_eval_status`)?.value === 'Yes';
-        const rows = getStageRows(st.step);
+    const cardsHtml = AUDIT_ZONES.map(z => {
+        const isAllowed = isStageAllowedForCurrentUser(z.permSec);
+        const isSecEval = document.getElementById(`${z.secKey}_eval_status`)?.value === 'Yes';
+        const rows = getZoneRows(z.zone);
         const total = rows.length;
         let checked = 0;
         let issues = 0;
@@ -1183,8 +1530,8 @@ function renderAuditMapCards() {
                 }
                 if (el.value === 'Không đạt' || el.value === 'Đang khắc phục') issues++;
             });
-            if (isAllowed && checked < total && !firstIncompleteStage) {
-                firstIncompleteStage = st;
+            if (isAllowed && checked < total && !firstIncompleteZone) {
+                firstIncompleteZone = z;
             }
         }
 
@@ -1219,12 +1566,11 @@ function renderAuditMapCards() {
             pillCls += ' prog';
         }
 
-        const cleanName = st.shortName.replace(/^\d+\.\s*/, '');
         return `
-            <button type="button" class="${cardCls}" onclick="openAuditStage(${st.step})">
-                <div class="map-stage-icon">${STAGE_ICONS_V2[st.step] || '📍'}</div>
+            <button type="button" class="${cardCls}" onclick="switchAuditZone(${z.zone})">
+                <div class="map-stage-icon">${STAGE_ICONS_V2[z.zone] || '📍'}</div>
                 <div class="map-stage-body">
-                    <div class="map-stage-name">${st.step}. ${escapeHtml(cleanName)}</div>
+                    <div class="map-stage-name">${escapeHtml(z.full)}</div>
                     <div class="map-stage-sub">${subText}</div>
                     <div class="map-mini-bar"><div class="map-mini-bar-fill" style="width:${pct}%;"></div></div>
                 </div>
@@ -1238,7 +1584,6 @@ function renderAuditMapCards() {
 
     gridEl.innerHTML = cardsHtml;
 
-    // Cập nhật Hero Card trên Bản đồ
     const totalIssues = m.totalFail + m.pendingCount + (document.getElementById('staff_eval_status')?.value === 'Yes' ? staffList.length : 0);
     const pctAll = totalActive > 0 ? Math.round((totalChecked / totalActive) * 100) : 100;
 
@@ -1247,415 +1592,54 @@ function renderAuditMapCards() {
     const progTextEl = document.getElementById('map_progress_text');
     const issTextEl = document.getElementById('map_issues_text');
     const progFillEl = document.getElementById('map_progress_fill');
-    const ctaBtn = document.getElementById('btn_map_continue');
 
     if (scoreEl) scoreEl.innerText = `${m.remainingScore}/${m.baseScore}`;
-    if (deductEl) deductEl.innerText = m.totalDeducted > 0 ? `Trừ -${m.totalDeducted}đ` : m.rankLabel;
+    if (deductEl) deductEl.innerText = m.totalDeductPoints > 0 ? `Trừ -${m.totalDeductPoints}đ` : m.rankLabel;
     if (progTextEl) progTextEl.innerText = `Tiến độ: ${totalChecked}/${totalActive} tiêu chí (${pctAll}%)`;
     if (issTextEl) issTextEl.innerText = totalIssues > 0 ? `⚠️ ${totalIssues} tồn tại` : '✔ 0 tồn tại';
     if (progFillEl) progFillEl.style.width = `${pctAll}%`;
-
-    if (ctaBtn) {
-        if (firstIncompleteStage) {
-            ctaBtn.innerText = totalChecked === 0
-                ? `▶ Bắt đầu ${firstIncompleteStage.shortName} ➔`
-                : `▶ Tiếp tục ${firstIncompleteStage.shortName} ➔`;
-        } else {
-            ctaBtn.innerText = '📤 Đã kiểm đủ 7 chặng • Sang Xuất hồ sơ ➔';
-        }
-    }
-
-    // Cập nhật thẻ Bước 3 & Bước 4
-    const stfActive = document.getElementById('staff_eval_status')?.value === 'Yes';
-    const stfCnt = stfActive ? staffList.length : 0;
-    const step3Sub = document.getElementById('map_step3_sub');
-    const step3Pill = document.getElementById('map_step3_pill');
-    if (step3Sub) step3Sub.innerText = `${stfCnt} nhân sự • ${errorList.length} tồn tại CSVC/5S`;
-    if (step3Pill) {
-        step3Pill.innerText = `${stfCnt + errorList.length} mục`;
-        step3Pill.className = 'map-stage-pill' + ((stfCnt + errorList.length) > 0 ? ' issue' : '');
-    }
-
-    const unverified = Math.max(0, totalActive - totalChecked);
-    const step4Sub = document.getElementById('map_step4_sub');
-    const step4Pill = document.getElementById('map_step4_pill');
-    if (step4Sub) {
-        step4Sub.innerText = unverified === 0
-            ? 'Đã kiểm đủ 100% — sẵn sàng ký & xuất PDF'
-            : `Còn ${unverified} mục chưa kiểm • Kiểm tra chống sót`;
-    }
-    if (step4Pill) {
-        step4Pill.innerText = unverified === 0 ? '✅ Sẵn sàng' : 'Xuất ➔';
-    }
 }
 
 function continueNextIncompleteStage() {
-    for (const st of AUDIT_STAGES) {
-        if (st.step < 1 || st.step > 7) continue;
-        if (!isStageAllowedForCurrentUser(st.permSec)) continue;
-        if (document.getElementById(`${st.secKey}_eval_status`)?.value !== 'Yes') continue;
-        const rows = getStageRows(st.step);
+    for (const z of AUDIT_ZONES) {
+        if (!isStageAllowedForCurrentUser(z.permSec)) continue;
+        if (document.getElementById(`${z.secKey}_eval_status`)?.value !== 'Yes') continue;
+        const rows = getZoneRows(z.zone);
         const hasUnchecked = rows.some(r => {
             const el = r.querySelector('.val-storage');
             const rid = el ? (el.getAttribute('data-id') || el.id.replace('s_', '')) : '';
             return rid && !verifiedCriteriaMap[rid];
         });
         if (hasUnchecked) {
-            openAuditStage(st.step);
+            switchAuditZone(z.zone);
             return;
         }
     }
-    openAuditStage(9);
-}
-
-function openAuditStage(stepNum) {
-    switchStepTab(stepNum);
-}
-
-function switchStepTab(stepNum) {
-    const targetStep = Math.max(0, Math.min(9, parseInt(stepNum, 10) || 0));
-    if (targetStep === 0) {
-        openAuditMap();
-        return;
-    }
-    const st = AUDIT_STAGES.find(s => s.step === targetStep) || AUDIT_STAGES[0];
-    if (!isStageAllowedForCurrentUser(st.permSec)) {
-        showToast("⛔ Tài khoản của bạn chưa được phân quyền chấm khu vực này!");
-        return;
-    }
-
-    // Tự động tắt lọc toàn cục khi người dùng chủ động mở 1 chặng cụ thể
-    if (isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery) {
-        isFilterIssuesOnly = false;
-        isFilterUnverifiedOnly = false;
-        currentSearchQuery = '';
-        document.getElementById('btn_filter_issues')?.classList.remove('active-filter');
-        document.getElementById('btn_filter_unverified')?.classList.remove('active-unverified');
-        const sInp = document.getElementById('inp_search_criteria');
-        if (sInp) sInp.value = '';
-        const clr = document.getElementById('btn_clear_search');
-        if (clr) clr.style.display = 'none';
-        document.body.classList.remove('is-filtering-active');
-        document.querySelectorAll('.filtered-hidden').forEach(el => el.classList.remove('filtered-hidden'));
-    }
-
-    currentActiveTab = targetStep;
-    const isCriteriaStep = (targetStep >= 1 && targetStep <= 7);
-    if (isCriteriaStep) {
-        lastCriteriaStage = targetStep;
-        auditSubView = 'stage';
-        focusCardIndex = 0;
-        focusShowSpec = false;
-        focusShowDesk13 = false;
-    } else if (targetStep === 8) {
-        auditSubView = 'summary';
-    } else {
-        auditSubView = 'export';
-    }
-
-    const mapEl = document.getElementById('auditMapView');
-    const modeBar = document.getElementById('stageModeToolbar');
-    const focusEl = document.getElementById('focusCardStageView');
-
-    if (mapEl) mapEl.classList.remove('active');
-    if (modeBar) modeBar.classList.toggle('show', isCriteriaStep);
-
-    // Kiểm tra quyền dùng nút Đạt hết nhanh
-    const quickPassBtn = document.getElementById('btn_stage_quick_pass');
-    if (quickPassBtn) {
-        const allowBatch = !currentUser || currentUser.role === 'admin' || !currentUser.perms || currentUser.perms.batchPass !== false;
-        quickPassBtn.style.display = (isCriteriaStep && allowBatch) ? 'inline-flex' : 'none';
-    }
-
-    applyStageSubFiltering(targetStep);
-
-    if (isCriteriaStep) {
-        // Đặt vị trí thẻ đầu tiên chưa kiểm nếu đang ở chế độ 1 thẻ
-        const rows = getStageRows(targetStep);
-        const firstUncheckedIdx = rows.findIndex(r => {
-            const el = r.querySelector('.val-storage');
-            const rid = el ? (el.getAttribute('data-id') || el.id.replace('s_', '')) : '';
-            return rid && !verifiedCriteriaMap[rid];
-        });
-        focusCardIndex = firstUncheckedIdx >= 0 ? firstUncheckedIdx : 0;
-        applyStageViewModeUI();
-    } else {
-        if (focusEl) focusEl.classList.remove('show');
-        ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
-            document.getElementById(gId)?.classList.toggle('show', gId === st.grpId);
-        });
-    }
-
-    updateWizardAndStageFooter();
-    if (targetStep === 9) {
-        refreshExportHubPanel();
-    }
-    updateTopbarV2();
-    syncFabVisibility();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    openSummaryExportScreen();
 }
 
 function applyStageViewModeUI() {
-    const st = AUDIT_STAGES.find(s => s.step === currentActiveTab) || AUDIT_STAGES[0];
-    const focusEl = document.getElementById('focusCardStageView');
-    const footerEl = document.getElementById('stage_smart_footer');
-    const btnList = document.getElementById('btn_seg_list');
-    const btnFocus = document.getElementById('btn_seg_focus');
-
-    if (btnList) btnList.classList.toggle('active', stageViewMode === 'list');
-    if (btnFocus) btnFocus.classList.toggle('active', stageViewMode === 'focus');
-
-    if (stageViewMode === 'focus') {
-        ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
-            document.getElementById(gId)?.classList.remove('show');
-        });
-        if (footerEl) footerEl.style.display = 'none';
-        if (focusEl) {
-            focusEl.classList.add('show');
-            renderFocusCard();
-        }
-    } else {
-        if (focusEl) focusEl.classList.remove('show');
-        ['grp1', 'grp2', 'grp3', 'grp4', 'grp5', 'grp6', 'grp7'].forEach(gId => {
-            document.getElementById(gId)?.classList.toggle('show', gId === st.grpId);
-        });
-        updateWizardAndStageFooter();
-    }
+    updateV2ZoneTabsAndProgress();
     updateTopbarV2();
     syncFabVisibility();
 }
 
 function setStageViewMode(mode) {
-    stageViewMode = (mode === 'focus') ? 'focus' : 'list';
-    if (stageViewMode === 'focus') {
-        const rows = getStageRows(currentActiveTab);
-        if (focusCardIndex >= rows.length) focusCardIndex = 0;
-    }
+    stageViewMode = 'list';
     applyStageViewModeUI();
 }
 
 function toggleStageViewMode() {
-    setStageViewMode(stageViewMode === 'focus' ? 'list' : 'focus');
+    setStageViewMode('list');
 }
 
-// === CHẾ ĐỘ 1 THẺ TẬP TRUNG (MẪU 1) ===
-function renderFocusCard() {
-    const wrap = document.getElementById('focusCardStageView');
-    if (!wrap || auditSubView !== 'stage' || stageViewMode !== 'focus') return;
-
-    const st = AUDIT_STAGES.find(s => s.step === currentActiveTab);
-    if (!st || !st.filterFn) return;
-
-    const isSecEval = document.getElementById(`${st.secKey}_eval_status`)?.value === 'Yes';
-    if (!isSecEval) {
-        wrap.innerHTML = `
-            <div class="focus-card" style="text-align:center; padding:28px 18px;">
-                <div style="font-size:36px; margin-bottom:8px;">⏭️</div>
-                <div style="font-size:16px; font-weight:800; color:#0f172a; margin-bottom:6px;">${escapeHtml(st.fullName)} đang Bỏ qua</div>
-                <div style="font-size:13px; color:#64748b; margin-bottom:16px;">Bạn có thể bật lại khu vực này nếu muốn chấm điểm thực tế.</div>
-                <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-                    <button type="button" class="btn-step-nav" onclick="toggleSectionState('${st.secKey}', true); renderFocusCard();">✔ Bật lại khu vực</button>
-                    <button type="button" class="btn-stage-complete-next blue-cta" style="width:auto; padding:10px 18px;" onclick="openAuditMap()">🗺️ Về Bản đồ</button>
-                </div>
-            </div>
-        `;
-        return;
-    }
-
-    const rows = getStageRows(st.step);
-    if (!rows.length) {
-        wrap.innerHTML = `<div class="focus-card" style="text-align:center;">Không có tiêu chí nào trong chặng này.</div>`;
-        return;
-    }
-    if (focusCardIndex < 0) focusCardIndex = 0;
-    if (focusCardIndex >= rows.length) focusCardIndex = rows.length - 1;
-
-    const row = rows[focusCardIndex];
-    const storage = row.querySelector('.val-storage');
-    const id = storage ? (storage.getAttribute('data-id') || storage.id.replace('s_', '')) : '';
-    const val = storage ? storage.value : 'Đạt';
-    const isVer = !!verifiedCriteriaMap[id];
-
-    let checkedCnt = 0, issueCnt = 0;
-    rows.forEach(r => {
-        const el = r.querySelector('.val-storage');
-        if (!el) return;
-        const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
-        if (verifiedCriteriaMap[rid]) checkedCnt++;
-        if (el.value === 'Không đạt' || el.value === 'Đang khắc phục') issueCnt++;
-    });
-    const remaining = Math.max(0, rows.length - checkedCnt);
-    const pct = Math.round(((focusCardIndex + 1) / rows.length) * 100);
-
-    const shortTitle = document.getElementById('short_lbl_' + id)?.innerText || extractCriteriaItemName(id, document.getElementById('lbl_' + id), false);
-    const specText = getCriteriaStandardRequirement(id);
-    const showSample = isSampleVisibleForCriterion(id);
-
-    let statusChipCls = 'focus-status-chip';
-    let statusChipTxt = '○ Chưa kiểm';
-    let cardStatusCls = '';
-    if (val === 'Không đạt') {
-        statusChipCls += ' fail'; statusChipTxt = '🔴 Không đạt'; cardStatusCls = 'status-fail';
-    } else if (val === 'Đang khắc phục') {
-        statusChipCls += ' pending'; statusChipTxt = '⏳ Đang xử lý'; cardStatusCls = 'status-pending';
-    } else if (val === 'K.Áp dụng') {
-        statusChipCls += ' na'; statusChipTxt = '— Không có';
-    } else if (isVer) {
-        statusChipCls += ' pass'; statusChipTxt = '✔ Đạt chuẩn'; cardStatusCls = 'status-pass';
-    }
-
-    // Khối tóm tắt lỗi đã ghi (nếu câu này đang là Không đạt / Đang khắc phục)
-    let issueSummaryHtml = '';
-    if (val === 'Không đạt' || val === 'Đang khắc phục') {
-        const note = (document.getElementById('inote_' + id)?.value || '').trim();
-        const imgs = inlineCriteriaImages[id] || [];
-        const typeVal = document.getElementById('itype_' + id)?.value || '';
-        const detailTag = typeVal === 'Ghi nhận trừ điểm tuân thủ'
-            ? (document.getElementById('ipt_' + id)?.value || 'Trừ 1 điểm')
-            : (typeVal === 'Nhắc nhở (không trừ điểm)' ? `Nhắc ${document.getElementById('irmd_' + id)?.value || 'Lần 1'}` : 'Theo dõi');
-        issueSummaryHtml = `
-            <div class="row-issue-pill show ${val === 'Đang khắc phục' ? 'pending' : ''}" onclick="openIssueBottomSheet('${id}', '${val}', true)" style="margin-top:0; margin-bottom:12px;">
-                <div class="row-issue-pill-left">
-                    <div><b>${note ? escapeHtml(note) : 'Chưa nhập mô tả thực tế'}</b></div>
-                    <div class="row-issue-pill-meta">
-                        <span class="row-issue-tag">${escapeHtml(detailTag)}</span>
-                        ${imgs.length > 0 ? `<span class="row-issue-tag">📷 ${imgs.length} ảnh</span>` : ''}
-                    </div>
-                </div>
-                <button type="button" class="row-issue-edit-btn">✏️ Sửa lỗi</button>
-            </div>
-        `;
-    }
-
-    // Bảng 13 vị trí nếu là mục 3_1_6
-    let desk13Html = '';
-    if (id === '3_1_6' && focusShowDesk13) {
-        const deskDetailEl = document.getElementById('desk_detail_3_1_6');
-        if (deskDetailEl) {
-            desk13Html = `<div class="focus-spec-box" style="border-left-color:#d97706;">${deskDetailEl.innerHTML}</div>`;
-        }
-    }
-
-    const nextStage = AUDIT_STAGES.find(s => s.step === st.step + 1);
-    const finishBtnText = remaining > 0
-        ? `✔ Đạt hết ${remaining} câu còn lại & Sang ${nextStage ? nextStage.shortName : 'Bước tiếp'} ➔`
-        : `✅ Chặng hoàn tất! Sang ${nextStage ? nextStage.shortName : 'Bước tiếp'} ➔`;
-
-    wrap.innerHTML = `
-        <div class="focus-progress-head">
-            <span>Câu <b>${focusCardIndex + 1} / ${rows.length}</b> • Đã kiểm ${checkedCnt}/${rows.length}</span>
-            <span>${issueCnt > 0 ? `<b style="color:#dc2626;">🔴 ${issueCnt} lỗi</b>` : '<b style="color:#059669;">✔ Chưa có lỗi</b>'}</span>
-        </div>
-        <div class="focus-progress-track">
-            <div class="focus-progress-fill" style="width:${pct}%;"></div>
-        </div>
-
-        <div class="focus-card ${cardStatusCls}">
-            <div class="focus-card-meta">
-                <span class="focus-id-chip">Mục ${escapeHtml(id.replace(/_/g, '.'))}</span>
-                <span class="${statusChipCls}">${statusChipTxt}</span>
-            </div>
-
-            <div class="focus-card-title">${escapeHtml(shortTitle)}</div>
-
-            <div class="focus-helper-row">
-                ${specText ? `<button type="button" class="btn-focus-helper" onclick="focusToggleSpec()">ⓘ ${focusShowSpec ? 'Ẩn quy chuẩn' : 'Xem quy chuẩn'}</button>` : ''}
-                ${showSample ? `<button type="button" class="btn-focus-helper" onclick="openSampleModal('${id}')">👁️ Ảnh mẫu</button>` : ''}
-                ${id === '3_1_6' ? `<button type="button" class="btn-focus-helper" onclick="focusToggleDesk13()">📋 ${focusShowDesk13 ? 'Ẩn 13 vị trí' : '13 vị trí chuẩn'}</button>` : ''}
-            </div>
-
-            ${(focusShowSpec && specText) ? `<div class="focus-spec-box"><b>Quy chuẩn VAB:</b> ${escapeHtml(specText)}</div>` : ''}
-            ${desk13Html}
-            ${issueSummaryHtml}
-
-            <div class="focus-primary-grid">
-                <button type="button" class="btn-focus-big pass ${val === 'Đạt' && isVer ? 'active' : ''}" onclick="focusRate('${id}', 'Đạt')">
-                    ✔ ĐẠT
-                </button>
-                <button type="button" class="btn-focus-big fail ${val === 'Không đạt' ? 'active' : ''}" onclick="focusRate('${id}', 'Không đạt')">
-                    ✖ CÓ LỖI
-                </button>
-            </div>
-
-            <div class="focus-secondary-grid">
-                <button type="button" class="btn-focus-sec pending ${val === 'Đang khắc phục' ? 'active' : ''}" onclick="focusRate('${id}', 'Đang khắc phục')">
-                    ⏳ Đang xử lý
-                </button>
-                <button type="button" class="btn-focus-sec na ${val === 'K.Áp dụng' ? 'active' : ''}" onclick="focusRate('${id}', 'K.Áp dụng')">
-                    — Không có
-                </button>
-            </div>
-        </div>
-
-        <div class="focus-nav-bar">
-            <button type="button" class="btn-focus-nav" onclick="focusPrev()" ${focusCardIndex === 0 ? 'disabled' : ''}>← Câu trước</button>
-            <button type="button" class="btn-focus-nav" onclick="openAuditMap()">🗺️ Bản đồ</button>
-            <button type="button" class="btn-focus-nav" onclick="focusNext()" ${focusCardIndex >= rows.length - 1 ? 'disabled' : ''}>Câu sau →</button>
-        </div>
-
-        <button type="button" class="btn-stage-complete-next ${remaining === 0 ? 'blue-cta' : ''}" onclick="completeCurrentStageAndNext()">
-            ${finishBtnText}
-        </button>
-    `;
-}
-
-function focusToggleSpec() {
-    focusShowSpec = !focusShowSpec;
-    renderFocusCard();
-}
-
-function focusToggleDesk13() {
-    focusShowDesk13 = !focusShowDesk13;
-    renderFocusCard();
-}
-
-function focusPrev() {
-    if (focusCardIndex > 0) {
-        focusCardIndex--;
-        focusShowSpec = false;
-        focusShowDesk13 = false;
-        renderFocusCard();
-    }
-}
-
-function focusNext() {
-    const rows = getStageRows(currentActiveTab);
-    if (focusCardIndex < rows.length - 1) {
-        focusCardIndex++;
-        focusShowSpec = false;
-        focusShowDesk13 = false;
-        renderFocusCard();
-    }
-}
-
+function renderFocusCard() {}
+function focusToggleSpec() {}
+function focusToggleDesk13() {}
+function focusPrev() {}
+function focusNext() {}
 function focusRate(id, value) {
-    const rowBox = document.getElementById('row_box_' + id);
-    if (!rowBox) return;
-    let btnSel = '.btn-eval.pass';
-    if (value === 'Không đạt') btnSel = '.btn-eval.fail';
-    else if (value === 'Đang khắc phục') btnSel = '.btn-eval.pending';
-    else if (value === 'K.Áp dụng') btnSel = '.btn-eval.na';
-    const btn = rowBox.querySelector(btnSel);
-    if (!btn) return;
-
-    const isIssue = (value === 'Không đạt' || value === 'Đang khắc phục');
-    setRate(id, value, btn, true); // silentSheet = true để ta chủ động mở sheet kèm cờ auto-advance
-
-    if (isIssue) {
-        renderFocusCard();
-        openIssueBottomSheet(id, value, true);
-    } else {
-        const rows = getStageRows(currentActiveTab);
-        if (focusCardIndex < rows.length - 1) {
-            focusCardIndex++;
-            focusShowSpec = false;
-            focusShowDesk13 = false;
-            renderFocusCard();
-        } else {
-            renderFocusCard();
-            showToast("✅ Bạn đã tới câu cuối của chặng này!");
-        }
-    }
+    setRate(id, value, null, true);
 }
 
 // === VIÊN TÓM TẮT LỖI GỌN 1 DÒNG TRONG DANH SÁCH (#isum_${id}) ===

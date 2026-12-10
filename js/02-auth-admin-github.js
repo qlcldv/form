@@ -2,6 +2,20 @@
 // 02-auth-admin-github.js: Đăng nhập, Phân quyền RBAC, Start Hub, Admin Center, GitHub Sync
 // =========================================================================
 
+let lastLocalConfigTimestamp = 0;
+
+function isAdminAccessGranted() {
+    return !!(isAdminUnlocked || (currentUser && currentUser.role === 'admin'));
+}
+
+function touchLocalConfigTimestamp(ts) {
+    lastLocalConfigTimestamp = Number(ts) || Date.now();
+    if (systemSettings && typeof systemSettings === 'object') {
+        systemSettings._localUpdatedAt = lastLocalConfigTimestamp;
+        try { localStorage.setItem(SYS_SETTINGS_KEY, JSON.stringify(systemSettings)); } catch (e) {}
+    }
+}
+
 // === CÁC HÀM QUẢN TRỊ USER, ĐĂNG NHẬP & PHÂN QUYỀN (RBAC) ===
 function appendAuditLog(actionText) {
     try {
@@ -39,6 +53,7 @@ function renderAdminAuditLogs() {
 }
 
 function clearSystemAuditLogs() {
+    if (!isAdminAccessGranted()) return;
     openConfirmActionModal(
         "Xác nhận xóa Nhật ký hệ thống",
         "Bạn có chắc chắn muốn xóa toàn bộ <b>Nhật ký hoạt động &amp; Bảo mật</b> trên thiết bị này không?",
@@ -114,6 +129,7 @@ function importAdminMasterConfig(event) {
                 });
                 await idbSetItem(SAMPLE_IDB_KEY, sampleImagesCache);
             }
+            touchLocalConfigTimestamp();
             renderAllSectionsOnce();
             restoreStateObject(currentState);
             applySystemSettingsToDOM();
@@ -150,6 +166,7 @@ function loadRBACAndConfigFromStorage() {
         const rawSys = localStorage.getItem(SYS_SETTINGS_KEY);
         if (rawSys) systemSettings = Object.assign({}, systemSettings, JSON.parse(rawSys));
     } catch (e) {}
+    lastLocalConfigTimestamp = Number(systemSettings._localUpdatedAt) || 0;
     try {
         const rawUnits = localStorage.getItem(CUSTOM_UNITS_KEY);
         if (rawUnits) unitList = JSON.parse(rawUnits);
@@ -195,7 +212,7 @@ function renderLoginQuickChips() {
     if (!mount) return;
     const evaluators = usersDB.filter(u => u.active !== false && u.role !== 'admin');
     mount.innerHTML = evaluators.map(u =>
-        `<button type="button" class="quick-acc-btn" onclick="fillQuickLogin('${String(u.username || '').replace(/'/g, "\\'")}', '')">👤 ${escapeHtml(u.fullName)}</button>`
+        `<button type="button" class="quick-acc-btn" onclick="fillQuickLogin('${escapeJsInAttr(u.username || '')}', '')">👤 ${escapeHtml(u.fullName)}</button>`
     ).join('');
 }
 
@@ -234,9 +251,281 @@ async function handleLoginSubmit(e) {
     }
 
     errBox.style.display = 'none';
-    await setActiveSessionUser(found, { openHub: true });
+    await setActiveSessionUser(found, { openScreen: 'hub' });
     appendAuditLog(`Đăng nhập hệ thống (${found.role === 'admin' ? 'Admin' : 'User'})`);
     showToast(`👋 Xin chào ${found.fullName} (${found.role === 'admin' ? 'Quản trị viên' : 'Đánh giá viên'})!`);
+}
+
+// === LUỒNG 1-CHẠM KHÔNG CẦN ĐĂNG NHẬP MẬT KHẨU CHO CÁN BỘ ĐÁNH GIÁ (V2.1) ===
+async function initDefaultEvaluatorSession() {
+    let targetUser = null;
+    let resumeAudit = false;
+    try {
+        const rawSess = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (rawSess) {
+            const sess = JSON.parse(rawSess);
+            if (sess && sess.username) {
+                const found = usersDB.find(u => u.username.toLowerCase() === String(sess.username).toLowerCase() && u.active !== false);
+                if (found) {
+                    targetUser = found;
+                    resumeAudit = !!sess.inAudit;
+                }
+            }
+        }
+    } catch (e) {}
+
+    if (!targetUser) {
+        targetUser = usersDB.find(u => u.active !== false && u.role !== 'admin')
+            || usersDB.find(u => u.active !== false)
+            || usersDB[0]
+            || null;
+    }
+
+    if (targetUser) {
+        await setActiveSessionUser(targetUser, {
+            resumeAuditIfPossible: resumeAudit,
+            openScreen: 'hub'
+        });
+    } else {
+        setAppScreen('hub');
+    }
+}
+
+function openEvaluatorPickerModal() {
+    const listEl = document.getElementById('evaluator_picker_list');
+    const modal = document.getElementById('evaluatorPickerModal');
+    if (!listEl || !modal) return;
+
+    let evaluators = usersDB.filter(u => u.active !== false && u.role !== 'admin');
+    if (evaluators.length === 0) {
+        evaluators = usersDB.filter(u => u.active !== false);
+    }
+    const curUsername = (currentUser && currentUser.username) ? currentUser.username.toLowerCase() : '';
+    listEl.innerHTML = evaluators.map(u => {
+        const isCurrent = curUsername && u.username.toLowerCase() === curUsername;
+        return `
+            <button type="button" class="eval-picker-item${isCurrent ? ' active' : ''}" onclick="selectEvaluatorFromPicker('${escapeJsInAttr(u.username)}')">
+                <div style="text-align:left; min-width:0;">
+                    <div style="font-weight:700; font-size:13.5px; color:#0f172a;">👤 ${escapeHtml(u.fullName)}</div>
+                    <div style="font-size:11.5px; color:#64748b;">${escapeHtml(u.title || 'Cán bộ đánh giá CLDV')}</div>
+                </div>
+                <span style="font-size:12px; font-weight:800; color:${isCurrent ? '#059669' : '#94a3b8'};">${isCurrent ? '✔ Đang chọn' : 'Chọn ➔'}</span>
+            </button>
+        `;
+    }).join('');
+    modal.style.display = 'flex';
+}
+
+function closeEvaluatorPickerModal() {
+    const modal = document.getElementById('evaluatorPickerModal');
+    if (modal) modal.style.display = 'none';
+}
+
+async function selectEvaluatorFromPicker(username) {
+    const target = usersDB.find(u => u.username.toLowerCase() === String(username || '').toLowerCase() && u.active !== false);
+    if (!target) return;
+
+    if (isAuditSessionActive && currentUser && currentUser.username.toLowerCase() !== target.username.toLowerCase()) {
+        saveDraft();
+    }
+
+    currentUser = target;
+    isAdminUnlocked = (target.role === 'admin');
+    adminInlineEditActive = false;
+    persistSessionState();
+
+    const hubName = document.getElementById('hub_user_name');
+    if (hubName) hubName.innerText = target.fullName;
+    const mobName = document.getElementById('mob_menu_user_name');
+    if (mobName) mobName.innerText = target.fullName;
+    const curDisp = document.getElementById('cur_user_display_name');
+    if (curDisp) curDisp.innerText = target.fullName;
+
+    syncEvaluatorDropdownFromUsersDB();
+    const hubUser = document.getElementById('hub_inp_user');
+    if (hubUser) hubUser.value = target.fullName;
+    const inpUser = document.getElementById('inp_user');
+    if (inpUser) inpUser.value = target.fullName;
+
+    applyUserPermissionsToUI();
+    closeEvaluatorPickerModal();
+
+    if (isAuditSessionActive) {
+        if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
+        if (typeof updateTopbarV2 === 'function') updateTopbarV2();
+        if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200);
+    } else {
+        await refreshStartHubUI();
+    }
+    showToast(`👤 Đã chọn Cán bộ đánh giá: ${target.fullName}`);
+}
+
+function onHubEvaluatorSelectChange(fullName) {
+    const clean = String(fullName || '').trim();
+    if (!clean) return;
+    const match = usersDB.find(u => u.active !== false && u.fullName.toLowerCase() === clean.toLowerCase());
+    if (match) {
+        if (!currentUser || currentUser.username.toLowerCase() !== match.username.toLowerCase()) {
+            selectEvaluatorFromPicker(match.username);
+        }
+    } else {
+        const inpUser = document.getElementById('inp_user');
+        if (inpUser) inpUser.value = clean;
+    }
+}
+
+// === MỞ KHÓA QUẢN TRỊ ADMIN RIÊNG BIỆT ===
+function openAdminAccessModal() {
+    if (isAdminAccessGranted()) {
+        openAdminCenterModal();
+        return;
+    }
+    const modal = document.getElementById('adminUnlockModal');
+    const pwdEl = document.getElementById('adm_unlock_pwd');
+    const errEl = document.getElementById('adm_unlock_err');
+    if (pwdEl) {
+        pwdEl.value = '';
+        pwdEl.type = 'password';
+    }
+    if (errEl) {
+        errEl.style.display = 'none';
+        errEl.innerText = '';
+    }
+    if (modal) {
+        modal.style.display = 'flex';
+        setTimeout(() => { if (pwdEl) pwdEl.focus(); }, 60);
+    }
+}
+
+function closeAdminUnlockModal() {
+    const modal = document.getElementById('adminUnlockModal');
+    const pwdEl = document.getElementById('adm_unlock_pwd');
+    const errEl = document.getElementById('adm_unlock_err');
+    if (modal) modal.style.display = 'none';
+    if (pwdEl) pwdEl.value = '';
+    if (errEl) errEl.style.display = 'none';
+}
+
+function handleAdminUnlockSubmit(e) {
+    if (e) e.preventDefault();
+    const pwdEl = document.getElementById('adm_unlock_pwd');
+    const errEl = document.getElementById('adm_unlock_err');
+    const pwd = (pwdEl?.value || '').trim();
+
+    const adminAccounts = usersDB.filter(acc => acc.active !== false && acc.role === 'admin');
+    const matchedAdmin = adminAccounts.find(acc => verifyPassword(pwd, acc.password));
+    if (!matchedAdmin) {
+        if (errEl) {
+            errEl.innerText = '❌ Mật khẩu Quản trị Admin không chính xác!';
+            errEl.style.display = 'block';
+        }
+        if (pwdEl) {
+            pwdEl.focus();
+            pwdEl.select();
+        }
+        return;
+    }
+
+    if (matchedAdmin.password && !String(matchedAdmin.password).startsWith('sha256:')) {
+        matchedAdmin.password = hashPassword(pwd);
+        saveUsersDB();
+    }
+
+    isAdminUnlocked = true;
+    const hubRole = document.getElementById('hub_user_role_tag');
+    if (hubRole) {
+        hubRole.innerText = '🔓 ADMIN';
+        hubRole.classList.add('admin');
+    }
+    const mobAdminToggleRow = document.getElementById('mob_admin_edit_toggle_row');
+    if (mobAdminToggleRow && systemSettings.showQuickEditOnRow !== false) {
+        mobAdminToggleRow.style.display = 'flex';
+    }
+
+    applyUserPermissionsToUI();
+    closeAdminUnlockModal();
+    appendAuditLog(`Mở khóa quyền Quản trị Admin (${matchedAdmin.username})`);
+    showToast('🔓 Đã mở khóa quyền Quản trị Admin!');
+    openAdminCenterModal();
+}
+
+// === TÌM KIẾM ĐVKD KHÔNG DẤU 1 CHẠM TRÊN MÀN HÌNH 1 (START HUB) ===
+function updateHubNetworkStatusUI() {
+    const pill = document.getElementById('hub_net_status_pill');
+    if (!pill) return;
+    const isOnline = (typeof navigator === 'undefined') ? true : (navigator.onLine !== false);
+    if (isOnline) {
+        pill.innerText = '🟢 Sẵn sàng';
+        pill.style.color = '#047857';
+    } else {
+        pill.innerText = '🟠 Ngoại tuyến (Lưu trên máy)';
+        pill.style.color = '#c2410c';
+    }
+}
+
+function onHubUnitSearchInput(val) {
+    const inp = document.getElementById('hub_inp_dvkd');
+    const clrBtn = document.getElementById('btn_clear_hub_dvkd');
+    const text = String(val || '');
+    if (inp) inp.classList.remove('hub-field-error');
+    if (clrBtn) clrBtn.style.display = text.trim().length > 0 ? 'inline-flex' : 'none';
+    renderHubUnitChips(text);
+}
+
+function clearHubUnitSearch() {
+    const inp = document.getElementById('hub_inp_dvkd');
+    const clrBtn = document.getElementById('btn_clear_hub_dvkd');
+    if (inp) {
+        inp.value = '';
+        inp.classList.remove('hub-field-error');
+        inp.focus();
+    }
+    if (clrBtn) clrBtn.style.display = 'none';
+    renderHubUnitChips('');
+}
+
+function renderHubUnitChips(query = '') {
+    const wrap = document.getElementById('hub_unit_chips_wrap');
+    if (!wrap) return;
+    const qNorm = normalizeVN(query);
+    let matches = [];
+    if (!qNorm) {
+        matches = unitList.slice(0, 8);
+    } else {
+        const startsMatches = [];
+        const containsMatches = [];
+        unitList.forEach(u => {
+            const uNorm = normalizeVN(u);
+            if (uNorm.startsWith(qNorm) || uNorm.split(' ').some(w => w.startsWith(qNorm))) {
+                startsMatches.push(u);
+            } else if (uNorm.includes(qNorm)) {
+                containsMatches.push(u);
+            }
+        });
+        matches = startsMatches.concat(containsMatches).slice(0, 8);
+    }
+
+    if (matches.length === 0) {
+        wrap.innerHTML = `<span style="font-size:11.5px; color:#64748b; padding:2px 0;">Không có trong danh mục — bấm "Bắt đầu đánh giá" để dùng tên ĐVKD bạn vừa nhập.</span>`;
+        return;
+    }
+
+    const curVal = (document.getElementById('hub_inp_dvkd')?.value || '').trim().toLowerCase();
+    wrap.innerHTML = matches.map(u => {
+        const isSel = curVal && curVal === u.toLowerCase();
+        return `<button type="button" class="unit-chip-btn${isSel ? ' active' : ''}" onclick="pickHubUnitChip('${escapeJsInAttr(u)}')">${escapeHtml(u)}</button>`;
+    }).join('');
+}
+
+function pickHubUnitChip(unitName) {
+    const inp = document.getElementById('hub_inp_dvkd');
+    const clrBtn = document.getElementById('btn_clear_hub_dvkd');
+    if (inp) {
+        inp.value = unitName;
+        inp.classList.remove('hub-field-error');
+    }
+    if (clrBtn) clrBtn.style.display = unitName ? 'inline-flex' : 'none';
+    renderHubUnitChips(unitName);
 }
 
 let isAuditSessionActive = false;
@@ -297,8 +586,12 @@ function setAppScreen(screenName, options = {}) {
         if (jumpEl) jumpEl.style.display = 'none';
         document.body.classList.remove('login-locked');
         persistSessionState();
-        if (!options.preserveSubView && typeof openAuditMap === 'function') {
-            openAuditMap(true);
+        if (!options.preserveSubView) {
+            if (typeof switchAuditZone === 'function') {
+                switchAuditZone(lastCriteriaZone || 1);
+            } else if (typeof openAuditMap === 'function') {
+                openAuditMap(true);
+            }
         } else if (typeof syncFabVisibility === 'function') {
             syncFabVisibility();
         }
@@ -317,19 +610,59 @@ function setAppScreen(screenName, options = {}) {
     }
 }
 
+function getDraftTimestampMs(d) {
+    if (!d || typeof d !== 'object') return 0;
+    if (typeof d.savedAtMs === 'number' && !Number.isNaN(d.savedAtMs)) return d.savedAtMs;
+    if (typeof d.savedAt === 'number' && !Number.isNaN(d.savedAt)) return d.savedAt;
+    const fullStr = String(d.savedDateFull || '').trim();
+    if (fullStr) {
+        const m1 = fullStr.match(/(\d{1,2}):(\d{2}):(\d{2})[\s,]+(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (m1) {
+            return new Date(Number(m1[6]), Number(m1[5]) - 1, Number(m1[4]), Number(m1[1]), Number(m1[2]), Number(m1[3])).getTime();
+        }
+        const m2 = fullStr.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})[\s,]+(\d{1,2}):(\d{2}):(\d{2})/);
+        if (m2) {
+            return new Date(Number(m2[3]), Number(m2[2]) - 1, Number(m2[1]), Number(m2[4]), Number(m2[5]), Number(m2[6])).getTime();
+        }
+        const parsed = Date.parse(fullStr);
+        if (!Number.isNaN(parsed)) return parsed;
+    }
+    const timeStr = String(d.savedAt || '').trim();
+    const mt = timeStr.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    if (mt) {
+        const base = (d.date && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) ? d.date.split('-').map(Number) : null;
+        const now = new Date();
+        const y = base ? base[0] : now.getFullYear();
+        const mo = base ? base[1] - 1 : now.getMonth();
+        const da = base ? base[2] : now.getDate();
+        return new Date(y, mo, da, Number(mt[1]), Number(mt[2]), Number(mt[3] || 0)).getTime();
+    }
+    return 0;
+}
+
 async function readUserDraftRaw(username) {
     const key = getUserDraftKey(username);
     if (!key) return null;
+    let idbData = null;
+    let lsData = null;
     try {
-        let data = await idbGetItem(key);
-        if (!data) {
-            const raw = localStorage.getItem(key);
-            if (raw) data = JSON.parse(raw);
+        const rawIdb = await idbGetItem(key);
+        if (rawIdb && typeof rawIdb === 'object') idbData = rawIdb;
+    } catch (e) {}
+    try {
+        const rawLs = localStorage.getItem(key);
+        if (rawLs) {
+            const parsed = JSON.parse(rawLs);
+            if (parsed && typeof parsed === 'object') lsData = parsed;
         }
-        return (data && typeof data === 'object') ? data : null;
-    } catch (e) {
-        return null;
+    } catch (e) {}
+
+    if (idbData && lsData) {
+        const idbTs = getDraftTimestampMs(idbData);
+        const lsTs = getDraftTimestampMs(lsData);
+        return lsTs > idbTs ? lsData : idbData;
     }
+    return idbData || lsData || null;
 }
 
 function clearUserDraftStorage(username) {
@@ -348,14 +681,134 @@ function hasMeaningfulDraft(data) {
     return hasDvkd || hasErr || hasStaff || hasVerified;
 }
 
+function computeSummaryMetricsFromDraft(draftObj) {
+    const baseScore = systemSettings.baseScore || 100;
+    const secToggles = (draftObj && draftObj.secToggles && typeof draftObj.secToggles === 'object') ? draftObj.secToggles : {};
+    const isSecEnabled = (secKey) => !secToggles[secKey] || secToggles[secKey].status === 'Yes';
+    const isCsvcEval = isSecEnabled('csvc');
+    const isStaffEval = !!(secToggles.staff && secToggles.staff.status === 'Yes');
+
+    const rawErrors = Array.isArray(draftObj?.errorList) ? draftObj.errorList : [];
+    const activeErrors = isCsvcEval
+        ? rawErrors.filter(e => !e || !e.linkedCriteriaId || isSecEnabled(getSecKeyForCriterionId(e.linkedCriteriaId)))
+        : [];
+    const rawStaff = Array.isArray(draftObj?.staffList) ? draftObj.staffList : [];
+    const activeStaff = isStaffEval ? rawStaff : [];
+
+    let csvcDeductPoints = 0;
+    let failDeductCount = 0;
+    let failRemindCount = 0;
+    let followUpCount = 0;
+    activeErrors.forEach(err => {
+        if (!err) return;
+        if (err.type === 'Ghi nhận trừ điểm tuân thủ') {
+            failDeductCount++;
+            if (err.detail) {
+                const m = String(err.detail).match(/(\d+)/);
+                if (m) csvcDeductPoints += parseInt(m[1], 10);
+            }
+        } else if (err.type === 'Nhắc nhở (không trừ điểm)') {
+            failRemindCount++;
+        } else {
+            followUpCount++;
+        }
+    });
+
+    let staffDeductPoints = 0;
+    let staffDeductCount = 0;
+    let staffRemindCount = 0;
+    activeStaff.forEach(st => {
+        if (!st) return;
+        if (st.levelType === 'Ghi nhận trừ điểm tuân thủ') {
+            staffDeductCount++;
+            failDeductCount++;
+            if (st.levelDetail) {
+                const mPt = String(st.levelDetail).match(/(\d+)/);
+                if (mPt) staffDeductPoints += parseInt(mPt[1], 10);
+            }
+        } else if (st.levelType === 'Nhắc nhở (không trừ điểm)') {
+            staffRemindCount++;
+            failRemindCount++;
+        } else {
+            followUpCount++;
+        }
+    });
+
+    let totalApplicable = 0;
+    let totalNA = 0;
+    let passedCount = 0;
+    let totalFail = 0;
+    let pendingCount = 0;
+
+    const critStates = (draftObj && draftObj.criteriaStates && typeof draftObj.criteriaStates === 'object') ? draftObj.criteriaStates : null;
+    if (critStates && Object.keys(critStates).length > 0) {
+        Object.keys(critStates).forEach(rid => {
+            const secKey = getSecKeyForCriterionId(rid);
+            if (!isSecEnabled(secKey)) return;
+            const st = critStates[rid];
+            const val = (typeof st === 'object' && st !== null) ? (st.val || 'Đạt') : (st || 'Đạt');
+            if (val === 'K.Áp dụng' || val === 'Không có') {
+                totalNA++;
+            } else {
+                totalApplicable++;
+                if (val === 'Không đạt') totalFail++;
+                else if (val === 'Đang khắc phục') pendingCount++;
+                else passedCount++;
+            }
+        });
+    } else {
+        activeErrors.forEach(e => {
+            if (e && e.evalState === 'Đang khắc phục') pendingCount++;
+            else totalFail++;
+        });
+    }
+
+    const totalDeductPoints = csvcDeductPoints + staffDeductPoints;
+    const remainingScore = Math.max(0, baseScore - totalDeductPoints);
+    const complianceRate = totalApplicable > 0 ? Math.round((passedCount / totalApplicable) * 100) : 100;
+
+    const t95 = Math.round(baseScore * 0.95);
+    const t85 = Math.round(baseScore * 0.85);
+    const t75 = Math.round(baseScore * 0.75);
+    let rankLabel = `Đạt chuẩn Tốt (≥ ${t95} điểm)`;
+    if (remainingScore < t75) rankLabel = `Cần chấn chỉnh & khắc phục (< ${t75} điểm)`;
+    else if (remainingScore < t85) rankLabel = `Đạt mức Khá (${t75} - ${t85 - 1} điểm)`;
+    else if (remainingScore < t95) rankLabel = `Đạt mức Tốt (${t85} - ${t95 - 1} điểm)`;
+
+    return {
+        baseScore,
+        score: remainingScore,
+        remainingScore,
+        totalDeductPoints,
+        failDeductCount,
+        failRemindCount,
+        followUpCount,
+        staffDeductPoints,
+        staffDeductCount,
+        staffRemindCount,
+        staffCount: activeStaff.length,
+        totalFail,
+        failCount: totalFail,
+        pendingCount,
+        passedCount,
+        totalApplicable,
+        totalNA,
+        complianceRate,
+        rankLabel
+    };
+}
+
 function archiveDraftObjectToBasket(draftObj) {
     if (!draftObj || !draftObj.dvkd || !String(draftObj.dvkd).trim()) return false;
     const dvkd = String(draftObj.dvkd).trim();
     const dateVal = draftObj.date || getLocalDateISO(0);
     const key = `${dvkd}__${dateVal}`;
     const basket = getUnitBasket();
+    const summaryMetrics = computeSummaryMetricsFromDraft(draftObj);
     const item = Object.assign({}, draftObj, {
+        summaryMetrics,
         ownerUsername: currentUser ? currentUser.username : (draftObj.ownerUsername || 'guest'),
+        ownerFullName: currentUser ? currentUser.fullName : (draftObj.user || draftObj.ownerFullName || ''),
         savedAt: draftObj.savedAt || new Date().toLocaleTimeString('vi-VN'),
         savedDateFull: draftObj.savedDateFull || new Date().toLocaleString('vi-VN')
     });
@@ -367,18 +820,22 @@ function archiveDraftObjectToBasket(draftObj) {
 
 async function refreshStartHubUI() {
     if (!currentUser) return;
-    const isAdmin = currentUser.role === 'admin';
+    const isAdmin = isAdminAccessGranted();
     const hubName = document.getElementById('hub_user_name');
     const hubRole = document.getElementById('hub_user_role_tag');
     const hubAdminBtn = document.getElementById('hub_btn_admin');
     if (hubName) hubName.innerText = currentUser.fullName;
     if (hubRole) {
-        hubRole.innerText = isAdmin ? 'ADMIN' : 'USER';
+        hubRole.innerText = isAdmin ? '🔓 ADMIN' : '🔒 ADMIN';
         hubRole.classList.toggle('admin', isAdmin);
     }
-    if (hubAdminBtn) hubAdminBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+    if (hubAdminBtn) {
+        hubAdminBtn.style.display = 'inline-flex';
+        hubAdminBtn.innerHTML = isAdmin ? '🔓 Quản trị Admin' : '🔒 Quản trị Admin';
+    }
     updateUnitCountBadgeUI();
     updateBasketCountBadge();
+    updateHubNetworkStatusUI();
 
     // Đồng bộ ngày mặc định hôm nay & cán bộ đánh giá
     const hubDate = document.getElementById('hub_inp_date');
@@ -387,10 +844,13 @@ async function refreshStartHubUI() {
     if (hubUser) {
         syncEvaluatorDropdownFromUsersDB();
         hubUser.value = currentUser.fullName;
-        hubUser.disabled = (!isAdmin && systemSettings.lockEvaluatorName !== false);
+        hubUser.disabled = false;
     }
     const hubDvkd = document.getElementById('hub_inp_dvkd');
     if (hubDvkd) hubDvkd.classList.remove('hub-field-error');
+    const clrBtn = document.getElementById('btn_clear_hub_dvkd');
+    if (clrBtn) clrBtn.style.display = (hubDvkd && hubDvkd.value.trim()) ? 'inline-flex' : 'none';
+    renderHubUnitChips(hubDvkd ? hubDvkd.value : '');
 
     // Kiểm tra xem tài khoản NÀY có phiếu làm dở không
     const draft = await readUserDraftRaw(currentUser.username);
@@ -402,6 +862,7 @@ async function refreshStartHubUI() {
         const errCnt = Array.isArray(draft.errorList) ? draft.errorList.length : 0;
         const stfCnt = Array.isArray(draft.staffList) ? draft.staffList.length : 0;
         const verCnt = draft.verifiedCriteriaMap ? Object.keys(draft.verifiedCriteriaMap).filter(k => draft.verifiedCriteriaMap[k]).length : 0;
+        const totalCrit = document.querySelectorAll('.val-storage').length || 70;
         const totalIssues = errCnt + stfCnt;
 
         const dvkdEl = document.getElementById('hub_resume_dvkd');
@@ -412,7 +873,7 @@ async function refreshStartHubUI() {
         if (metaEl) {
             metaEl.innerHTML = `
                 <span class="hub-resume-pill ${totalIssues > 0 ? 'warn' : 'ok'}">${totalIssues > 0 ? `⚠️ ${totalIssues} tồn tại` : '✔ Chưa có lỗi'}</span>
-                <span class="hub-resume-pill">👁️ Đã kiểm ${verCnt} mục</span>
+                <span class="hub-resume-pill">✓ Đã kiểm ${verCnt}/${totalCrit}</span>
                 ${draft.savedAt ? `<span class="hub-resume-pill">💾 Lưu lúc ${escapeHtml(draft.savedAt)}</span>` : ''}
             `;
         }
@@ -452,8 +913,14 @@ function startNewAuditFromHub() {
         if (btn) btn.innerText = 'Sửa ▼';
 
         if (dvkdInput) dvkdInput.value = '';
+        const clrBtn = document.getElementById('btn_clear_hub_dvkd');
+        if (clrBtn) clrBtn.style.display = 'none';
         _cachedHubDraft = null;
-        setAppScreen('audit');
+        lastCriteriaZone = 1;
+        setAppScreen('audit', { preserveSubView: true });
+        if (typeof switchAuditZone === 'function') {
+            switchAuditZone(1);
+        }
         saveDraft();
         showToast(`🚀 Bắt đầu đánh giá ${newDvkd}!`);
     };
@@ -487,7 +954,10 @@ async function resumeUserDraftFromHub() {
     const btn = document.getElementById('unit_toggle_btn');
     if (card) card.classList.remove('expanded');
     if (btn) btn.innerText = 'Sửa ▼';
-    setAppScreen('audit');
+    setAppScreen('audit', { preserveSubView: true });
+    if (typeof switchAuditZone === 'function') {
+        switchAuditZone(1);
+    }
     showToast(`▶ Đang tiếp tục chấm: ${document.getElementById('inp_dvkd').value || 'Phiếu nháp'}!`);
 }
 
@@ -523,7 +993,7 @@ function discardUserDraftFromHub() {
 
 function backToStartHubScreen() {
     if (!currentUser) {
-        setAppScreen('login');
+        initDefaultEvaluatorSession();
         return;
     }
     if (isAuditSessionActive) {
@@ -534,6 +1004,7 @@ function backToStartHubScreen() {
 
 async function setActiveSessionUser(userObj, options = {}) {
     currentUser = userObj;
+    isAdminUnlocked = !!(userObj && userObj.role === 'admin');
     adminInlineEditActive = false;
     applyUserPermissionsToUI();
 
@@ -544,13 +1015,15 @@ async function setActiveSessionUser(userObj, options = {}) {
             const btn = document.getElementById('unit_toggle_btn');
             if (card) card.classList.remove('expanded');
             if (btn) btn.innerText = 'Sửa ▼';
-            setAppScreen('audit');
+            setAppScreen('audit', { preserveSubView: true });
+            if (typeof switchAuditZone === 'function') {
+                switchAuditZone(lastCriteriaZone || 1);
+            }
             return;
         }
     }
-    // Mặc định khi vừa đăng nhập mới: đưa về form trắng nền & mở Màn hình 2 (Khởi tạo phiên chấm)
     confirmClearDraft(true, false);
-    setAppScreen('hub');
+    setAppScreen(options.openScreen || 'hub');
 }
 
 function logoutCurrentUser() {
@@ -561,10 +1034,12 @@ function logoutCurrentUser() {
     closeAdminCenterModal();
     closeMobileMenuSheet();
     currentUser = null;
+    isAdminUnlocked = false;
     adminInlineEditActive = false;
     _cachedHubDraft = null;
     try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
-    document.getElementById('login_password').value = '';
+    const lp = document.getElementById('login_password');
+    if (lp) lp.value = '';
     confirmClearDraft(true, false);
     setAppScreen('login');
     showToast("🚪 Đã đăng xuất khỏi phiên làm việc!");
@@ -619,7 +1094,7 @@ function toggleMobileSearchBar(forceState) {
 }
 
 function toggleAdminInlineEditMode(forceState) {
-    if (!currentUser || currentUser.role !== 'admin') return;
+    if (!isAdminAccessGranted()) return;
     if (systemSettings.showQuickEditOnRow === false) {
         adminInlineEditActive = false;
         showToast("ℹ️ Chế độ sửa nhanh trên từng dòng đang bị tắt trong Cài đặt chung!");
@@ -645,7 +1120,7 @@ function toggleAdminInlineEditMode(forceState) {
 
 function applyUserPermissionsToUI() {
     if (!currentUser) return;
-    const isAdmin = currentUser.role === 'admin';
+    const isAdmin = isAdminAccessGranted();
     const perms = currentUser.perms || { eval: true, skipSec: true, batchPass: true, basketDel: true, editSample: false, printPdf: true, allowedSecs: [1,2,3,4,5,6] };
 
     const canQuickEdit = isAdmin && systemSettings.showQuickEditOnRow !== false;
@@ -656,8 +1131,19 @@ function applyUserPermissionsToUI() {
     const roleTag = document.getElementById('cur_user_role_tag');
     if (dispName) dispName.innerText = currentUser.fullName;
     if (roleTag) {
-        roleTag.innerText = isAdmin ? 'ADMIN' : 'USER';
+        roleTag.innerText = isAdmin ? '🔓 ADMIN' : 'CBCQ';
         roleTag.classList.toggle('admin', isAdmin);
+    }
+
+    const hubRole = document.getElementById('hub_user_role_tag');
+    if (hubRole) {
+        hubRole.innerText = isAdmin ? '🔓 ADMIN' : '🔒 ADMIN';
+        hubRole.classList.toggle('admin', isAdmin);
+    }
+    const hubAdminBtn = document.getElementById('hub_btn_admin');
+    if (hubAdminBtn) {
+        hubAdminBtn.style.display = 'inline-flex';
+        hubAdminBtn.innerHTML = isAdmin ? '🔓 Quản trị Admin' : '🔒 Quản trị Admin';
     }
 
     // Đồng bộ tên & vai trò trong Menu Mobile
@@ -665,7 +1151,7 @@ function applyUserPermissionsToUI() {
     const mobRole = document.getElementById('mob_menu_role_tag');
     if (mobName) mobName.innerText = currentUser.fullName;
     if (mobRole) {
-        mobRole.innerText = isAdmin ? 'ADMIN' : 'USER';
+        mobRole.innerText = isAdmin ? '🔓 ADMIN' : 'CBCQ';
         mobRole.classList.toggle('admin', isAdmin);
     }
 
@@ -674,13 +1160,16 @@ function applyUserPermissionsToUI() {
     const btnToggleInline = document.getElementById('btn_toggle_admin_inline_edit');
     if (btnToggleInline) btnToggleInline.style.display = canQuickEdit ? 'inline-flex' : 'none';
     const mobAdminBtn = document.getElementById('mob_menu_admin_btn');
-    if (mobAdminBtn) mobAdminBtn.style.display = isAdmin ? 'flex' : 'none';
+    if (mobAdminBtn) {
+        mobAdminBtn.style.display = 'flex';
+        mobAdminBtn.innerHTML = isAdmin ? '<span>🔓</span><span>Quản trị Admin</span>' : '<span>🔒</span><span>Quản trị Admin</span>';
+    }
     const mobAdminToggleRow = document.getElementById('mob_admin_edit_toggle_row');
     if (mobAdminToggleRow) mobAdminToggleRow.style.display = canQuickEdit ? 'flex' : 'none';
     const mobChkInline = document.getElementById('mob_chk_admin_inline_edit');
     if (mobChkInline) mobChkInline.checked = canQuickEdit && adminInlineEditActive;
 
-    // Tự động gán Đánh giá viên theo tài khoản đang đăng nhập (nếu ô Đánh giá viên đang trống hoặc đang bật chế độ khóa tên)
+    // Tự động gán Đánh giá viên theo tài khoản đang chọn
     const inpUser = document.getElementById('inp_user');
     if (inpUser) {
         const curVal = inpUser.value;
@@ -726,17 +1215,26 @@ function applyUserPermissionsToUI() {
         btnAddManualErr.style.display = (isAdmin || perms.addManualErr !== false) ? 'inline-block' : 'none';
     }
 
-    // Phân quyền Khu vực được phép đánh giá (ánh xạ sang 9 chặng hướng dẫn)
+    // Phân quyền 5 Khu vực trên thanh tab V2.1
     const allowedSecs = perms.allowedSecs || [1,2,3,4,5,6];
-    const allowedSteps = [];
-    AUDIT_STAGES.forEach(st => {
-        const tabBtn = document.getElementById('tab_btn_' + st.step);
-        const isAllowed = isAdmin || allowedSecs.includes(st.permSec);
-        if (tabBtn) tabBtn.style.display = isAllowed ? 'inline-flex' : 'none';
-        if (isAllowed) allowedSteps.push(st.step);
+    document.querySelectorAll('.v2-area-tab[data-zone]').forEach(tabBtn => {
+        const zNum = parseInt(tabBtn.getAttribute('data-zone'), 10);
+        const isAllowed = isAdmin || allowedSecs.includes(zNum);
+        tabBtn.style.display = isAllowed ? 'inline-flex' : 'none';
     });
-    if (!isAdmin && !allowedSteps.includes(currentActiveTab) && allowedSteps.length > 0) {
-        switchStepTab(allowedSteps[0]);
+
+    // Tương thích ngược 9 chặng cũ (nếu còn tồn tại trên DOM)
+    if (typeof AUDIT_STAGES !== 'undefined' && Array.isArray(AUDIT_STAGES)) {
+        const allowedSteps = [];
+        AUDIT_STAGES.forEach(st => {
+            const tabBtn = document.getElementById('tab_btn_' + st.step);
+            const isAllowed = isAdmin || allowedSecs.includes(st.permSec);
+            if (tabBtn) tabBtn.style.display = isAllowed ? 'inline-flex' : 'none';
+            if (isAllowed) allowedSteps.push(st.step);
+        });
+        if (!isAdmin && !allowedSteps.includes(currentActiveTab) && allowedSteps.length > 0 && typeof switchStepTab === 'function') {
+            switchStepTab(allowedSteps[0]);
+        }
     }
     updateBasketCountBadge();
 }
@@ -748,7 +1246,7 @@ function openUserProfileModal() {
     if (sumBox) {
         sumBox.innerHTML = `
             <div><b>Họ và tên:</b> ${escapeHtml(currentUser.fullName)}</div>
-            <div><b>Username:</b> <code>${escapeHtml(currentUser.username)}</code> • <b>Vai trò:</b> ${currentUser.role === 'admin' ? '👑 Quản trị viên (Admin)' : '👤 Đánh giá viên'}</div>
+            <div><b>Username:</b> <code>${escapeHtml(currentUser.username)}</code> • <b>Vai trò:</b> ${isAdminAccessGranted() ? '👑 Quản trị viên (Admin)' : '👤 Đánh giá viên'}</div>
             <div><b>Chức danh:</b> ${escapeHtml(currentUser.title || 'Chuyên viên')}</div>
             <div style="margin-top:4px; color:#0052cc; font-size:11.5px;">
                 <b>Khu vực được phân quyền:</b> Mục ${(p.allowedSecs || [1,2,3,4,5,6]).join(', ')}
@@ -776,6 +1274,7 @@ function changeCurrentUserPassword() {
         usersDB[idx].password = hashed;
         currentUser.password = hashed;
         saveUsersDB();
+        touchLocalConfigTimestamp();
         appendAuditLog("Đổi mật khẩu cá nhân (SHA-256 cục bộ)");
         closeUserProfileModal();
         showToast("🔑 Đã mã hóa & cập nhật mật khẩu mới trên thiết bị này!");
@@ -784,7 +1283,7 @@ function changeCurrentUserPassword() {
 
 // === TRUNG TÂM QUẢN TRỊ ADMIN (5 TABS) ===
 function openAdminCenterModal() {
-    if (!currentUser || currentUser.role !== 'admin') {
+    if (!isAdminAccessGranted()) {
         showToast("⛔ Chỉ tài khoản Admin mới có quyền truy cập Trung tâm Quản trị!");
         return;
     }
@@ -907,12 +1406,19 @@ async function applyMasterCloudConfig(pkg, forceReRender = false) {
     }
     if (pkg.systemSettings && typeof pkg.systemSettings === 'object') {
         systemSettings = Object.assign({}, systemSettings, pkg.systemSettings);
+        if (pkg.timestamp) {
+            lastLocalConfigTimestamp = Number(pkg.timestamp) || lastLocalConfigTimestamp;
+            systemSettings._localUpdatedAt = lastLocalConfigTimestamp;
+        }
         try { localStorage.setItem(SYS_SETTINGS_KEY, JSON.stringify(systemSettings)); } catch (e) {}
+    } else if (pkg.timestamp) {
+        touchLocalConfigTimestamp(Number(pkg.timestamp));
     }
     if (Array.isArray(pkg.unitList) && pkg.unitList.length > 0) {
         unitList = pkg.unitList;
         try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(unitList)); } catch (e) {}
         updateUnitCountBadgeUI();
+        if (!isAuditSessionActive) renderHubUnitChips(document.getElementById('hub_inp_dvkd')?.value || '');
     }
     if (pkg.customSamples && typeof pkg.customSamples === 'object') {
         let hasNewSample = false;
@@ -944,6 +1450,14 @@ async function applyMasterCloudConfig(pkg, forceReRender = false) {
 }
 
 async function pullConfigFromCloud(showNotification = false) {
+    if (!showNotification && isAuditSessionActive) {
+        try {
+            if (hasMeaningfulDraft(collectCurrentFormState())) {
+                return false;
+            }
+        } catch (e) {}
+    }
+
     const badge = document.getElementById('gh_sync_status_badge');
     const s = getGitHubRepoSettings();
     const configPath = s.path || 'config.json';
@@ -961,6 +1475,15 @@ async function pullConfigFromCloud(showNotification = false) {
             if (timer) clearTimeout(timer);
             if (res.ok) {
                 const cloudData = await res.json();
+                const cloudTs = Number(cloudData && cloudData.timestamp) || 0;
+                if (!showNotification && cloudTs > 0 && lastLocalConfigTimestamp > 0 && cloudTs < lastLocalConfigTimestamp) {
+                    return false;
+                }
+                if (!showNotification && isAuditSessionActive) {
+                    try {
+                        if (hasMeaningfulDraft(collectCurrentFormState())) return false;
+                    } catch (e) {}
+                }
                 await applyMasterCloudConfig(cloudData, showNotification);
                 if (badge) {
                     badge.innerText = `✔ Đã đồng bộ (${cloudData.updatedAt || 'Mới nhất'})`;
@@ -981,6 +1504,10 @@ async function pullConfigFromCloud(showNotification = false) {
 }
 
 async function pushConfigToGitHub() {
+    if (!isAdminAccessGranted()) {
+        showToast("⛔ Chỉ Admin mới có quyền đẩy cấu hình lên GitHub!");
+        return;
+    }
     const s = saveGitHubRepoSettings();
     if (!s.owner || !s.repo || !s.token) {
         showToast("⚠ Vui lòng nhập đủ: Tài khoản GitHub (Owner), Tên Repo và mã Token!");
@@ -1030,6 +1557,7 @@ async function pushConfigToGitHub() {
             throw new Error(errJson.message || `Lỗi HTTP ${putRes.status}`);
         }
 
+        touchLocalConfigTimestamp(payloadObj.timestamp);
         if (badge) {
             badge.innerText = `✔ Đã đẩy (${sizeKB} KB • ${payloadObj.updatedAt})`;
             badge.style.background = "#d1fae5";
@@ -1142,10 +1670,34 @@ function resetAdminUserForm() {
     document.getElementById('adm_u_role').value = 'user';
     document.getElementById('adm_u_title').value = 'Chuyên viên CLDV';
     document.getElementById('adm_u_active').value = '1';
+
+    const permDefaults = {
+        perm_eval: true,
+        perm_skip_sec: true,
+        perm_batch_pass: true,
+        perm_basket_del: true,
+        perm_edit_sample: false,
+        perm_print_pdf: true,
+        perm_view_all_basket: false,
+        perm_edit_print_report: true,
+        perm_custom_deduct: true,
+        perm_add_manual_err: true
+    };
+    Object.keys(permDefaults).forEach(pid => {
+        const el = document.getElementById(pid);
+        if (el) el.checked = permDefaults[pid];
+    });
+    document.querySelectorAll('.perm-sec-chk').forEach(cb => {
+        cb.checked = true;
+    });
     document.getElementById('btn_adm_cancel_user').style.display = 'none';
 }
 
 function saveAdminUser() {
+    if (!isAdminAccessGranted()) {
+        showToast("⛔ Chỉ Admin mới có quyền quản lý tài khoản!");
+        return;
+    }
     const editIdx = parseInt(document.getElementById('adm_edit_user_idx').value, 10);
     const username = (document.getElementById('adm_u_username').value || '').trim();
     const fullName = (document.getElementById('adm_u_fullname').value || '').trim();
@@ -1211,11 +1763,13 @@ function saveAdminUser() {
     }
 
     saveUsersDB();
+    touchLocalConfigTimestamp();
     resetAdminUserForm();
     renderAdminUsersList();
 }
 
 function deleteAdminUser(idx) {
+    if (!isAdminAccessGranted()) return;
     const u = usersDB[idx];
     if (!u || u.username === 'admin') return;
     openConfirmActionModal(
@@ -1224,6 +1778,7 @@ function deleteAdminUser(idx) {
         () => {
             usersDB.splice(idx, 1);
             saveUsersDB();
+            touchLocalConfigTimestamp();
             renderAdminUsersList();
             appendAuditLog(`Xóa tài khoản @${u.username} (${u.fullName})`);
             showToast(`🗑 Đã xóa tài khoản ${u.fullName}!`);
@@ -1255,6 +1810,7 @@ function captureBaseCriteriaCatalogIfNeeded() {
 
 function saveCustomCriteriaAndReRender() {
     try { localStorage.setItem(CUSTOM_CRITERIA_KEY, JSON.stringify(customCriteriaConfig)); } catch (e) {}
+    touchLocalConfigTimestamp();
     const currentState = collectCurrentFormState();
     renderAllSectionsOnce();
     restoreStateObject(currentState);
@@ -1263,16 +1819,20 @@ function saveCustomCriteriaAndReRender() {
     countFail();
 }
 
-function confirmSaveCriteriaListChanges(alsoPushCloud = false) {
+async function confirmSaveCriteriaListChanges(alsoPushCloud = false) {
+    if (!isAdminAccessGranted()) {
+        showToast("⛔ Chỉ Admin mới có quyền lưu thay đổi cấu hình!");
+        return;
+    }
     // Nếu Admin đang gõ dở tiêu chí mới trên ô input mà bấm nút Lưu danh sách thì tự động lưu luôn tiêu chí đó
     const pendingShort = (document.getElementById('adm_c_short')?.value || '').trim();
     if (pendingShort) {
-        saveAdminCriterion();
+        await saveAdminCriterion();
     } else {
         saveCustomCriteriaAndReRender();
     }
     saveUsersDB();
-    try { localStorage.setItem(SYS_SETTINGS_KEY, JSON.stringify(systemSettings)); } catch (e) {}
+    touchLocalConfigTimestamp();
     try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(unitList)); } catch (e) {}
 
     const delCnt = (customCriteriaConfig.deletedIds || []).length;
@@ -1285,7 +1845,7 @@ function confirmSaveCriteriaListChanges(alsoPushCloud = false) {
     }
 
     if (alsoPushCloud) {
-        pushConfigToGitHub();
+        await pushConfigToGitHub();
     } else {
         showToast(`💾 Đã lưu cấu hình danh sách tiêu chí thành công! (Đang xóa/ẩn: ${delCnt} mục)`);
     }
@@ -1293,7 +1853,7 @@ function confirmSaveCriteriaListChanges(alsoPushCloud = false) {
 
 // Bật / Tắt hiển thị nút "Mẫu" cho 1 tiêu chí bất kỳ
 function adminToggleCriterionSampleQuick(id) {
-    if (!currentUser || currentUser.role !== 'admin') return;
+    if (!isAdminAccessGranted()) return;
     if (!Array.isArray(customCriteriaConfig.hiddenSampleIds)) {
         customCriteriaConfig.hiddenSampleIds = [];
     }
@@ -1307,6 +1867,7 @@ function adminToggleCriterionSampleQuick(id) {
         nowVisible = false;
     }
     try { localStorage.setItem(CUSTOM_CRITERIA_KEY, JSON.stringify(customCriteriaConfig)); } catch (e) {}
+    touchLocalConfigTimestamp();
 
     // Cập nhật tức thì trên DOM mà không cần reload lại toàn bộ danh sách
     const sampleBtn = document.getElementById('btn_sample_' + id);
@@ -1335,7 +1896,7 @@ function adminHideSampleFromModal() {
 }
 
 function batchSetSampleVisibility(mode) {
-    if (!currentUser || currentUser.role !== 'admin') return;
+    if (!isAdminAccessGranted()) return;
     const allIds = Array.from(document.querySelectorAll('.val-storage')).map(el => el.getAttribute('data-id'));
     if (mode === 'show_all') {
         customCriteriaConfig.hiddenSampleIds = [];
@@ -1355,6 +1916,7 @@ function handleAdminCritSampleUpload(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     compressImage(file, 900, 0.75, function(base64) {
+        if (!base64) return;
         stagedAdminCritSampleBase64 = base64;
         const st = document.getElementById('adm_c_sample_status');
         if (st) {
@@ -1434,6 +1996,7 @@ function renderAdminCriteriaList() {
         const itemsInSec = allCatalogItems.filter(x => x.secKey === secKey);
         itemsInSec.forEach(item => {
             const id = item.id;
+            const safeIdAttr = escapeJsInAttr(id);
             const isDeleted = deletedIds.includes(id);
             const showSmp = isSampleVisibleForCriterion(id);
             const hasRealImg = hasCustomOrDefaultSampleImg(id);
@@ -1446,10 +2009,10 @@ function renderAdminCriteriaList() {
                         <b style="display:block; margin-top:2px; text-decoration:line-through; color:#7f1d1d;">${escapeHtml(item.shortTitle)}</b>
                     </div>
                     <div class="basket-item-btns">
-                        <button type="button" class="btn-basket-sm" style="background:#059669; color:#fff; border-color:#059669;" onclick="adminRestoreDeletedCriterion('${id}')">
+                        <button type="button" class="btn-basket-sm" style="background:#059669; color:#fff; border-color:#059669;" onclick="adminRestoreDeletedCriterion('${safeIdAttr}')">
                             ↩ Khôi phục lại
                         </button>
-                        ${item.isCustomAdded ? `<button type="button" class="btn-basket-sm" style="color:#dc2626; border-color:#fca5a5;" onclick="adminPermanentlyRemoveCustomCriterion('${id}')">🗑 Xóa hẳn</button>` : ''}
+                        ${item.isCustomAdded ? `<button type="button" class="btn-basket-sm" style="color:#dc2626; border-color:#fca5a5;" onclick="adminPermanentlyRemoveCustomCriterion('${safeIdAttr}')">🗑 Xóa hẳn</button>` : ''}
                     </div>
                 </div>`;
             } else {
@@ -1464,11 +2027,11 @@ function renderAdminCriteriaList() {
                         ${item.spec ? `<span style="font-size:11.5px; color:#64748b;">Quy chuẩn: ${escapeHtml(item.spec)}</span>` : ''}
                     </div>
                     <div class="basket-item-btns">
-                        <button type="button" class="btn-basket-sm" style="background:${showSmp ? '#ecfdf5' : '#f8fafc'}; color:${showSmp ? '#047857' : '#64748b'}; border-color:${showSmp ? '#a7f3d0' : '#cbd5e1'};" onclick="adminToggleCriterionSampleQuick('${id}')">
+                        <button type="button" class="btn-basket-sm" style="background:${showSmp ? '#ecfdf5' : '#f8fafc'}; color:${showSmp ? '#047857' : '#64748b'}; border-color:${showSmp ? '#a7f3d0' : '#cbd5e1'};" onclick="adminToggleCriterionSampleQuick('${safeIdAttr}')">
                             ${showSmp ? '✔ Hiện Mẫu' : '🚫 Ẩn Mẫu'}
                         </button>
-                        <button type="button" class="btn-basket-sm" onclick="openAdminEditCriterionQuick('${id}', true)">✏️ Sửa</button>
-                        <button type="button" class="btn-basket-sm" style="color:#dc2626; border-color:#fca5a5;" onclick="adminDeleteCriterionQuick('${id}')">🗑 Xóa</button>
+                        <button type="button" class="btn-basket-sm" onclick="openAdminEditCriterionQuick('${safeIdAttr}', true)">✏️ Sửa</button>
+                        <button type="button" class="btn-basket-sm" style="color:#dc2626; border-color:#fca5a5;" onclick="adminDeleteCriterionQuick('${safeIdAttr}')">🗑 Xóa</button>
                     </div>
                 </div>`;
             }
@@ -1478,7 +2041,7 @@ function renderAdminCriteriaList() {
 }
 
 function adminRestoreDeletedCriterion(id) {
-    if (!currentUser || currentUser.role !== 'admin') return;
+    if (!isAdminAccessGranted()) return;
     if (Array.isArray(customCriteriaConfig.deletedIds)) {
         customCriteriaConfig.deletedIds = customCriteriaConfig.deletedIds.filter(x => x !== id);
     }
@@ -1488,7 +2051,7 @@ function adminRestoreDeletedCriterion(id) {
 }
 
 function adminPermanentlyRemoveCustomCriterion(id) {
-    if (!currentUser || currentUser.role !== 'admin') return;
+    if (!isAdminAccessGranted()) return;
     openConfirmActionModal(
         "Xóa vĩnh viễn tiêu chí tự thêm",
         `Bạn có chắc chắn muốn xóa hẳn tiêu chí tự thêm <b>[${escapeHtml(id)}]</b> không?`,
@@ -1509,7 +2072,7 @@ function adminPermanentlyRemoveCustomCriterion(id) {
 }
 
 function openAdminEditCriterionQuick(id, alreadyInModal = false) {
-    if (!currentUser || currentUser.role !== 'admin') return;
+    if (!isAdminAccessGranted()) return;
     if (!alreadyInModal) {
         openAdminCenterModal();
         switchAdminTab('criteria');
@@ -1545,6 +2108,10 @@ function resetAdminCritForm() {
 }
 
 async function saveAdminCriterion() {
+    if (!isAdminAccessGranted()) {
+        showToast("⛔ Chỉ Admin mới có quyền chỉnh sửa tiêu chí!");
+        return;
+    }
     const editId = document.getElementById('adm_edit_crit_id').value;
     const secKey = document.getElementById('adm_c_sec').value || 'sec5';
     const shortTitle = (document.getElementById('adm_c_short').value || '').trim();
@@ -1601,7 +2168,7 @@ async function saveAdminCriterion() {
 }
 
 function adminDeleteCriterionQuick(id) {
-    if (!currentUser || currentUser.role !== 'admin') return;
+    if (!isAdminAccessGranted()) return;
     captureBaseCriteriaCatalogIfNeeded();
     if (!customCriteriaConfig.deletedIds) customCriteriaConfig.deletedIds = [];
     if (!customCriteriaConfig.deletedIds.includes(id)) {
@@ -1618,6 +2185,7 @@ function adminDeleteCriterionQuick(id) {
 }
 
 function resetDefaultCriteriaCatalog() {
+    if (!isAdminAccessGranted()) return;
     const totalBase = baseCriteriaCatalog.length || 70;
     openConfirmActionModal(
         "Khôi phục bộ tiêu chí gốc",
@@ -1649,11 +2217,18 @@ function loadSystemSettingsToUI() {
 function applySystemSettingsToDOM() {
     const subLbl = document.getElementById('header_subtitle_label');
     if (subLbl) subLbl.innerText = systemSettings.headerSubtitle || 'Tiêu chuẩn 2026';
+    const wmOn = systemSettings.autoWatermark !== false;
     const wmChk = document.getElementById('chk_watermark_img');
-    if (wmChk) wmChk.checked = systemSettings.autoWatermark !== false;
+    if (wmChk) wmChk.checked = wmOn;
+    const mobWmChk = document.getElementById('mob_chk_watermark_img');
+    if (mobWmChk) mobWmChk.checked = wmOn;
 }
 
 function saveSystemSettingsFromUI() {
+    if (!isAdminAccessGranted()) {
+        showToast("⛔ Chỉ Admin mới có quyền cập nhật cấu hình hệ thống!");
+        return;
+    }
     const rawBase = parseInt(document.getElementById('cfg_base_score').value, 10);
     systemSettings.baseScore = (!Number.isNaN(rawBase) && rawBase > 0) ? rawBase : 100;
     const rawDays = parseInt(document.getElementById('cfg_default_deadline_days').value, 10);
@@ -1666,7 +2241,7 @@ function saveSystemSettingsFromUI() {
     systemSettings.requireSignatureOnPrint = document.getElementById('cfg_require_signature_on_print').checked;
     systemSettings.showQuickEditOnRow = document.getElementById('cfg_show_quick_edit_on_row').checked;
 
-    try { localStorage.setItem(SYS_SETTINGS_KEY, JSON.stringify(systemSettings)); } catch (e) {}
+    touchLocalConfigTimestamp();
     applySystemSettingsToDOM();
     applyUserPermissionsToUI();
     countFail();
@@ -1679,23 +2254,29 @@ function renderAdminUnitsList() {
     if (!wrap) return;
     updateUnitCountBadgeUI();
     wrap.innerHTML = unitList.map((u, idx) => `
-        <span style="display:inline-flex; align-items:center; gap:4px; background:#f1f5f9; border:1px solid #cbd5e1; padding:3px 8px; border-radius:14px; font-size:11.5px;">
+        <span style="display:inline-flex; align-items:center; gap:4px; background:#f1f5f9; border:1px solid #cbd5e1; padding:3px 8px; border-radius:14px; font-size:11.5px;" title="${escapeAttr(u)}">
             ${escapeHtml(u)}
-            <button type="button" onclick="removeAdminUnit(${idx})" style="border:none; background:none; color:#dc2626; font-weight:bold; cursor:pointer; padding:0 2px;">×</button>
+            <button type="button" onclick="removeAdminUnit(${idx})" aria-label="Xóa ${escapeAttr(u)}" style="border:none; background:none; color:#dc2626; font-weight:bold; cursor:pointer; padding:0 2px;">×</button>
         </span>
     `).join('');
 }
 
 function addAdminUnit() {
+    if (!isAdminAccessGranted()) {
+        showToast("⛔ Chỉ Admin mới có quyền thêm ĐVKD!");
+        return;
+    }
     const val = (document.getElementById('adm_new_unit_inp').value || '').trim();
     if (!val) return;
     if (!unitList.includes(val)) {
         unitList.unshift(val);
         try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(unitList)); } catch (e) {}
+        touchLocalConfigTimestamp();
         const datalist = document.getElementById('dvkd_list');
-        if (datalist) datalist.innerHTML = unitList.map(u => `<option value="${escapeHtml(u)}"></option>`).join('');
+        if (datalist) datalist.innerHTML = unitList.map(u => `<option value="${escapeAttr(u)}"></option>`).join('');
         document.getElementById('adm_new_unit_inp').value = '';
         renderAdminUnitsList();
+        renderHubUnitChips(document.getElementById('hub_inp_dvkd')?.value || '');
         showToast(`🏢 Đã thêm đơn vị [${val}]!`);
     } else {
         showToast(`ℹ Đơn vị [${val}] đã có trong danh sách!`);
@@ -1703,6 +2284,7 @@ function addAdminUnit() {
 }
 
 function removeAdminUnit(idx) {
+    if (!isAdminAccessGranted()) return;
     const unitName = unitList[idx];
     if (!unitName) return;
     openConfirmActionModal(
@@ -1711,9 +2293,11 @@ function removeAdminUnit(idx) {
         () => {
             unitList.splice(idx, 1);
             try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(unitList)); } catch (e) {}
+            touchLocalConfigTimestamp();
             const datalist = document.getElementById('dvkd_list');
-            if (datalist) datalist.innerHTML = unitList.map(u => `<option value="${escapeHtml(u)}"></option>`).join('');
+            if (datalist) datalist.innerHTML = unitList.map(u => `<option value="${escapeAttr(u)}"></option>`).join('');
             renderAdminUnitsList();
+            renderHubUnitChips(document.getElementById('hub_inp_dvkd')?.value || '');
             showToast(`🗑 Đã bỏ đơn vị [${unitName}]!`);
         },
         '#dc2626',

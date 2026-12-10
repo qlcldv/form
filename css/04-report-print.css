@@ -207,6 +207,21 @@ table.report-table th { background-color: #e9ecef !important; text-align: center
 .paper.hide-report-images #print_photo_appendix_wrap {
     display: none !important;
 }
+.paper.hide-report-images table.report-table {
+    table-layout: auto !important;
+    width: 100% !important;
+}
+.paper.hide-report-images #print_error_table th:nth-child(1) { width: 7% !important; }
+.paper.hide-report-images #print_error_table th:nth-child(2) { width: 51% !important; }
+.paper.hide-report-images #print_error_table th:nth-child(3) { width: 16% !important; }
+.paper.hide-report-images #print_error_table th:nth-child(4) { width: 26% !important; }
+.paper.hide-report-images #print_staff_table th:nth-child(1) { width: 6% !important; }
+.paper.hide-report-images #print_staff_table th:nth-child(2) { width: 21% !important; }
+.paper.hide-report-images #print_staff_table th:nth-child(3) { width: 10% !important; }
+.paper.hide-report-images #print_staff_table th:nth-child(4) { width: 14% !important; }
+.paper.hide-report-images #print_staff_table th:nth-child(5) { width: 33% !important; }
+.paper.hide-report-images #print_staff_table th:nth-child(6) { width: 16% !important; }
+
 .paper.hide-appendix #print_photo_appendix_wrap {
     display: none !important;
 }
@@ -221,7 +236,7 @@ table.report-table th { background-color: #e9ecef !important; text-align: center
     background: #fef9c3;
 }
 
-/* Khung chữ ký điện tử trên trang A4 */
+/* Khung chữ ký điện tử & Chế độ vùng chừa ký số iBPM trên trang A4 */
 .sig-box-interactive {
     min-height: 82px;
     display: flex;
@@ -239,6 +254,20 @@ table.report-table th { background-color: #e9ecef !important; text-align: center
 .sig-box-interactive:hover { background: #f8fafc; border-color: #3b82f6; }
 .sig-box-interactive img { max-height: 75px; max-width: 200px; object-fit: contain; }
 .sig-placeholder-hint { font-size: 9.5pt; color: #64748b; font-family: 'Inter', sans-serif; }
+
+.paper.ibpm-sign-mode .sig-box-interactive {
+    height: 82px;
+    min-height: 82px;
+    border: 1px dashed #94a3b8;
+    background: #f8fafc;
+}
+.paper.ibpm-sign-mode .sig-box-interactive:hover {
+    background: #f1f5f9;
+    border-color: #64748b;
+}
+.paper.ibpm-sign-mode .sig-placeholder-hint {
+    display: inline-block;
+}
 #manager_signer_name {
     border-bottom: 1px dotted #94a3b8;
     display: inline-block;
@@ -384,10 +413,16 @@ table.report-table td:first-child {
         height: auto !important;
         -webkit-text-size-adjust: 100% !important;
     }
-    .app-container, .fab-bar, .print-controls, .preview-top-bar, .sample-modal-overlay, .issue-sheet-overlay, .mobile-menu-overlay, #toast_msg, .sig-placeholder-hint, .floating-quick-jump {
+    .app-container, .start-hub-screen, .login-overlay, .fab-bar, .print-controls, .preview-top-bar, .sample-modal-overlay, .issue-sheet-overlay, .mobile-menu-overlay, #toast_msg, .sig-placeholder-hint, .paper.ibpm-sign-mode .sig-placeholder-hint, .floating-quick-jump {
         display: none !important;
     }
-    .sig-box-interactive { border: none !important; }
+    .sig-box-interactive { border: none !important; background: transparent !important; }
+    .paper.ibpm-sign-mode .sig-box-interactive {
+        border: none !important;
+        background: transparent !important;
+        height: 82px !important;
+        min-height: 82px !important;
+    }
     #manager_signer_name { border-bottom: none !important; }
     #manager_signer_name:empty::before { content: "" !important; display: none !important; }
     #print-section {
@@ -429,6 +464,10 @@ table.report-table td:first-child {
         width: 100% !important;
         font-size: 10pt !important;
         table-layout: fixed !important;
+    }
+    .paper.hide-report-images table.report-table {
+        table-layout: auto !important;
+        width: 100% !important;
     }
     table.report-table th, table.report-table td,
     .sec-overview-table th, .sec-overview-table td {
