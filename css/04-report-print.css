@@ -1,0 +1,498 @@
+/* =========================================================================
+   04-report-print.css: Xem trước Biên bản A4, Phụ lục ảnh & Định dạng In PDF
+   ========================================================================= */
+
+/* Nút bấm Tùy chọn báo cáo thu gọn trên thanh Xem trước */
+.btn-preview-settings-toggle {
+    display: none;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* === GIAO DIỆN XEM TRƯỚC BÁO CÁO & XUẤT PDF A4 CHUYÊN NGHIỆP === */
+#print-section { display: none; background: #334155; min-height: 100vh; padding: 68px 0 90px 0; font-family: "Times New Roman", Times, serif; }
+
+.preview-top-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: rgba(15, 23, 42, 0.96);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10000;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.preview-top-left { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; flex-wrap: wrap; }
+.preview-options { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; }
+.preview-opt-label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; background: rgba(255,255,255,0.12); padding: 4px 8px; border-radius: 6px; user-select: none; white-space: nowrap; }
+.preview-opt-label:hover { background: rgba(255,255,255,0.22); }
+
+#a4_scroll_viewport {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.paper {
+    width: 210mm;
+    min-height: 297mm;
+    background: white;
+    margin: 0 auto;
+    padding: 12mm 15mm;
+    color: black;
+    line-height: 1.4;
+    box-sizing: border-box;
+    font-size: 11.5pt;
+    font-family: "Times New Roman", Times, serif;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+    border-radius: 2px;
+    display: block;
+}
+.print-controls {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)) 12px;
+    display: flex;
+    gap: 8px;
+    z-index: 10000;
+    box-shadow: 0 -3px 14px rgba(0,0,0,0.22);
+    font-family: 'Inter', sans-serif;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.btn-back { max-width: 220px; flex: 1; background: #475569; color: white; border: none; padding: 10px 12px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+.btn-print-real { max-width: 300px; flex: 1.3; background: #059669; color: white; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35); white-space: nowrap; }
+
+/* Bảng tóm tắt KPI & Bảng đánh giá tổng quan 5 Khu vực */
+.summary-board { width: 100%; border-collapse: collapse; margin-bottom: 12px; border: 1.5px solid #000; }
+.summary-board th, .summary-board td { border: 1px solid #000; padding: 7px 6px; text-align: center; }
+.summary-board th { background-color: #e2e8f0 !important; color: #000; font-size: 11pt; text-transform: uppercase; font-weight: bold; }
+.val-highlight { font-size: 15pt; font-weight: bold; display: block; margin-top: 2px; color: #000 !important; }
+
+.sec-overview-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 11pt; }
+.sec-overview-table th, .sec-overview-table td { border: 1px solid #000; padding: 6px 8px; word-break: normal; overflow-wrap: break-word; }
+.sec-overview-table th { background-color: #f1f5f9 !important; font-weight: bold; text-align: center; }
+
+table.report-table { width: 100%; border-collapse: collapse; font-size: 11pt; margin-bottom: 12px; table-layout: fixed; }
+table.report-table th, table.report-table td { border: 1px solid black; padding: 6px 7px; vertical-align: middle; color: #000; word-break: normal; overflow-wrap: break-word; hyphens: none; }
+table.report-table th { background-color: #e9ecef !important; text-align: center; font-weight: bold; }
+
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.header-row { background-color: #dde2e7 !important; font-weight: bold; text-transform: uppercase; color: #000; font-size: 10.5pt; }
+
+/* Hộp trích dẫn Quy chuẩn chuẩn VAB bên trong bảng Báo cáo */
+.std-quote-box {
+    margin-top: 5px;
+    padding: 4px 8px;
+    background-color: #f8fafc !important;
+    border-left: 2.5px solid #475569;
+    font-size: 10pt;
+    color: #1e293b;
+    line-height: 1.35;
+}
+.paper.hide-std-quote .std-quote-box {
+    display: none !important;
+}
+
+/* Lưới ảnh minh chứng cỡ lớn, rõ nét trong bảng PDF */
+.print-img-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    align-items: center;
+}
+.img-print {
+    width: 185px;
+    height: 140px;
+    max-width: 100%;
+    object-fit: contain;
+    background: #f8fafc;
+    border: 1px solid #64748b;
+    border-radius: 4px;
+    cursor: zoom-in;
+    padding: 2px;
+    display: block;
+}
+.print-img-grid.single-img .img-print {
+    width: 235px;
+    height: 175px;
+}
+/* Chế độ Cỡ ảnh Lớn / Siêu lớn trên bảng chính */
+.paper.img-size-lg .img-print {
+    width: 235px;
+    height: 175px;
+}
+.paper.img-size-lg .print-img-grid.single-img .img-print {
+    width: 265px;
+    height: 200px;
+}
+.paper.img-size-xl .img-print,
+.paper.img-size-xl .print-img-grid.single-img .img-print {
+    width: 310px;
+    height: 235px;
+}
+
+/* Phụ lục Hình ảnh Minh chứng Phóng to ở cuối Biên bản A4 */
+.photo-appendix-section {
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 2px solid #000;
+    page-break-before: always;
+    break-before: page;
+}
+.appendix-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+}
+.appendix-card {
+    border: 1px solid #000;
+    border-radius: 4px;
+    padding: 8px;
+    background: #fff;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.appendix-card.full-span {
+    grid-column: 1 / -1;
+}
+.appendix-card-header {
+    font-size: 10.5pt;
+    margin-bottom: 6px;
+    border-bottom: 1px dashed #64748b;
+    padding-bottom: 4px;
+    line-height: 1.35;
+}
+.appendix-img-box {
+    text-align: center;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    padding: 4px;
+}
+.appendix-img-box img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+    cursor: zoom-in;
+}
+.appendix-card.full-span .appendix-img-box img {
+    max-height: 360px;
+}
+
+.paper.hide-report-images .col-img-cell,
+.paper.hide-report-images .col-img-header,
+.paper.hide-report-images #print_photo_appendix_wrap {
+    display: none !important;
+}
+.paper.hide-appendix #print_photo_appendix_wrap {
+    display: none !important;
+}
+
+.no-eval-note { font-style: italic; color: #000; margin-top: 5px; display: block; }
+.editable-print-field {
+    outline: none;
+    border-radius: 3px;
+    transition: background 0.15s;
+}
+.editable-print-field:hover, .editable-print-field:focus {
+    background: #fef9c3;
+}
+
+/* Khung chữ ký điện tử trên trang A4 */
+.sig-box-interactive {
+    min-height: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 6px auto;
+    cursor: pointer;
+    border: 1px dashed #cbd5e1;
+    border-radius: 6px;
+    max-width: 220px;
+    padding: 4px;
+    transition: background 0.15s;
+}
+.sig-box-interactive:hover { background: #f8fafc; border-color: #3b82f6; }
+.sig-box-interactive img { max-height: 75px; max-width: 200px; object-fit: contain; }
+.sig-placeholder-hint { font-size: 9.5pt; color: #64748b; font-family: 'Inter', sans-serif; }
+#manager_signer_name {
+    border-bottom: 1px dotted #94a3b8;
+    display: inline-block;
+    min-width: 170px;
+    padding: 2px 6px;
+}
+#manager_signer_name:empty::before {
+    content: "(Chạm để nhập họ tên Trưởng ĐVKD)";
+    color: #94a3b8;
+    font-weight: 400;
+    font-style: italic;
+    font-size: 9.5pt;
+    font-family: 'Inter', sans-serif;
+}
+table.report-table th:first-child,
+table.report-table td:first-child {
+    white-space: nowrap;
+}
+.deadline-nowrap { white-space: nowrap; }
+
+/* Tối ưu Xem Trước Biên Bản A4 trên Điện Thoại (Gọn gàng, không che khuất nội dung báo cáo) */
+@media screen and (max-width: 820px) {
+    #print-section {
+        padding-top: 52px;
+        padding-bottom: 76px;
+    }
+    .preview-top-bar {
+        padding: 7px 10px;
+        gap: 6px;
+    }
+    .preview-top-left {
+        font-size: 12px;
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+    }
+    .preview-top-left span:nth-child(2) {
+        display: none;
+    }
+    .btn-preview-settings-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    /* Ẩn gọn hộp tùy chọn trên điện thoại, chỉ xổ xuống khi bấm "⚙️ Tùy chọn hiển thị" */
+    .preview-options {
+        display: none;
+        width: 100%;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .preview-options.mobile-open {
+        display: grid;
+    }
+
+    /* Khi xem ở chế độ Điện thoại mặc định (không bật Tỷ lệ A4), tự co giãn vừa 100% màn hình & không gãy chữ dọc */
+    .paper:not(.a4-zoom-fit) {
+        width: 100% !important;
+        min-height: auto;
+        padding: 10px 8px !important;
+        font-size: 10pt;
+    }
+    .paper:not(.a4-zoom-fit) .summary-board th,
+    .paper:not(.a4-zoom-fit) .summary-board td {
+        padding: 5px 3px;
+        font-size: 8.8pt;
+    }
+    .paper:not(.a4-zoom-fit) .val-highlight {
+        font-size: 11.5pt;
+    }
+    .paper:not(.a4-zoom-fit) table.report-table,
+    .paper:not(.a4-zoom-fit) .sec-overview-table {
+        font-size: 9pt;
+        table-layout: auto;
+    }
+    .paper:not(.a4-zoom-fit) table.report-table th:first-child,
+    .paper:not(.a4-zoom-fit) table.report-table td:first-child {
+        width: 30px !important;
+        min-width: 30px !important;
+    }
+    .paper:not(.a4-zoom-fit) table.report-table th,
+    .paper:not(.a4-zoom-fit) table.report-table td,
+    .paper:not(.a4-zoom-fit) .sec-overview-table th,
+    .paper:not(.a4-zoom-fit) .sec-overview-table td {
+        padding: 4px 4px;
+    }
+    .paper:not(.a4-zoom-fit) .col-img-header {
+        width: 86px !important;
+    }
+    /* Tôn trọng lựa chọn Cỡ ảnh ngay cả khi xem trên Mobile */
+    .paper:not(.a4-zoom-fit).img-size-md .img-print {
+        width: 66px !important;
+        height: 52px !important;
+    }
+    .paper:not(.a4-zoom-fit).img-size-lg .img-print,
+    .paper:not(.a4-zoom-fit) .img-print {
+        width: 88px !important;
+        height: 70px !important;
+    }
+    .paper:not(.a4-zoom-fit).img-size-xl .img-print,
+    .paper:not(.a4-zoom-fit).img-size-xl .print-img-grid.single-img .img-print {
+        width: 112px !important;
+        height: 90px !important;
+    }
+    .paper:not(.a4-zoom-fit) .appendix-grid {
+        grid-template-columns: 1fr;
+    }
+
+    /* Khi bật chế độ 🔍 Tỷ lệ A4: Thu phóng chuẩn xác 210mm vừa khít chiều ngang điện thoại */
+    .paper.a4-zoom-fit {
+        width: 210mm !important;
+        padding: 12mm 15mm !important;
+        transform-origin: top left;
+        margin: 0 !important;
+    }
+
+    .print-controls {
+        padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+        gap: 5px;
+        flex-wrap: nowrap;
+    }
+    .btn-back, .btn-print-real {
+        padding: 9px 6px;
+        font-size: 11px;
+        max-width: none;
+    }
+}
+
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 0mm !important; /* Hạn chế tối đa header/footer mặc định của trình duyệt */
+    }
+    html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 210mm !important; /* Ép Safari iOS dàn trang đúng tỷ lệ khổ A4 thay vì 390px của điện thoại */
+        min-width: 210mm !important;
+        height: auto !important;
+        -webkit-text-size-adjust: 100% !important;
+    }
+    .app-container, .fab-bar, .print-controls, .preview-top-bar, .sample-modal-overlay, .issue-sheet-overlay, .mobile-menu-overlay, #toast_msg, .sig-placeholder-hint, .floating-quick-jump {
+        display: none !important;
+    }
+    .sig-box-interactive { border: none !important; }
+    #manager_signer_name { border-bottom: none !important; }
+    #manager_signer_name:empty::before { content: "" !important; display: none !important; }
+    #print-section {
+        display: block !important;
+        background: #fff !important;
+        width: 210mm !important;
+        min-width: 210mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #000 !important;
+    }
+    #a4_scroll_viewport {
+        width: 210mm !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+    /* Căn lề chuẩn A4 trực tiếp vào padding của trang giấy thay cho @page margin */
+    .paper, .paper.a4-zoom-fit, .paper:not(.a4-zoom-fit) {
+        width: 210mm !important;
+        min-width: 210mm !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 12mm 14mm 12mm 18mm !important;
+        box-shadow: none !important;
+        display: block !important;
+        border: none !important;
+        transform: none !important;
+        font-size: 10.5pt !important;
+        line-height: 1.35 !important;
+    }
+    .summary-board th, .summary-board td {
+        padding: 5px 5px !important;
+        font-size: 10pt !important;
+    }
+    .val-highlight {
+        font-size: 13pt !important;
+    }
+    .sec-overview-table, table.report-table {
+        width: 100% !important;
+        font-size: 10pt !important;
+        table-layout: fixed !important;
+    }
+    table.report-table th, table.report-table td,
+    .sec-overview-table th, .sec-overview-table td {
+        padding: 5px 6px !important;
+        word-break: normal !important;
+        overflow-wrap: break-word !important;
+    }
+    /* Giữ đúng 3 mức Cỡ ảnh (Chuẩn / Cỡ Lớn / Siêu Lớn) khi in PDF A4 */
+    .paper.img-size-md .img-print {
+        width: 100% !important;
+        max-width: 118px !important;
+        height: auto !important;
+        max-height: 92px !important;
+        object-fit: contain !important;
+    }
+    .paper .img-print,
+    .paper.img-size-lg .img-print {
+        width: 100% !important;
+        max-width: 160px !important;
+        height: auto !important;
+        max-height: 128px !important;
+        object-fit: contain !important;
+    }
+    .paper.img-size-lg .print-img-grid.single-img .img-print {
+        max-width: 185px !important;
+        max-height: 145px !important;
+    }
+    .paper.img-size-xl .img-print,
+    .paper.img-size-xl .print-img-grid.single-img .img-print {
+        width: 100% !important;
+        max-width: 225px !important;
+        height: auto !important;
+        max-height: 180px !important;
+        object-fit: contain !important;
+    }
+    /* Chuyển Phụ lục ảnh sang inline-block khi in để Safari iOS không cắt đôi chữ và ảnh (lỗi CSS Grid) */
+    .appendix-grid {
+        display: block !important;
+        font-size: 0 !important;
+        margin-top: 8px !important;
+    }
+    .appendix-card {
+        display: inline-block !important;
+        vertical-align: top !important;
+        width: 48.5% !important;
+        margin: 0 1% 10px 0 !important;
+        font-size: 10pt !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+    .appendix-img-box img {
+        max-height: 210px !important;
+    }
+    .paper.hide-appendix #print_photo_appendix_wrap,
+    .paper.hide-report-images #print_photo_appendix_wrap {
+        display: none !important;
+        page-break-before: auto !important;
+        break-before: auto !important;
+    }
+    thead { display: table-header-group !important; }
+    tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+    td, th { page-break-inside: avoid !important; break-inside: avoid !important; }
+    h4 { page-break-after: avoid !important; break-after: avoid !important; margin-top: 12px; }
+    .signature-block, .signature-container { page-break-inside: avoid !important; break-inside: avoid !important; }
+    .editable-print-field:hover, .editable-print-field:focus { background: transparent !important; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color: #000 !important; }
+}

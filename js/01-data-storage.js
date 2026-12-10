@@ -1,0 +1,451 @@
+// =========================================================================
+// 01-data-storage.js: Dữ liệu gốc, State toàn cục, IndexedDB, SHA-256, Ảnh mẫu, Danh bạ ĐVKD
+// =========================================================================
+
+// === DỮ LIỆU ĐƠN VỊ & CẤU TRÚC TIÊU CHÍ CHUẨN ===
+const defaultUnitList = ["CN Hà Nội", "PGD Đông Đô", "PGD Tràng An", "PGD Vạn Xuân", "PGD ĐT Long Biên", "PGD Tây Hồ", "PGD Trung Tâm", "PGD Cầu Giấy", "CN Hoàng Mai", "PGD Văn Quán", "PGD ĐT Tây Hà Nội", "CN Hà Đông", "PGD ĐT Phan Đình Phùng", "CN Thăng Long", "CN Bắc Ninh", "PGD Từ Sơn", "CN Quảng Ninh", "CN Hải Phòng", "PGD Lê Chân", "PGD Thủy Nguyên", "CN Đà Nẵng", "PGD Trung Tâm Thương Mại", "PGD Sơn Trà", "PGD An Hải", "PGD Trưng Nữ Vương", "PGD Trần Cao Vân", "PGD Thanh Khê", "PGD Hải Châu", "CN Hội An", "PGD Điện Bàn", "PGD Thăng Bình", "PGD Núi Thành", "PGD Duy Xuyên", "PGD Tam Kỳ", "CN Quảng Ngãi", "PGD Bình Sơn", "PGD Đức Phổ", "PGD Thạch Trụ", "PGD Lê Trung Đình", "PGD Sơn Tịnh", "CN Quy Nhơn", "PGD An Nhơn", "CN Buôn Ma Thuột", "CN TP Hồ Chí Minh", "PGD Quận 7", "PGD Khánh Hội", "PGD Quận 9", "PGD Thủ Thiêm", "PGD ĐT Nam Sài Gòn", "CN Chợ Lớn", "PGD Hòa Bình-Chợ Lớn", "PGD Phùng Hưng", "PGD Hồng Bàng", "PGD Phú Lâm", "PGD Quận 8", "CN Tân Bình", "PGD Tân Phú", "PGD Trường Chinh", "PGD Tân Sơn Nhất", "PGD Gò Vấp", "CN Lạc Long Quân", "PGD Bình Tân", "PGD Lý Thường Kiệt", "PGD Quận 10", "PGD Chợ Thiếc", "CN Sài Gòn", "PGD Bình Thạnh", "PGD Bà Chiểu", "PGD Hoàng Việt", "PGD Lê Thị Riêng", "CN Bắc Sài Gòn", "PGD Hóc Môn", "PGD Tân Quy", "PGD Tây Bắc Củ Chi", "CN Cần Thơ", "PGD An Nghiệp", "PGD Bình Thủy", "PGD Ninh Kiều", "PGD Thốt Nốt", "PGD Ô môn", "CN An Giang", "PGD Châu Phú", "PGD Châu Đốc", "PGD Tân Châu", "PGD Long Xuyên", "CN Bạc Liêu", "PGD Hoàng Văn Thụ", "PGD Hộ Phòng", "PGD Hòa Bình-Bạc Liêu", "CN Đồng Nai", "PGD Hố Nai", "PGD Biên Hòa", "PGD Trảng Dài", "CN Bình Dương", "PGD Lái Thiêu", "CN Phan Thiết", "PGD Bắc Phan Thiết", "Trụ Sở chính"];
+let unitList = [...defaultUnitList];
+
+// === HỆ THỐNG DỮ LIỆU USER, PHÂN QUYỀN (RBAC) & TIÊU CHUẨN ĐỘNG ===
+const USERS_STORAGE_KEY = 'cldv_users_db_v2026_2';
+const SESSION_STORAGE_KEY = 'cldv_active_session_v2026';
+const CUSTOM_CRITERIA_KEY = 'cldv_custom_criteria_v2026';
+const SYS_SETTINGS_KEY = 'cldv_sys_settings_v2026';
+const CUSTOM_UNITS_KEY = 'cldv_custom_units_v2026';
+const AUDIT_LOGS_KEY = 'cldv_audit_logs_v2026';
+const GH_SETTINGS_KEY = 'cldv_github_sync_settings_v2026';
+
+// Mật khẩu mặc định đã được mã hóa một chiều SHA-256 (không lưu mật khẩu chữ thuần trong mã nguồn)
+const defaultUsersDB = [
+    {
+        username: 'admin',
+        password: 'sha256:cb9a7f035d23c91b81d8f9981405d2e566267e4e10ef8ff0722d3d5a61611b52',
+        fullName: 'Quản trị viên Hệ thống',
+        role: 'admin',
+        title: 'Admin ',
+        active: true,
+        perms: { eval: true, skipSec: true, batchPass: true, basketDel: true, editSample: true, printPdf: true, viewAllBasket: true, editPrintReport: true, customDeduct: true, addManualErr: true, allowedSecs: [1,2,3,4,5,6] }
+    },
+    {
+        username: 'hiendtt1',
+        password: 'sha256:a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3',
+        fullName: 'Dương Thị Thu Hiền',
+        role: 'user',
+        title: 'CVCC Đánh giá CLDV',
+        active: true,
+        perms: { eval: true, skipSec: true, batchPass: true, basketDel: true, editSample: false, printPdf: true, viewAllBasket: false, editPrintReport: true, customDeduct: true, addManualErr: true, allowedSecs: [1,2,3,4,5,6] }
+    },
+    {
+        username: 'lamtq',
+        password: 'sha256:a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3',
+        fullName: 'Trương Quang Lâm',
+        role: 'user',
+        title: 'CVC Đánh giá CLDV',
+        active: true,
+        perms: { eval: true, skipSec: true, batchPass: true, basketDel: true, editSample: false, printPdf: true, viewAllBasket: false, editPrintReport: true, customDeduct: true, addManualErr: true, allowedSecs: [1,2,3,4,5,6] }
+    },
+    {
+        username: 'longnv',
+        password: 'sha256:a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3',
+        fullName: 'Nguyễn Văn Long',
+        role: 'user',
+        title: 'CVCC Đánh giá CLDV',
+        active: true,
+        perms: { eval: true, skipSec: true, batchPass: true, basketDel: true, editSample: false, printPdf: true, viewAllBasket: false, editPrintReport: true, customDeduct: true, addManualErr: true, allowedSecs: [1,2,3,4,5,6] }
+    },
+    {
+        username: 'hienntt',
+        password: 'sha256:a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3',
+        fullName: 'Nguyễn Thị Thu Hiền',
+        role: 'user',
+        title: 'CVCC Đánh giá CLDV',
+        active: true,
+        perms: { eval: true, skipSec: true, batchPass: true, basketDel: true, editSample: false, printPdf: true, viewAllBasket: false, editPrintReport: true, customDeduct: true, addManualErr: true, allowedSecs: [1,2,3,4,5,6] }
+    },
+    {
+        username: 'minhtv',
+        password: 'sha256:a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3',
+        fullName: 'Trần Viết Minh',
+        role: 'user',
+        title: 'Trưởng Bộ phận CLDV',
+        active: true,
+        perms: { eval: true, skipSec: true, batchPass: true, basketDel: true, editSample: false, printPdf: true, viewAllBasket: false, editPrintReport: true, customDeduct: true, addManualErr: true, allowedSecs: [1,2,3,4,5,6] }
+    },
+    {
+        username: 'anhnt14',
+        password: 'sha256:a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3',
+        fullName: 'Nguyễn Tuấn Anh',
+        role: 'user',
+        title: 'CVC Đánh giá CLDV',
+        active: true,
+        perms: { eval: true, skipSec: true, batchPass: true, basketDel: true, editSample: false, printPdf: true, viewAllBasket: false, editPrintReport: true, customDeduct: true, addManualErr: true, allowedSecs: [1,2,3,4,5,6] }
+    }
+];
+
+let usersDB = [];
+let currentUser = null;
+let systemSettings = {
+    baseScore: 100,
+    defaultDeadlineDays: 7,
+    headerSubtitle: 'Tiêu chuẩn 2026',
+    autoWatermark: true,
+    lockEvaluatorName: true,
+    requireNoteOnFail: false,
+    requirePhotoOnFail: false,
+    requireSignatureOnPrint: false,
+    showQuickEditOnRow: true
+};
+// Lưu danh sách tiêu chí tùy chỉnh: added[], overrides{}, deletedIds[], hiddenSampleIds[]
+let customCriteriaConfig = { added: [], overrides: {}, deletedIds: [], hiddenSampleIds: [] };
+let stagedAdminCritSampleBase64 = null;
+
+const sampleImages = {
+    '1_1': '1_1.png',
+    '1_5': '',
+    '1_7': '',
+    '1_8': '',
+};
+const SAMPLE_IDB_KEY = 'cldv_sample_map_v2026';
+let sampleImagesCache = {};
+
+let currentSampleId = null;
+let inlineCriteriaImages = {};
+let inlineCriteriaOrigImages = {};
+let inlineCriteriaImgTags = {};
+let verifiedCriteriaMap = {};
+let stagedErrorImages = [];
+let stagedErrorImgTags = [];
+let stagedErrorOrigImgs = [];
+let stagedStaffImage = null;
+let editingStaffIndex = -1;
+let editingErrorIndex = -1;
+let currentLinkedCriteriaId = null;
+let isFilterIssuesOnly = false;
+let isFilterUnverifiedOnly = false;
+let currentSearchQuery = '';
+let currentActiveTab = 1;
+let signaturesData = { manager: null, evaluator: null };
+let hasSignatureStroke = false;
+
+let errorList = [];
+let staffList = [];
+
+// === HỆ THỐNG LƯU TRỮ INDEXEDDB DUNG LƯỢNG LỚN ===
+const IDB_NAME = 'VAB_CLDV_AuditDB_2026';
+const IDB_STORE = 'kv_store';
+
+function openAuditIDB() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject('No IndexedDB');
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+            }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+    });
+}
+
+async function idbSetItem(key, val) {
+    try {
+        const db = await openAuditIDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(val, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = (e) => reject(e.target.error);
+        });
+    } catch (err) {
+        return false;
+    }
+}
+
+async function idbGetItem(key) {
+    try {
+        const db = await openAuditIDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    } catch (err) {
+        return null;
+    }
+}
+
+async function idbRemoveItem(key) {
+    try {
+        const db = await openAuditIDB();
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(key);
+    } catch (err) {}
+}
+
+// === TIỆN ÍCH BẢO MẬT SHA-256 (CHẠY MỌI MÔI TRƯỜNG HTTP/HTTPS/FILE), NGÀY GIỜ ĐỊA PHƯƠNG & AN TOÀN DỮ LIỆU ===
+function sha256Hex(ascii) {
+    const str = unescape(encodeURIComponent(String(ascii ?? '')));
+    const rightRotate = (v, amt) => (v >>> amt) | (v << (32 - amt));
+    const maxWord = Math.pow(2, 32);
+    let result = '';
+    const words = [];
+    const bitLen = str.length * 8;
+    const hash = sha256Hex._h ? sha256Hex._h.slice() : [];
+    const k = sha256Hex._k ? sha256Hex._k.slice() : [];
+    if (!hash.length) {
+        let primeCounter = 0;
+        const isComposite = {};
+        for (let candidate = 2; primeCounter < 64; candidate++) {
+            if (!isComposite[candidate]) {
+                for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+                k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+            }
+        }
+        sha256Hex._h = hash.slice();
+        sha256Hex._k = k.slice();
+    }
+    let s = str + '\x80';
+    while ((s.length % 64) - 56) s += '\x00';
+    for (let i = 0; i < s.length; i++) {
+        const j = s.charCodeAt(i);
+        words[i >> 2] |= j << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (bitLen / maxWord) | 0;
+    words[words.length] = bitLen;
+    for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16);
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+            const w15 = w[i - 15], w2 = w[i - 2];
+            const a = hash[0], e = hash[4];
+            const temp1 = hash[7]
+                + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                + ((e & hash[5]) ^ ((~e) & hash[6]))
+                + k[i]
+                + (w[i] = (i < 16) ? w[i] : (
+                    w[i - 16]
+                    + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                    + w[i - 7]
+                    + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                ) | 0);
+            const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+            hash.unshift((temp1 + temp2) | 0);
+            hash[4] = (hash[4] + temp1) | 0;
+            hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+            const b = (hash[i] >> (j * 8)) & 255;
+            result += (b < 16 ? '0' : '') + b.toString(16);
+        }
+    }
+    return result;
+}
+
+function hashPassword(plain) {
+    const p = String(plain || '');
+    if (p.startsWith('sha256:') && p.length === 71) return p;
+    return 'sha256:' + sha256Hex(p);
+}
+
+function verifyPassword(inputPlain, storedPass) {
+    const stored = String(storedPass || '');
+    const plain = String(inputPlain || '');
+    if (stored.startsWith('sha256:')) {
+        return ('sha256:' + sha256Hex(plain)) === stored;
+    }
+    return plain === stored;
+}
+
+function ensureUsersPasswordsHashed(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(u => {
+        if (!u || typeof u !== 'object') return u;
+        const copy = Object.assign({}, u);
+        if (copy.password && !String(copy.password).startsWith('sha256:')) {
+            copy.password = hashPassword(copy.password);
+        }
+        return copy;
+    });
+}
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Luôn tính ngày theo múi giờ địa phương Việt Nam (tránh lỗi nhảy về hôm qua lúc 00:00 - 06:59)
+function getLocalDateISO(daysOffset = 0, baseDateStr = '') {
+    let d;
+    if (baseDateStr && /^\d{4}-\d{2}-\d{2}$/.test(baseDateStr)) {
+        const parts = baseDateStr.split('-').map(Number);
+        d = new Date(parts[0], parts[1] - 1, parts[2]);
+    } else {
+        d = new Date();
+    }
+    if (daysOffset) d.setDate(d.getDate() + daysOffset);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+// Lưu & đọc Ảnh mẫu kết hợp IndexedDB (dung lượng lớn) + tương thích ngược localStorage cũ
+async function initSampleImagesFromStorage() {
+    const map = {};
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('cldv_sample_')) {
+                const val = localStorage.getItem(k);
+                if (val) map[k] = val;
+            }
+        }
+    } catch (e) {}
+    try {
+        const idbMap = await idbGetItem(SAMPLE_IDB_KEY);
+        if (idbMap && typeof idbMap === 'object') {
+            Object.assign(map, idbMap);
+        }
+    } catch (e) {}
+    sampleImagesCache = map;
+}
+
+function getSampleImageForId(id) {
+    const key = 'cldv_sample_' + id;
+    if (sampleImagesCache && sampleImagesCache[key]) return sampleImagesCache[key];
+    try {
+        const ls = localStorage.getItem(key);
+        if (ls) {
+            sampleImagesCache[key] = ls;
+            return ls;
+        }
+    } catch (e) {}
+    return null;
+}
+
+async function saveSampleImageForId(id, base64) {
+    const key = 'cldv_sample_' + id;
+    sampleImagesCache[key] = base64;
+    const okIdb = await idbSetItem(SAMPLE_IDB_KEY, sampleImagesCache);
+    let okLs = false;
+    try {
+        localStorage.setItem(key, base64);
+        okLs = true;
+    } catch (e) {}
+    return okIdb || okLs;
+}
+
+function getOfflineSamplePlaceholderSvg(id) {
+    const label = 'Mau Quy Chuan Muc ' + String(id || '').replace(/_/g, '.');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="520" height="240" viewBox="0 0 520 240"><rect width="520" height="240" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2"/><text x="260" y="108" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#1e40af">${label}</text><text x="260" y="140" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#64748b">Chưa tải ảnh mẫu thực tế (Hỗ trợ xem Offline)</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+// Hộp thoại xác nhận dùng chung chống bấm nhầm gây mất dữ liệu
+let pendingConfirmCallback = null;
+function openConfirmActionModal(title, messageHtml, onConfirm, headerColor = '#d97706', okText = 'Đồng ý') {
+    pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+    const modal = document.getElementById('confirmActionModal');
+    const hdr = document.getElementById('confirmActionHeader');
+    const tEl = document.getElementById('confirmActionTitle');
+    const mEl = document.getElementById('confirmActionMessage');
+    const okBtn = document.getElementById('confirmActionOkBtn');
+    if (hdr) hdr.style.background = headerColor;
+    if (tEl) tEl.innerText = title;
+    if (mEl) mEl.innerHTML = messageHtml;
+    if (okBtn) {
+        okBtn.innerText = okText;
+        okBtn.style.background = headerColor;
+    }
+    if (modal) modal.style.display = 'flex';
+}
+function closeConfirmActionModal() {
+    const modal = document.getElementById('confirmActionModal');
+    if (modal) modal.style.display = 'none';
+    pendingConfirmCallback = null;
+}
+function runConfirmedAction() {
+    const fn = pendingConfirmCallback;
+    closeConfirmActionModal();
+    if (fn) fn();
+}
+
+function syncPrintFieldBack(field, rawText) {
+    const clean = (rawText || '').trim();
+    if (field === 'dvkd') {
+        const el = document.getElementById('inp_dvkd');
+        if (el) { el.value = clean; updateUnitSummaryBar(); }
+    } else if (field === 'evaluator') {
+        const el = document.getElementById('inp_evaluator');
+        if (el) el.value = clean;
+    } else if (field === 'manager') {
+        const el = document.getElementById('inp_manager');
+        if (el) el.value = clean;
+    }
+    scheduleSaveDraft(350);
+}
+
+// === DANH BẠ TRƯỞNG ĐVKD & LỊCH SỬ NHÂN SỰ THEO TỪNG ĐƠN VỊ ===
+const DIRECTORY_STORAGE_KEY = 'cldv_unit_directory_v2026';
+function getUnitDirectory() {
+    try {
+        const raw = localStorage.getItem(DIRECTORY_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { managers: {}, staffByUnit: {} };
+    } catch (e) {
+        return { managers: {}, staffByUnit: {} };
+    }
+}
+function saveUnitDirectory(dir) {
+    try { localStorage.setItem(DIRECTORY_STORAGE_KEY, JSON.stringify(dir)); } catch (e) {}
+}
+function saveManagerNameForCurrentUnit(nameStr) {
+    const dvkd = document.getElementById('inp_dvkd')?.value.trim();
+    const cleanName = (nameStr || '').trim();
+    if (!dvkd || !cleanName) return;
+    const dir = getUnitDirectory();
+    dir.managers[dvkd] = cleanName;
+    saveUnitDirectory(dir);
+}
+function rememberStaffForCurrentUnit(staffObj) {
+    const dvkd = document.getElementById('inp_dvkd')?.value.trim();
+    if (!dvkd || !staffObj || !staffObj.name || staffObj.name.startsWith('[TẬP THỂ]')) return;
+    const dir = getUnitDirectory();
+    if (!dir.staffByUnit[dvkd]) dir.staffByUnit[dvkd] = [];
+    const existingIdx = dir.staffByUnit[dvkd].findIndex(s => s.name.toLowerCase() === staffObj.name.toLowerCase());
+    const record = { name: staffObj.name, code: staffObj.code, title: staffObj.title };
+    if (existingIdx >= 0) dir.staffByUnit[dvkd][existingIdx] = record;
+    else dir.staffByUnit[dvkd].push(record);
+    saveUnitDirectory(dir);
+    refreshStaffDatalistForUnit();
+}
+function refreshStaffDatalistForUnit() {
+    const dvkd = document.getElementById('inp_dvkd')?.value.trim();
+    const dl = document.getElementById('staff_history_datalist');
+    if (!dl) return;
+    const dir = getUnitDirectory();
+    const list = (dvkd && dir.staffByUnit[dvkd]) ? dir.staffByUnit[dvkd] : [];
+    dl.innerHTML = list.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.code || '')} - ${escapeHtml(s.title || '')}</option>`).join('');
+}
+function onStaffNameInput(val) {
+    const dvkd = document.getElementById('inp_dvkd')?.value.trim();
+    if (!dvkd || !val) return;
+    const dir = getUnitDirectory();
+    const list = dir.staffByUnit[dvkd] || [];
+    const match = list.find(s => s.name.toLowerCase() === val.trim().toLowerCase());
+    if (match) {
+        if (match.code && match.code !== 'N/A') document.getElementById('st_code').value = match.code;
+        if (match.title) document.getElementById('st_title').value = match.title;
+    }
+}
