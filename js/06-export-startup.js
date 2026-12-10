@@ -59,6 +59,19 @@ function applyExportPreset(mode) {
     showToast(isFull ? "📄 Đã chọn mẫu Bản đầy đủ (Có ảnh + Phụ lục)!" : "⚡ Đã chọn mẫu Bản gọn nhẹ iBPM (1–2 trang, không ảnh)!");
 }
 
+function toggleExportAdvOptions(forceState) {
+    const panel = document.getElementById('exp_pdf_adv_panel');
+    const btn = document.getElementById('btn_exp_pdf_adv');
+    if (!panel) return;
+    const willOpen = (typeof forceState === 'boolean') ? forceState : (panel.style.display === 'none' || !panel.style.display);
+    panel.style.display = willOpen ? 'block' : 'none';
+    if (btn) {
+        btn.innerText = willOpen
+            ? '⚙️ Thu gọn tùy chỉnh nâng cao PDF ▲'
+            : '⚙️ Tùy chỉnh nâng cao PDF (Ký tay, ẩn ảnh, đổi cỡ ảnh...) ▾';
+    }
+}
+
 function refreshExportHubPanel(metrics) {
     const rawDvkd = document.getElementById('inp_dvkd')?.value.trim() || '';
     const dvkd = rawDvkd || 'Chưa chọn ĐVKD';
@@ -122,52 +135,46 @@ function refreshExportHubPanel(metrics) {
         setReportSignMode((typeof reportSignMode !== 'undefined' && reportSignMode === 'hand') ? 'hand' : 'ibpm', true);
     }
 
-    const items = [];
-    // 1. Tiến độ kiểm tra chống sót
-    if (unverifiedCount === 0) {
-        items.push(`<div class="preflight-item ok"><span>✅ <b>Đã kiểm tra đủ 100% tiêu chí</b> (${verifiedCount}/${totalActiveRows} mục).</span></div>`);
-    } else {
-        items.push(`<div class="preflight-item warn">
-            <span>⚠️ Còn <b>${unverifiedCount}/${totalActiveRows} tiêu chí chưa xác nhận kiểm tra</b>.</span>
+    // Tự động viết sẵn nhận xét nếu người dùng chưa nhập (đỡ phải bấm thêm bước)
+    const evalEl = document.getElementById('inp_evaluator');
+    if (evalEl && !evalEl.value.trim() && rawDvkd && typeof generateSmartEvaluatorSummary === 'function') {
+        generateSmartEvaluatorSummary();
+    }
+
+    const warnings = [];
+    if (unverifiedCount > 0) {
+        warnings.push(`<div class="preflight-item warn">
+            <span>⚠️ Còn <b>${unverifiedCount}/${totalActiveRows} tiêu chí chưa tick Đã kiểm</b>.</span>
             <span class="preflight-btns">
                 <button type="button" class="btn-preflight-act" onclick="jumpToFirstUncheckedCriterion()">🔎 Xem mục sót</button>
                 <button type="button" class="btn-preflight-act" onclick="markAllRemainingPassGlobal()">✔ Đạt hết còn lại</button>
             </span>
         </div>`);
     }
-    // 2. Ghi chú & ảnh minh chứng cho mục Không đạt
     if (missingNoteRid) {
         const safeDispNote = escapeHtml(String(missingNoteRid).replace(/_/g, '.'));
         const safeJsNote = escJsInAttr(missingNoteRid);
-        items.push(`<div class="preflight-item ${systemSettings.requireNoteOnFail ? 'err' : 'warn'}">
-            <span>${systemSettings.requireNoteOnFail ? '⛔' : '⚠️'} Mục <b>${safeDispNote}</b> (Không đạt) chưa có ghi chú thực tế.</span>
-            <button type="button" class="btn-preflight-act" onclick="focusMissingCriterion('${safeJsNote}')">✏️ Bổ sung ngay</button>
+        warnings.push(`<div class="preflight-item ${systemSettings.requireNoteOnFail ? 'err' : 'warn'}">
+            <span>${systemSettings.requireNoteOnFail ? '⛔' : '⚠️'} Mục <b>${safeDispNote}</b> chưa có mô tả lỗi.</span>
+            <button type="button" class="btn-preflight-act" onclick="focusMissingCriterion('${safeJsNote}')">✏️ Bổ sung</button>
         </div>`);
     } else if (missingPhotoRid) {
         const safeDispPhoto = escapeHtml(String(missingPhotoRid).replace(/_/g, '.'));
         const safeJsPhoto = escJsInAttr(missingPhotoRid);
-        items.push(`<div class="preflight-item ${systemSettings.requirePhotoOnFail ? 'err' : 'warn'}">
-            <span>${systemSettings.requirePhotoOnFail ? '⛔' : '📸'} Mục <b>${safeDispPhoto}</b> (Không đạt) chưa đính kèm ảnh minh chứng.</span>
+        warnings.push(`<div class="preflight-item ${systemSettings.requirePhotoOnFail ? 'err' : 'warn'}">
+            <span>${systemSettings.requirePhotoOnFail ? '⛔' : '📸'} Mục <b>${safeDispPhoto}</b> chưa có ảnh minh chứng.</span>
             <button type="button" class="btn-preflight-act" onclick="focusMissingCriterion('${safeJsPhoto}')">📸 Thêm ảnh</button>
         </div>`);
-    } else {
-        items.push(`<div class="preflight-item ok"><span>✅ <b>Ghi chú &amp; Ảnh minh chứng lỗi đầy đủ.</b></span></div>`);
-    }
-    // 3. Ý kiến đánh giá
-    const hasEvalOpinion = !!(document.getElementById('inp_evaluator')?.value || '').trim();
-    if (hasEvalOpinion) {
-        items.push(`<div class="preflight-item ok"><span>✅ <b>Đã có ý kiến nhận xét của Cán bộ đánh giá.</b></span></div>`);
-    } else {
-        items.push(`<div class="preflight-item warn">
-            <span>📝 Chưa nhập <b>Ý kiến Cán bộ đánh giá</b>.</span>
-            <button type="button" class="btn-preflight-act" onclick="generateSmartEvaluatorSummary(); refreshExportHubPanel();">✨ Tự tạo nhận xét</button>
-        </div>`);
     }
 
+    const preflightCard = document.getElementById('exp_preflight_card');
     const listEl = document.getElementById('exp_preflight_list');
-    if (listEl) listEl.innerHTML = items.join('');
+    if (preflightCard) {
+        preflightCard.style.display = warnings.length > 0 ? 'block' : 'none';
+    }
+    if (listEl) listEl.innerHTML = warnings.join('');
 
-    // 4. Trạng thái chữ ký điện tử
+    // Trạng thái chữ ký điện tử (trong phần tùy chỉnh nâng cao)
     const sigEval = document.getElementById('exp_sig_eval_status');
     const sigMgr = document.getElementById('exp_sig_mgr_status');
     if (sigEval) {

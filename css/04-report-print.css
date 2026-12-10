@@ -399,6 +399,29 @@ table.report-table td:first-child {
 }
 
 
+/* Khung bảng in lặp lại Header VietABank trên mọi trang A4 */
+.a4-print-shell {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+    margin: 0;
+    padding: 0;
+}
+.a4-repeat-header-cell,
+.a4-repeat-body-cell,
+.a4-repeat-footer-cell {
+    border: none !important;
+    padding: 0 !important;
+    vertical-align: top;
+}
+.a4-header-banner-wrap {
+    margin-bottom: 8px;
+    text-align: center;
+}
+.a4-print-footer-space {
+    height: 0;
+}
+
 @media print {
     @page {
         size: A4 portrait;
@@ -439,19 +462,48 @@ table.report-table td:first-child {
         height: auto !important;
         overflow: visible !important;
     }
-    /* Căn lề chuẩn A4 trực tiếp vào padding của trang giấy thay cho @page margin */
+    /* Căn lề trái/phải vào .paper; lề trên/dưới lặp lại trên MỌI trang qua thead/tfoot */
     .paper, .paper.a4-zoom-fit, .paper:not(.a4-zoom-fit) {
         width: 210mm !important;
         min-width: 210mm !important;
         min-height: auto !important;
         margin: 0 !important;
-        padding: 12mm 14mm 12mm 18mm !important;
+        padding: 0 14mm 0 18mm !important;
         box-shadow: none !important;
         display: block !important;
         border: none !important;
         transform: none !important;
         font-size: 10.5pt !important;
         line-height: 1.35 !important;
+    }
+    table.a4-print-shell {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        border: none !important;
+    }
+    thead.a4-repeat-header {
+        display: table-header-group !important;
+    }
+    tfoot.a4-repeat-footer {
+        display: table-footer-group !important;
+    }
+    .a4-repeat-header-cell {
+        padding: 10mm 0 3mm 0 !important;
+        border: none !important;
+    }
+    .a4-header-banner-wrap {
+        margin-bottom: 0 !important;
+        padding-bottom: 4px !important;
+        text-align: center !important;
+    }
+    .a4-print-footer-space {
+        height: 10mm !important;
+    }
+    /* QUAN TRỌNG: Không khóa page-break trên hàng vỏ bọc ngoài để nội dung dàn nhiều trang mượt mà */
+    .a4-print-shell > tbody > tr,
+    .a4-repeat-body-cell {
+        page-break-inside: auto !important;
+        break-inside: auto !important;
     }
     .summary-board th, .summary-board td {
         padding: 5px 5px !important;
@@ -528,10 +580,16 @@ table.report-table td:first-child {
         break-before: auto !important;
     }
     thead { display: table-header-group !important; }
-    tr { page-break-inside: avoid !important; break-inside: avoid !important; }
-    td, th { page-break-inside: avoid !important; break-inside: avoid !important; }
+    table.report-table tr,
+    .sec-overview-table tr,
+    .summary-board tr,
+    .signature-block tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+    table.report-table td, table.report-table th,
+    .sec-overview-table td, .sec-overview-table th,
+    .summary-board td, .summary-board th { page-break-inside: avoid !important; break-inside: avoid !important; }
     h4 { page-break-after: avoid !important; break-after: avoid !important; margin-top: 12px; }
     .signature-block, .signature-container { page-break-inside: avoid !important; break-inside: avoid !important; }
     .editable-print-field:hover, .editable-print-field:focus { background: transparent !important; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color: #000 !important; }
 }
+

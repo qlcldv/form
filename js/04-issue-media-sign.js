@@ -14,7 +14,7 @@ function stopSheetVoiceInput() {
     const btn = document.getElementById('btn_sheet_voice');
     if (btn) {
         btn.classList.remove('listening');
-        btn.innerText = '🎙️ Nói';
+        btn.innerText = '🎙️';
     }
 }
 
@@ -39,7 +39,7 @@ function startSheetVoiceInput() {
 
         if (btn) {
             btn.classList.add('listening');
-            btn.innerText = '🔴 Đang nghe...';
+            btn.innerText = '🔴';
         }
         showToast("🎙️ Mời bạn nói mô tả lỗi bằng tiếng Việt...");
 
@@ -64,7 +64,7 @@ function startSheetVoiceInput() {
             if (code === 'not-allowed' || code === 'service-not-allowed') {
                 showToast("⛔ Trình duyệt chưa cấp quyền Micro. Vui lòng cho phép Micro trong cài đặt!");
             } else if (code === 'no-speech') {
-                showToast("ℹ️ Chưa nghe thấy giọng nói. Hãy bấm 🎙️ Nói và thử lại!");
+                showToast("ℹ️ Chưa nghe thấy giọng nói. Hãy bấm 🎙️ và thử lại!");
             } else if (code !== 'aborted') {
                 showToast("⚠️ Không thể nhận diện giọng nói lúc này. Bạn hãy thử lại hoặc gõ tay!");
             }
@@ -73,7 +73,7 @@ function startSheetVoiceInput() {
             _sheetVoiceRec = null;
             if (btn) {
                 btn.classList.remove('listening');
-                btn.innerText = '🎙️ Nói';
+                btn.innerText = '🎙️';
             }
         };
         rec.start();
@@ -260,21 +260,45 @@ function openIssueBottomSheet(id, initialStatus = null, advanceFocusOnSave = fal
 
     // Reset advanced panel to collapsed for clean look
     document.getElementById('sheet_adv_panel')?.classList.remove('open');
-    const advBtn = document.getElementById('sheet_adv_btn');
-    if (advBtn) advBtn.innerText = '⚙️ Tùy chỉnh thêm (Mặc định: -1đ • Hạn +7 ngày • Hướng XL) ▾';
+
+    // Chỉ hiện nút "Xóa lỗi này (đưa về Đạt)" khi đang sửa 1 lỗi đã có
+    const existingVal = document.getElementById('s_' + id)?.value || 'Đạt';
+    const revertWrap = document.getElementById('sheet_revert_wrap');
+    if (revertWrap) {
+        revertWrap.style.display = (existingVal === 'Không đạt' || existingVal === 'Đang khắc phục') ? 'block' : 'none';
+    }
 
     sheetRefreshStatusUI();
     sheetOnTypeChange();
     sheetOnDateTypeChange();
     sheetRenderThumbs();
+    updateSheetAdvSummaryLabel();
 
     const saveBtn = document.getElementById('btn_sheet_save');
     if (saveBtn) {
-        saveBtn.innerText = sheetAdvanceAfterSave ? '💾 Lưu & Sang câu tiếp ➔' : '💾 Lưu ghi nhận';
+        saveBtn.innerText = sheetAdvanceAfterSave ? '✓ Lưu & Sang câu tiếp ➔' : (sheetStatusValue === 'Đang khắc phục' ? '✓ Lưu Đang xử lý' : '✓ Lưu lỗi');
     }
 
     const overlay = document.getElementById('issueBottomSheet');
     if (overlay) overlay.classList.add('open');
+}
+
+function updateSheetAdvSummaryLabel() {
+    const panel = document.getElementById('sheet_adv_panel');
+    const btn = document.getElementById('sheet_adv_btn');
+    if (!btn) return;
+    const isOpen = panel && panel.classList.contains('open');
+    if (isOpen) {
+        btn.innerText = '▾ Thu gọn tùy chọn khác';
+        return;
+    }
+    const isPending = (sheetStatusValue === 'Đang khắc phục');
+    const typeVal = document.getElementById('sheet_type')?.value || 'Ghi nhận trừ điểm tuân thủ';
+    const ptVal = document.getElementById('sheet_pt')?.value || 'Trừ 1 điểm';
+    const shortPt = ptVal.replace(' điểm', 'đ');
+    const statusText = isPending ? 'Đang xử lý (0đ)' : (typeVal === 'Ghi nhận trừ điểm tuân thủ' ? shortPt : (typeVal.includes('Nhắc') ? 'Nhắc nhở' : 'Theo dõi'));
+    const dlDays = systemSettings.defaultDeadlineDays ?? 7;
+    btn.innerText = `▸ Khác: ${statusText} • Hạn +${dlDays} ngày • Đổi trạng thái / Xóa`;
 }
 
 function sheetRefreshStatusUI() {
@@ -283,10 +307,17 @@ function sheetRefreshStatusUI() {
     document.getElementById('sheet_st_pending')?.classList.toggle('active', isPending);
     const kicker = document.getElementById('sheet_kicker');
     if (kicker) {
-        kicker.innerText = isPending ? '⏳ Đang theo dõi / Khắc phục (tự tick Đã kiểm)' : '🔴 Ghi nhận lỗi không đạt (tự tick Đã kiểm)';
+        kicker.innerText = isPending ? '⏳ Đang theo dõi / Khắc phục' : '🔴 Ghi nhận lỗi';
         kicker.style.color = isPending ? '#d97706' : '#dc2626';
     }
-    document.getElementById('btn_sheet_save')?.classList.toggle('pending-mode', isPending);
+    const saveBtn = document.getElementById('btn_sheet_save');
+    if (saveBtn) {
+        saveBtn.classList.toggle('pending-mode', isPending);
+        if (!sheetAdvanceAfterSave) {
+            saveBtn.innerText = isPending ? '✓ Lưu Đang xử lý' : '✓ Lưu lỗi';
+        }
+    }
+    updateSheetAdvSummaryLabel();
 }
 
 function sheetSetStatus(val) {
@@ -329,6 +360,7 @@ function sheetOnTypeChange() {
     const rmdWrap = document.getElementById('sheet_rmd_wrap');
     if (ptWrap) ptWrap.style.display = (typeVal === 'Ghi nhận trừ điểm tuân thủ') ? 'block' : 'none';
     if (rmdWrap) rmdWrap.style.display = (typeVal === 'Nhắc nhở (không trừ điểm)') ? 'block' : 'none';
+    updateSheetAdvSummaryLabel();
 }
 
 function sheetOnDateTypeChange() {
@@ -342,12 +374,9 @@ function sheetOnDateTypeChange() {
 
 function sheetToggleAdv() {
     const panel = document.getElementById('sheet_adv_panel');
-    const btn = document.getElementById('sheet_adv_btn');
     if (!panel) return;
-    const isOpen = panel.classList.toggle('open');
-    if (btn) btn.innerText = isOpen
-        ? '⚙️ Thu gọn tùy chỉnh thêm ▲'
-        : '⚙️ Tùy chỉnh thêm (Mặc định: -1đ • Hạn +7 ngày • Hướng XL) ▾';
+    panel.classList.toggle('open');
+    updateSheetAdvSummaryLabel();
 }
 
 function sheetSetQuickDeadline(days) {
