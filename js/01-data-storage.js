@@ -93,8 +93,46 @@ let systemSettings = {
     requireNoteOnFail: false,
     requirePhotoOnFail: false,
     requireSignatureOnPrint: false,
-    showQuickEditOnRow: true
+    showQuickEditOnRow: true,
+    enabledZones: [1, 2, 3, 4, 5]
 };
+
+// Kiểm tra 1 khu vực (1..5) có đang bật & được phép hiển thị cho phiên hiện tại hay không
+function isZoneActiveForCurrentUser(zoneNum) {
+    const z = parseInt(zoneNum, 10);
+    if (!z || z < 1 || z > 5) return true;
+
+    // 1. Công tắc chung toàn hệ thống trong Cài đặt Admin (áp dụng cho cả Admin)
+    if (systemSettings && Array.isArray(systemSettings.enabledZones) && !systemSettings.enabledZones.includes(z)) {
+        return false;
+    }
+
+    // 2. Phân quyền khu vực của tài khoản hiện tại (tôn trọng kể cả khi Admin tự tắt khu vực của tài khoản)
+    if (currentUser && currentUser.perms && Array.isArray(currentUser.perms.allowedSecs)) {
+        if (!currentUser.perms.allowedSecs.includes(z)) {
+            return false;
+        }
+    }
+
+    // 3. Nếu Admin đã xóa/ẩn toàn bộ tiêu chí của khu vực này thì tự động ẩn luôn khu vực trống
+    if (typeof document !== 'undefined') {
+        const container = document.getElementById(`sec${z}_container`);
+        if (container && document.querySelectorAll('.val-storage').length > 0) {
+            if (container.querySelectorAll('.row-item').length === 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+function getActiveZoneNumbers() {
+    const list = [];
+    for (let z = 1; z <= 5; z++) {
+        if (isZoneActiveForCurrentUser(z)) list.push(z);
+    }
+    return list;
+}
 // Lưu danh sách tiêu chí tùy chỉnh: added[], overrides{}, deletedIds[], hiddenSampleIds[]
 let customCriteriaConfig = { added: [], overrides: {}, deletedIds: [], hiddenSampleIds: [] };
 let stagedAdminCritSampleBase64 = null;
@@ -125,7 +163,7 @@ let isFilterUnverifiedOnly = false;
 let currentSearchQuery = '';
 let currentActiveTab = 1;
 let lastCriteriaZone = 1;
-let reportSignMode = 'ibpm';
+let reportSignMode = 'clean';
 let isAdminUnlocked = false;
 let signaturesData = { manager: null, evaluator: null };
 let hasSignatureStroke = false;
