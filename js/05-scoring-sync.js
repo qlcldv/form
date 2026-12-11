@@ -19,6 +19,10 @@ function escJsInAttr(str) {
 function isCriteriaSectionActive(rowId) {
     if (!rowId) return true;
     const secKey = getSecKeyForCriterionId(rowId);
+    const zMatch = String(secKey).match(/^sec([1-5])$/);
+    if (zMatch && typeof isZoneActiveForCurrentUser === 'function' && !isZoneActiveForCurrentUser(parseInt(zMatch[1], 10))) {
+        return false;
+    }
     const stEl = document.getElementById(`${secKey}_eval_status`);
     return !stEl || stEl.value === 'Yes';
 }
@@ -565,6 +569,9 @@ function calculateScoreMetrics() {
     let verifiedCount = 0;
 
     ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach((secId, idx) => {
+        if (typeof isZoneActiveForCurrentUser === 'function' && !isZoneActiveForCurrentUser(idx + 1)) {
+            return;
+        }
         const stEl = document.getElementById(`${secId}_eval_status`);
         const reasonVal = document.getElementById(`${secId}_reason`)?.value || '';
         if (!stEl || stEl.value !== 'Yes') {
@@ -1491,7 +1498,7 @@ function collectCurrentFormState() {
         user: document.getElementById('inp_user').value,
         evaluator: document.getElementById('inp_evaluator').value,
         manager: document.getElementById('inp_manager').value,
-        reportSignMode: (typeof reportSignMode !== 'undefined' && reportSignMode === 'hand') ? 'hand' : 'ibpm',
+        reportSignMode: 'clean',
         secToggles,
         criteriaStates,
         inlineCriteriaImages,
@@ -1693,11 +1700,10 @@ function restoreStateObject(data) {
         errorList = Array.isArray(data.errorList) ? data.errorList : [];
         renderErrors();
 
-        const restoredSignMode = (data.reportSignMode === 'hand') ? 'hand' : 'ibpm';
         if (typeof setReportSignMode === 'function') {
-            setReportSignMode(restoredSignMode, true);
+            setReportSignMode('clean', true);
         } else if (typeof reportSignMode !== 'undefined') {
-            reportSignMode = restoredSignMode;
+            reportSignMode = 'clean';
         }
 
         const expMgrEl = document.getElementById('exp_mgr_signer_name');

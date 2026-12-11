@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Đánh Giá CLDV tại ĐVKD — VietABank</title>
-    <meta name="description" content="Hệ thống đánh giá chất lượng dịch vụ tại Đơn vị kinh doanh VietABank, xuất biên bản A4 chuẩn trình ký iBPM.">
+    <meta name="description" content="Hệ thống đánh giá chất lượng dịch vụ tại Đơn vị kinh doanh VietABank, xuất biên bản PDF chuẩn A4.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b4ea2'/%3E%3Cpath d='M16 44L32 16l16 28H16z' fill='%23dc2626'/%3E%3Cpath d='M25 44l7-13 7 13H25z' fill='%23ffffff'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./css/01-base-layout.css?v=3.0">
-    <link rel="stylesheet" href="./css/02-audit-flow.css?v=3.0">
-    <link rel="stylesheet" href="./css/03-admin-modals.css?v=3.0">
-    <link rel="stylesheet" href="./css/04-report-print.css?v=3.0">
+    <link rel="stylesheet" href="./css/01-base-layout.css?v=3.1">
+    <link rel="stylesheet" href="./css/02-audit-flow.css?v=3.1">
+    <link rel="stylesheet" href="./css/03-admin-modals.css?v=3.1">
+    <link rel="stylesheet" href="./css/04-report-print.css?v=3.1.1">
 </head>
 <body>
 
@@ -326,7 +326,6 @@
             <div id="exp_preflight_card"><div id="exp_preflight_list"></div></div>
             <input type="text" id="exp_mgr_signer_name">
             <span id="exp_pdf_filename_preview"></span>
-            <button type="button" id="btn_sig_mode_ibpm"></button>
             <button type="button" id="btn_sig_mode_hand"></button>
             <div id="exp_hand_sign_wrap"></div>
             <span id="exp_sig_eval_status"></span>
@@ -343,9 +342,12 @@
 </div>
 
 <!-- =========================================================================
-     VIEW 3: XEM TRƯỚC & XUẤT BIÊN BẢN A4 CHUẨN TRÌNH KÝ iBPM (1 CHẠM TỪ VIEW 2!)
+     VIEW 3: XEM TRƯỚC & XUẤT BIÊN BẢN PDF CHUẨN A4 (1 CHẠM TỪ VIEW 2)
      ========================================================================= -->
 <div id="print-section">
+    <!-- LỚP PHỦ NỀN MỜ CHO HỘP TÙY CHỌN TRÊN ĐIỆN THOẠI -->
+    <div class="a4-opts-backdrop" id="preview_opts_backdrop" onclick="toggleMobilePreviewOptions(false)"></div>
+
     <!-- THANH ĐẦU XEM TRƯỚC SIÊU GỌN (TỰ ẨN KHI IN PDF) -->
     <div class="preview-top-bar a4-exec-bar">
         <div class="a4-bar-left">
@@ -355,28 +357,22 @@
             </button>
             <div class="a4-bar-meta">
                 <span class="a4-bar-filename" id="preview_filename_label">BB_CLDV.pdf</span>
-                <span class="a4-bar-mode-tag" id="preview_sign_mode_tag">Ký số iBPM</span>
             </div>
         </div>
         <div class="a4-bar-right">
-            <button type="button" class="a4-bar-btn ghost" onclick="copyAuditSummaryForZalo()" title="Copy tóm tắt gửi Zalo">
-                <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                <span class="hide-xs">Zalo</span>
-            </button>
             <div class="a4-popover-anchor">
-                <button type="button" class="a4-bar-btn ghost" id="btn_toggle_preview_opts" onclick="toggleMobilePreviewOptions()" title="Tùy chọn nâng cao (Ký tay, Ảnh, Excel, Giỏ)">
+                <button type="button" class="a4-bar-btn ghost" id="btn_toggle_preview_opts" onclick="toggleMobilePreviewOptions()" title="Tùy chọn hiển thị &amp; xuất PDF">
                     <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     <span class="hide-xs">Tùy chọn</span>
                 </button>
-                <!-- POPOVER TÙY CHỌN GỌN GÀNG (ẨN MẶC ĐỊNH) -->
+                <!-- POPOVER TÙY CHỌN GỌN GÀNG (ẨN MẶC ĐỊNH — CĂN GIỮA TRỌN MÀN HÌNH TRÊN ĐIỆN THOẠI) -->
                 <div class="a4-opts-popover preview-options" id="preview_options_bar">
-                    <div class="a4-pop-section-title">Chế độ ký &amp; hiển thị PDF</div>
+                    <div class="a4-pop-head">
+                        <div class="a4-pop-section-title">Tùy chọn hiển thị &amp; Xuất PDF</div>
+                        <button type="button" class="a4-pop-close" onclick="toggleMobilePreviewOptions(false)" aria-label="Đóng tùy chọn">×</button>
+                    </div>
                     <label class="a4-pop-row">
-                        <span>Trình ký số iBPM (chừa vùng ký)</span>
-                        <input type="checkbox" id="chk_ibpm_sign_mode" checked onchange="setReportSignMode(this.checked ? 'ibpm' : 'hand')">
-                    </label>
-                    <label class="a4-pop-row">
-                        <span>Bảng tổng hợp 5 khu vực</span>
+                        <span>Bảng tổng hợp khu vực</span>
                         <input type="checkbox" id="chk_show_sec_overview" checked onchange="togglePreviewOption('sec_overview', this.checked)">
                     </label>
                     <label class="a4-pop-row">
@@ -393,12 +389,12 @@
                     </label>
                     <label class="a4-pop-row">
                         <span>Xem đúng tỷ lệ A4 (trên điện thoại)</span>
-                        <input type="checkbox" id="chk_a4_zoom_fit" onchange="togglePreviewOption('a4_zoom', this.checked)">
+                        <input type="checkbox" id="chk_a4_zoom_fit" checked onchange="togglePreviewOption('a4_zoom', this.checked)">
                     </label>
                     <div class="a4-pop-row">
                         <span>Cỡ ảnh minh chứng</span>
                         <select id="sel_report_img_size" class="a4-pop-select" onchange="changeReportImageSize(this.value)">
-                            <option value="md">Vừa (nhẹ iBPM)</option>
+                            <option value="md">Vừa (gọn nhẹ)</option>
                             <option value="lg" selected>Lớn (chuẩn)</option>
                             <option value="xl">Rất lớn</option>
                         </select>
@@ -412,7 +408,7 @@
             </div>
             <button type="button" class="a4-bar-btn primary" onclick="executePrint()">
                 <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                <span>Lưu PDF iBPM</span>
+                <span>Xuất PDF</span>
             </button>
         </div>
     </div>
@@ -428,7 +424,7 @@
 
     <div id="a4_scroll_viewport">
         <!-- TỜ BIÊN BẢN A4 CHÍNH THỨC VIETABANK (GIỮ NGUYÊN 100% HEADER/TITLE/2x2 GRID + LẶP HEADER MỌI TRANG) -->
-        <div class="paper img-size-lg ibpm-sign-mode" id="a4_paper">
+        <div class="paper img-size-lg a4-zoom-fit" id="a4_paper">
             <table class="a4-print-shell">
                 <thead class="a4-repeat-header">
                     <tr>
@@ -507,7 +503,7 @@
                                 <div id="print_staff_none" class="no-eval-note" style="text-align: center; display: none;"></div>
                             </div>
 
-                            <!-- Ý KIẾN & CHỮ KÝ (CHUẨN iBPM HOẶC KÝ TAY) -->
+                            <!-- Ý KIẾN & CHỮ KÝ -->
                             <div class="signature-container" style="margin-top: 14px;">
                                 <div class="signature-block">
                                     <b>Ý KIẾN CỦA CÁN BỘ ĐÁNH GIÁ:</b><br>
@@ -524,17 +520,17 @@
                                         <tr>
                                             <td style="border:none; text-align:center; width:50%; vertical-align:top;">
                                                 <b>TRƯỞNG ĐƠN VỊ / PHỤ TRÁCH ĐVKD</b><br>
-                                                <i id="sig_sub_manager">(Ký số xác nhận trên iBPM)</i>
+                                                <i id="sig_sub_manager">(Ký, ghi rõ họ tên)</i>
                                                 <div class="sig-box-interactive" id="sig_box_manager" onclick="handlePreviewSigBoxClick('manager')">
-                                                    <span class="sig-placeholder-hint">Vùng chừa sẵn cho chữ ký số iBPM</span>
+                                                    <span class="sig-placeholder-hint">Chạm để ký (hoặc để trống)</span>
                                                 </div>
                                                 <div id="manager_signer_name" contenteditable="true" class="editable-print-field" oninput="saveManagerNameForCurrentUnit(this.innerText)" style="font-weight:bold; min-height:20px;" title="Chạm để nhập họ tên Trưởng ĐVKD"></div>
                                             </td>
                                             <td style="border:none; text-align:center; width:50%; vertical-align:top;">
                                                 <b>CÁN BỘ ĐÁNH GIÁ</b><br>
-                                                <i id="sig_sub_evaluator">(Ký số trình ký trên iBPM)</i>
+                                                <i id="sig_sub_evaluator">(Ký, ghi rõ họ tên)</i>
                                                 <div class="sig-box-interactive" id="sig_box_evaluator" onclick="handlePreviewSigBoxClick('evaluator')">
-                                                    <span class="sig-placeholder-hint">Vùng chừa sẵn cho chữ ký số iBPM</span>
+                                                    <span class="sig-placeholder-hint">Chạm để ký (hoặc để trống)</span>
                                                 </div>
                                                 <div id="signer_name" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('signer', this.innerText)" style="text-transform:uppercase; font-weight:bold;"></div>
                                             </td>
@@ -960,8 +956,18 @@
                         <label class="perm-check-label"><input type="checkbox" id="cfg_lock_evaluator_name"> Khóa tên Cán bộ theo User</label>
                         <label class="perm-check-label"><input type="checkbox" id="cfg_require_note_on_fail"> Bắt buộc ghi chú khi Không đạt</label>
                         <label class="perm-check-label"><input type="checkbox" id="cfg_require_photo_on_fail"> Bắt buộc ảnh khi Không đạt</label>
-                        <label class="perm-check-label"><input type="checkbox" id="cfg_require_signature_on_print"> Bắt buộc ký tay trước khi in</label>
+                        <label class="perm-check-label"><input type="checkbox" id="cfg_require_signature_on_print"> Nhắc ký tay khi xuất PDF</label>
                         <label class="perm-check-label"><input type="checkbox" id="cfg_show_quick_edit_on_row" checked> Hiện nút sửa nhanh cho Admin</label>
+                    </div>
+                    <div style="margin-top:12px; padding-top:10px; border-top:1px solid #e5e9f0;">
+                        <label class="field-lbl" style="margin-bottom:6px;">Khu vực hiển thị đánh giá (áp dụng toàn hệ thống — tắt ở đây sẽ ẩn cả trên form và trên Biên bản PDF)</label>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <label class="perm-check-label"><input type="checkbox" class="cfg-zone-chk" value="1" checked> KV 1: Tiền sảnh</label>
+                            <label class="perm-check-label"><input type="checkbox" class="cfg-zone-chk" value="2" checked> KV 2: Sảnh KH</label>
+                            <label class="perm-check-label"><input type="checkbox" class="cfg-zone-chk" value="3" checked> KV 3: Quầy GD</label>
+                            <label class="perm-check-label"><input type="checkbox" class="cfg-zone-chk" value="4" checked> KV 4: Khu phụ</label>
+                            <label class="perm-check-label"><input type="checkbox" class="cfg-zone-chk" value="5" checked> KV 5: Chuyên đề</label>
+                        </div>
                     </div>
                     <div style="margin-top:12px; text-align:right;">
                         <button type="button" class="btn-primary-exec" style="padding:8px 16px;" onclick="saveSystemSettingsFromUI()">Áp dụng Cài đặt</button>
@@ -1155,11 +1161,11 @@
     <div id="user_profile_summary"></div><input type="password" id="inp_new_pwd">
 </div>
 
-    <script src="./js/01-data-storage.js?v=3.0"></script>
-    <script src="./js/02-auth-admin-github.js?v=3.0"></script>
-    <script src="./js/03-criteria-stages.js?v=3.0"></script>
-    <script src="./js/04-issue-media-sign.js?v=3.0"></script>
-    <script src="./js/05-scoring-sync.js?v=3.0"></script>
-    <script src="./js/06-export-startup.js?v=3.0"></script>
+    <script src="./js/01-data-storage.js?v=3.1"></script>
+    <script src="./js/02-auth-admin-github.js?v=3.1"></script>
+    <script src="./js/03-criteria-stages.js?v=3.1"></script>
+    <script src="./js/04-issue-media-sign.js?v=3.1"></script>
+    <script src="./js/05-scoring-sync.js?v=3.1"></script>
+    <script src="./js/06-export-startup.js?v=3.1"></script>
 </body>
 </html>

@@ -853,35 +853,16 @@ function saveSignaturePad() {
 }
 
 function setReportSignMode(mode, skipSave = false) {
-    const normalized = (mode === 'hand') ? 'hand' : 'ibpm';
     if (typeof reportSignMode !== 'undefined') {
-        reportSignMode = normalized;
+        reportSignMode = 'clean';
     } else {
-        window.reportSignMode = normalized;
+        window.reportSignMode = 'clean';
     }
-    const isIbpm = (normalized === 'ibpm');
-
-    const btnIbpm = document.getElementById('btn_sig_mode_ibpm');
-    const btnHand = document.getElementById('btn_sig_mode_hand');
-    if (btnIbpm) btnIbpm.classList.toggle('active', isIbpm);
-    if (btnHand) btnHand.classList.toggle('active', !isIbpm);
-
-    const handWrap = document.getElementById('exp_hand_sign_wrap');
-    if (handWrap) handWrap.style.display = isIbpm ? 'none' : 'block';
-
-    const chkIbpm = document.getElementById('chk_ibpm_sign_mode');
-    if (chkIbpm && chkIbpm.checked !== isIbpm) chkIbpm.checked = isIbpm;
-
-    const a4Paper = document.getElementById('a4_paper');
-    if (a4Paper) a4Paper.classList.toggle('ibpm-sign-mode', isIbpm);
 
     const subMgr = document.getElementById('sig_sub_manager');
     const subEval = document.getElementById('sig_sub_evaluator');
-    if (subMgr) subMgr.innerText = isIbpm ? '(Ký số xác nhận trên iBPM)' : '(Ký, ghi rõ họ tên)';
-    if (subEval) subEval.innerText = isIbpm ? '(Ký số trình ký trên iBPM)' : '(Ký, ghi rõ họ tên)';
-
-    const modeTag = document.getElementById('preview_sign_mode_tag');
-    if (modeTag) modeTag.innerText = isIbpm ? 'Ký số iBPM' : 'Ký tay';
+    if (subMgr) subMgr.innerText = '(Ký, ghi rõ họ tên)';
+    if (subEval) subEval.innerText = '(Ký, ghi rõ họ tên)';
 
     renderSignatureBoxesOnPreview();
     if (!skipSave && typeof scheduleSaveDraft === 'function') {
@@ -890,35 +871,22 @@ function setReportSignMode(mode, skipSave = false) {
 }
 
 function handlePreviewSigBoxClick(role) {
-    const mode = (typeof reportSignMode !== 'undefined' && reportSignMode) ? reportSignMode : 'ibpm';
-    if (mode === 'ibpm') {
-        showToast("Đang ở chế độ Trình ký số iBPM (mở Tùy chọn ở góc phải trên để chuyển sang Ký tay nếu cần).");
-        return;
-    }
     openSignatureModal(role);
 }
 
 function renderSignatureBoxesOnPreview() {
     const mBox = document.getElementById('sig_box_manager');
     const eBox = document.getElementById('sig_box_evaluator');
-    const mode = (typeof reportSignMode !== 'undefined' && reportSignMode) ? reportSignMode : 'ibpm';
-    const isIbpm = (mode === 'ibpm');
-
-    if (isIbpm) {
-        if (mBox) mBox.innerHTML = `<span class="sig-placeholder-hint">Vùng chừa sẵn cho chữ ký số iBPM</span>`;
-        if (eBox) eBox.innerHTML = `<span class="sig-placeholder-hint">Vùng chừa sẵn cho chữ ký số iBPM</span>`;
-        return;
-    }
 
     if (mBox) {
         mBox.innerHTML = signaturesData.manager
             ? `<img src="${signaturesData.manager}" alt="Chữ ký Trưởng ĐV">`
-            : `<span class="sig-placeholder-hint">Chạm để ký trực tiếp</span>`;
+            : `<span class="sig-placeholder-hint">Chạm để ký (hoặc để trống)</span>`;
     }
     if (eBox) {
         eBox.innerHTML = signaturesData.evaluator
             ? `<img src="${signaturesData.evaluator}" alt="Chữ ký CB Đánh giá">`
-            : `<span class="sig-placeholder-hint">Chạm để ký trực tiếp</span>`;
+            : `<span class="sig-placeholder-hint">Chạm để ký (hoặc để trống)</span>`;
     }
 }
 

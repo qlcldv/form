@@ -49,10 +49,12 @@ function toggleDrawerAdv(id) {
 function toggleMobilePreviewOptions(forceState) {
     const bar = document.getElementById('preview_options_bar');
     const btn = document.getElementById('btn_toggle_preview_opts');
+    const backdrop = document.getElementById('preview_opts_backdrop');
     if (!bar) return;
     const isOpen = (typeof forceState === 'boolean')
         ? bar.classList.toggle('open', forceState)
         : bar.classList.toggle('open');
+    if (backdrop) backdrop.classList.toggle('open', isOpen);
     if (btn) {
         btn.classList.toggle('active', isOpen);
         btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
@@ -910,7 +912,7 @@ const AUDIT_STAGES = [
     { step: 6, grpId: 'grp4', secKey: 'sec4', permSec: 4, shortName: '6. KV phụ trợ', fullName: '4. Nhà vệ sinh, Phòng họp, Kho', filterFn: () => true },
     { step: 7, grpId: 'grp5', secKey: 'sec5', permSec: 5, shortName: '7. Chuyên đề', fullName: '5. Chuyên đề kiểm tra trong kỳ', filterFn: () => true },
     { step: 8, grpId: 'grp6', secKey: 'sec6', permSec: 6, shortName: '8. Nhân sự & YK', fullName: 'Màn hình 3: Nhân sự & Ý kiến hai bên', filterFn: null },
-    { step: 9, grpId: 'grp7', secKey: 'export', permSec: 6, shortName: '9. Chốt & Xuất', fullName: 'Màn hình 3: Hoàn tất & Biên bản iBPM', filterFn: null }
+    { step: 9, grpId: 'grp7', secKey: 'export', permSec: 6, shortName: '9. Chốt & Xuất', fullName: 'Hoàn tất & Xuất Biên bản PDF', filterFn: null }
 ];
 let lastCriteriaStage = 1;
 
@@ -969,11 +971,14 @@ function getStageRows(stepNum) {
 }
 
 function isStageAllowedForCurrentUser(permSec) {
+    const p = parseInt(permSec, 10);
+    if (p >= 1 && p <= 5 && typeof isZoneActiveForCurrentUser === 'function') {
+        return isZoneActiveForCurrentUser(p);
+    }
     if (!currentUser) return true;
-    if ((typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) || currentUser.role === 'admin') return true;
     const allowed = currentUser.perms && currentUser.perms.allowedSecs;
     if (!Array.isArray(allowed)) return true;
-    return allowed.includes(permSec);
+    return allowed.includes(p);
 }
 
 function clearActiveCriteriaFiltersState() {
@@ -1043,7 +1048,7 @@ function switchAuditZone(zoneNum, options = {}) {
     if (smartFooter) smartFooter.style.display = 'flex';
 
     // Cập nhật active tab và cuộn ngang tab vào tầm nhìn
-    document.querySelectorAll('#v2AreaTabsBar .v2-area-tab').forEach(btn => {
+    document.querySelectorAll('#v2AreaTabsBar .ws-zone-tab, #v2AreaTabsBar .v2-area-tab').forEach(btn => {
         const btnZone = parseInt(btn.getAttribute('data-zone'), 10);
         const isActive = (btnZone === z.zone);
         btn.classList.toggle('active', isActive);
@@ -1090,9 +1095,12 @@ function promptConfirmRemainingZonePass() {
     const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
     const z = AUDIT_ZONES.find(item => item.zone === zNum) || AUDIT_ZONES[0];
     const isSecEval = document.getElementById(`${z.secKey}_eval_status`)?.value === 'Yes';
+    const activeZones = (typeof getActiveZoneNumbers === 'function') ? getActiveZoneNumbers() : [1, 2, 3, 4, 5];
+    const nextZoneNum = activeZones.find(n => n > zNum) || null;
+    const nextZoneObj = nextZoneNum ? AUDIT_ZONES.find(item => item.zone === nextZoneNum) : null;
 
     const goNext = () => {
-        if (zNum < 5) switchAuditZone(zNum + 1);
+        if (nextZoneNum) switchAuditZone(nextZoneNum);
         else openSummaryExportScreen();
     };
 
@@ -1117,13 +1125,13 @@ function promptConfirmRemainingZonePass() {
         return;
     }
 
-    const nextTargetLabel = zNum < 5
-        ? `<b>${escapeHtml(AUDIT_ZONES[zNum].short)}</b>`
-        : '<b>Màn hình 3: Hoàn tất &amp; Biên bản iBPM</b>';
+    const nextTargetLabel = nextZoneObj
+        ? `<b>${escapeHtml(nextZoneObj.short)}</b>`
+        : '<b>Biên bản PDF chuẩn A4</b>';
 
     openConfirmActionModal(
         "Xác nhận Đạt các mục còn lại",
-        `Khu vực <b>${escapeHtml(z.full)}</b> vẫn còn <b>${uncheckedIds.length} tiêu chí chưa kiểm</b>.<br><br>Bạn có chắc chắn xác nhận toàn bộ ${uncheckedIds.length} mục còn lại là <b>✔ Đạt</b> và chuyển sang ${nextTargetLabel} không?`,
+        `Khu vực <b>${escapeHtml(z.full)}</b> vẫn còn <b>${uncheckedIds.length} tiêu chí chưa kiểm</b>.<br><br>Bạn có chắc chắn xác nhận toàn bộ ${uncheckedIds.length} mục còn lại là <b>Đạt</b> và chuyển sang ${nextTargetLabel} không?`,
         () => {
             uncheckedIds.forEach(rid => {
                 verifiedCriteriaMap[rid] = true;
@@ -1131,7 +1139,7 @@ function promptConfirmRemainingZonePass() {
             });
             countFail();
             if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200); else saveDraft();
-            showToast(`✔ Đã xác nhận Đạt ${uncheckedIds.length} mục còn lại của ${z.short}!`);
+            showToast(`Đã xác nhận Đạt ${uncheckedIds.length} mục còn lại của ${z.short}.`);
             goNext();
         },
         '#059669',
@@ -1144,12 +1152,13 @@ function updateV2ZoneTabsAndProgress() {
     const isFiltering = isFilterIssuesOnly || isFilterUnverifiedOnly || (currentSearchQuery && currentSearchQuery.length > 0);
     const isAdmin = (typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) || (currentUser && currentUser.role === 'admin');
     const canSkip = isAdmin || !currentUser || !currentUser.perms || currentUser.perms.skipSec !== false;
+    const activeZones = (typeof getActiveZoneNumbers === 'function') ? getActiveZoneNumbers() : [1, 2, 3, 4, 5];
 
     let curZoneStats = { zone: AUDIT_ZONES[0], isSecEval: true, total: 0, checked: 0, issues: 0 };
 
     AUDIT_ZONES.forEach(z => {
         const isAllowed = isStageAllowedForCurrentUser(z.permSec);
-        const tabBtn = document.querySelector(`#v2AreaTabsBar .v2-area-tab[data-zone="${z.zone}"]`);
+        const tabBtn = document.querySelector(`#v2AreaTabsBar .ws-zone-tab[data-zone="${z.zone}"], #v2AreaTabsBar .v2-area-tab[data-zone="${z.zone}"]`);
         const badgeEl = document.getElementById(`zone_badge_${z.zone}`);
         const isSecEval = document.getElementById(`${z.secKey}_eval_status`)?.value === 'Yes';
         const rows = getZoneRows(z.zone);
@@ -1172,7 +1181,7 @@ function updateV2ZoneTabsAndProgress() {
         }
 
         if (badgeEl) {
-            badgeEl.className = 'v2-tab-badge';
+            badgeEl.className = 'ws-tab-badge';
             if (!isSecEval) {
                 badgeEl.innerText = 'Bỏ qua';
                 badgeEl.classList.add('skipped');
@@ -1208,7 +1217,7 @@ function updateV2ZoneTabsAndProgress() {
         if (!isSecEval) {
             progTextEl.innerText = 'Đang bỏ qua KV';
         } else {
-            progTextEl.innerText = `Đã kiểm ${checked}/${total}${issues > 0 ? ` • ${issues} lỗi` : ''}`;
+            progTextEl.innerText = `Đã kiểm ${checked}/${total}${issues > 0 ? ` · ${issues} lỗi` : ''}`;
         }
     }
     if (progFillEl) progFillEl.style.width = `${pct}%`;
@@ -1227,40 +1236,47 @@ function updateV2ZoneTabsAndProgress() {
     }
     footer.style.display = 'flex';
 
+    const curIdxInActive = activeZones.indexOf(cz.zone);
+    const nextZoneNum = activeZones.find(n => n > cz.zone) || null;
+    const prevZoneNum = [...activeZones].reverse().find(n => n < cz.zone) || null;
+    const nextZoneObj = nextZoneNum ? AUDIT_ZONES.find(item => item.zone === nextZoneNum) : null;
+    const prevZoneObj = prevZoneNum ? AUDIT_ZONES.find(item => item.zone === prevZoneNum) : null;
+
     const statusEl = document.getElementById('stage_smart_status');
     if (statusEl) {
         const rightBadge = !isSecEval
             ? `<span style="color:#64748b;">Khu vực đang Bỏ qua</span>`
             : (remaining === 0
-                ? `<span style="color:#059669;">✅ Đã kiểm đủ ${total}/${total}${issues > 0 ? ` (${issues} lỗi)` : ''}</span>`
-                : `<span style="color:#d97706;">⏳ Đã kiểm ${checked}/${total} (còn ${remaining} mục)</span>`);
-        statusEl.innerHTML = `<span>📍 Khu vực ${cz.zone}/5: ${escapeHtml(cz.full)}</span>${rightBadge}`;
+                ? `<span style="color:#059669;">Đã kiểm đủ ${total}/${total}${issues > 0 ? ` (${issues} lỗi)` : ''}</span>`
+                : `<span style="color:#d97706;">Đã kiểm ${checked}/${total} (còn ${remaining} mục)</span>`);
+        const stepPos = curIdxInActive >= 0 ? (curIdxInActive + 1) : cz.zone;
+        statusEl.innerHTML = `<span>Khu vực ${stepPos}/${activeZones.length || 5}: ${escapeHtml(cz.full)}</span>${rightBadge}`;
     }
 
-    const nextLabel = cz.zone < 5 ? AUDIT_ZONES[cz.zone].short : 'Hoàn tất & Biên bản iBPM';
+    const nextLabel = nextZoneObj ? nextZoneObj.short : 'Biên bản A4';
     const primaryBtn = document.getElementById('btn_stage_complete_next');
     if (primaryBtn) {
         if (!isSecEval || remaining === 0) {
             primaryBtn.classList.add('blue-cta');
-            primaryBtn.innerText = `✔ Sang ${nextLabel} ➔`;
+            primaryBtn.innerText = `Sang ${nextLabel} →`;
         } else {
             primaryBtn.classList.remove('blue-cta');
-            primaryBtn.innerText = `✔ Xác nhận ${remaining} mục còn lại Đạt & Sang ${nextLabel} ➔`;
+            primaryBtn.innerText = `Xác nhận ${remaining} mục còn lại Đạt & Sang ${nextLabel} →`;
         }
     }
 
     const prevBtn = document.getElementById('btn_stage_prev');
     if (prevBtn) {
-        prevBtn.style.display = cz.zone > 1 ? 'inline-flex' : 'none';
-        if (cz.zone > 1) prevBtn.innerText = `⬅ ${AUDIT_ZONES[cz.zone - 2].short}`;
+        prevBtn.style.display = prevZoneObj ? 'inline-flex' : 'none';
+        if (prevZoneObj) prevBtn.innerText = `← ${prevZoneObj.short}`;
     }
 
     const skipBtn = document.getElementById('btn_stage_skip_next');
     if (skipBtn) {
         skipBtn.style.display = (isSecEval && remaining > 0) ? 'inline-flex' : 'none';
-        skipBtn.innerText = cz.zone < 5
-            ? `Sang ${AUDIT_ZONES[cz.zone].short} (chưa chốt) ➔`
-            : 'Sang Biên bản iBPM ➔';
+        skipBtn.innerText = nextZoneObj
+            ? `Sang ${nextZoneObj.short} →`
+            : 'Sang Biên bản A4 →';
     }
 }
 
@@ -1275,21 +1291,25 @@ function completeCurrentStageAndNext() {
 function goNextAuditStage() {
     if (auditSubView === 'export') return;
     const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
-    if (zNum < 5) {
-        switchAuditZone(zNum + 1);
+    const activeZones = (typeof getActiveZoneNumbers === 'function') ? getActiveZoneNumbers() : [1, 2, 3, 4, 5];
+    const nextZone = activeZones.find(n => n > zNum);
+    if (nextZone) {
+        switchAuditZone(nextZone);
     } else {
         openSummaryExportScreen();
     }
 }
 
 function goPrevAuditStage() {
+    const activeZones = (typeof getActiveZoneNumbers === 'function') ? getActiveZoneNumbers() : [1, 2, 3, 4, 5];
     if (auditSubView === 'export') {
-        switchAuditZone(5);
+        switchAuditZone(activeZones[activeZones.length - 1] || 1);
         return;
     }
     const zNum = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
-    if (zNum > 1) {
-        switchAuditZone(zNum - 1);
+    const prevZone = [...activeZones].reverse().find(n => n < zNum);
+    if (prevZone) {
+        switchAuditZone(prevZone);
     }
 }
 
@@ -1378,7 +1398,8 @@ function updateTopbarV2(metricsOpt) {
     const failCnt = m ? (m.totalFail + m.pendingCount) : 0;
 
     let tot = 0, ver = 0;
-    ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach(secKey => {
+    ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach((secKey, idx) => {
+        if (typeof isZoneActiveForCurrentUser === 'function' && !isZoneActiveForCurrentUser(idx + 1)) return;
         if (document.getElementById(`${secKey}_eval_status`)?.value !== 'Yes') return;
         const c = document.getElementById(`${secKey}_container`);
         if (!c) return;

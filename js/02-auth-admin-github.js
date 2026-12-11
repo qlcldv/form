@@ -1282,27 +1282,41 @@ function applyUserPermissionsToUI() {
         btnAddManualErr.style.display = (isAdmin || perms.addManualErr !== false) ? 'inline-block' : 'none';
     }
 
-    // Phân quyền 5 Khu vực trên thanh tab V3.0 (và tương thích ngược V2.1)
+    // Phân quyền & cấu hình 5 Khu vực trên thanh tab V3.1 (tôn trọng tắt khu vực kể cả khi đang mở khóa Admin)
     const allowedSecs = perms.allowedSecs || [1,2,3,4,5,6];
+    const activeZones = (typeof getActiveZoneNumbers === 'function') ? getActiveZoneNumbers() : [1,2,3,4,5];
     document.querySelectorAll('.ws-zone-tab[data-zone], .v2-area-tab[data-zone]').forEach(tabBtn => {
         const zNum = parseInt(tabBtn.getAttribute('data-zone'), 10);
-        const isAllowed = isAdmin || allowedSecs.includes(zNum);
+        const isAllowed = (typeof isZoneActiveForCurrentUser === 'function')
+            ? isZoneActiveForCurrentUser(zNum)
+            : (isAdmin || allowedSecs.includes(zNum));
         tabBtn.style.display = isAllowed ? 'inline-flex' : 'none';
     });
+
+    // Nếu đang đứng ở khu vực vừa bị tắt (VD: KV 5), tự động chuyển về khu vực đang bật đầu tiên
+    if (typeof isAuditSessionActive !== 'undefined' && isAuditSessionActive && activeZones.length > 0) {
+        const curZ = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
+        if (!activeZones.includes(curZ) && typeof switchAuditZone === 'function') {
+            switchAuditZone(activeZones[0], { silentScroll: true, keepFilters: true });
+        }
+    }
 
     // Tương thích ngược 9 chặng cũ (nếu còn tồn tại trên DOM)
     if (typeof AUDIT_STAGES !== 'undefined' && Array.isArray(AUDIT_STAGES)) {
         const allowedSteps = [];
         AUDIT_STAGES.forEach(st => {
             const tabBtn = document.getElementById('tab_btn_' + st.step);
-            const isAllowed = isAdmin || allowedSecs.includes(st.permSec);
+            const isAllowed = (st.permSec >= 1 && st.permSec <= 5 && typeof isZoneActiveForCurrentUser === 'function')
+                ? isZoneActiveForCurrentUser(st.permSec)
+                : (isAdmin || allowedSecs.includes(st.permSec));
             if (tabBtn) tabBtn.style.display = isAllowed ? 'inline-flex' : 'none';
             if (isAllowed) allowedSteps.push(st.step);
         });
-        if (!isAdmin && !allowedSteps.includes(currentActiveTab) && allowedSteps.length > 0 && typeof switchStepTab === 'function') {
+        if (!allowedSteps.includes(currentActiveTab) && allowedSteps.length > 0 && typeof switchStepTab === 'function') {
             switchStepTab(allowedSteps[0]);
         }
     }
+    if (typeof updateV2ZoneTabsAndProgress === 'function') updateV2ZoneTabsAndProgress();
     updateBasketCountBadge();
 }
 
@@ -1820,6 +1834,7 @@ function saveAdminUser() {
         if (currentUser && currentUser.username === userObj.username) {
             currentUser = userObj;
             applyUserPermissionsToUI();
+            if (typeof countFail === 'function') countFail();
         }
         appendAuditLog(`Cập nhật phân quyền User @${username} (${fullName})`);
         showToast(`✔ Đã cập nhật phân quyền cho [${fullName}]!`);
@@ -2279,6 +2294,11 @@ function loadSystemSettingsToUI() {
     document.getElementById('cfg_require_photo_on_fail').checked = !!systemSettings.requirePhotoOnFail;
     document.getElementById('cfg_require_signature_on_print').checked = !!systemSettings.requireSignatureOnPrint;
     document.getElementById('cfg_show_quick_edit_on_row').checked = systemSettings.showQuickEditOnRow !== false;
+
+    const enabledZones = Array.isArray(systemSettings.enabledZones) ? systemSettings.enabledZones : [1, 2, 3, 4, 5];
+    document.querySelectorAll('.cfg-zone-chk').forEach(cb => {
+        cb.checked = enabledZones.includes(parseInt(cb.value, 10));
+    });
 }
 
 function applySystemSettingsToDOM() {
@@ -2308,12 +2328,23 @@ function saveSystemSettingsFromUI() {
     systemSettings.requireSignatureOnPrint = document.getElementById('cfg_require_signature_on_print').checked;
     systemSettings.showQuickEditOnRow = document.getElementById('cfg_show_quick_edit_on_row').checked;
 
+    const checkedZones = Array.from(document.querySelectorAll('.cfg-zone-chk:checked'))
+        .map(cb => parseInt(cb.value, 10))
+        .filter(n => n >= 1 && n <= 5);
+    if (checkedZones.length === 0) {
+        showToast("Cần bật ít nhất 1 khu vực đánh giá.");
+        return;
+    }
+    systemSettings.enabledZones = checkedZones;
+
     touchLocalConfigTimestamp();
     applySystemSettingsToDOM();
     applyUserPermissionsToUI();
+    if (typeof updateV2ZoneTabsAndProgress === 'function') updateV2ZoneTabsAndProgress();
     countFail();
-    appendAuditLog("Cập nhật cấu hình quy tắc hệ thống");
-    showToast("🎛️ Đã lưu và áp dụng cấu hình hệ thống!");
+    if (typeof updateTopbarV2 === 'function') updateTopbarV2();
+    appendAuditLog(`Cập nhật cấu hình hệ thống (Khu vực bật: ${checkedZones.join(', ')})`);
+    showToast("Đã lưu và áp dụng cài đặt hệ thống!");
 }
 
 function renderAdminUnitsList() {

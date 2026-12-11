@@ -1,6 +1,6 @@
 /* =========================================================================
    04-report-print.css: Xem trước Biên bản A4, Thanh Executive Topbar,
-   Popover Tùy chọn, Phụ lục ảnh & Định dạng In PDF chuẩn iBPM
+   Popover Tùy chọn, Phụ lục ảnh & Định dạng In PDF chuẩn A4
    ========================================================================= */
 
 /* === GIAO DIỆN XEM TRƯỚC BÁO CÁO & XUẤT PDF A4 CHUYÊN NGHIỆP === */
@@ -116,12 +116,22 @@
     position: relative;
 }
 
+.a4-opts-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 9990;
+}
+
 .a4-opts-popover {
     display: none;
     position: absolute;
     top: calc(100% + 8px);
     right: 0;
-    width: 304px;
+    width: 312px;
     max-width: calc(100vw - 24px);
     background: #ffffff;
     color: #0f172a;
@@ -139,13 +149,42 @@
     display: block;
 }
 
+.a4-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
 .a4-pop-section-title {
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: #64748b;
-    margin-bottom: 8px;
+    margin: 0;
+}
+
+.a4-pop-close {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 7px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.a4-pop-close:hover {
+    background: #e2e8f0;
+    color: #0f172a;
 }
 
 .a4-pop-row {
@@ -469,7 +508,7 @@ table.report-table th { background-color: #e9ecef !important; text-align: center
     background: #fef9c3;
 }
 
-/* Khung chữ ký điện tử & Chế độ vùng chừa ký số iBPM trên trang A4 */
+/* Khung chữ ký chuẩn trên trang A4 */
 .sig-box-interactive {
     min-height: 82px;
     display: flex;
@@ -487,20 +526,6 @@ table.report-table th { background-color: #e9ecef !important; text-align: center
 .sig-box-interactive:hover { background: #f8fafc; border-color: #3b82f6; }
 .sig-box-interactive img { max-height: 75px; max-width: 200px; object-fit: contain; }
 .sig-placeholder-hint { font-size: 9.5pt; color: #64748b; font-family: 'Inter', sans-serif; }
-
-.paper.ibpm-sign-mode .sig-box-interactive {
-    height: 82px;
-    min-height: 82px;
-    border: 1px dashed #94a3b8;
-    background: #f8fafc;
-}
-.paper.ibpm-sign-mode .sig-box-interactive:hover {
-    background: #f1f5f9;
-    border-color: #64748b;
-}
-.paper.ibpm-sign-mode .sig-placeholder-hint {
-    display: inline-block;
-}
 #manager_signer_name {
     border-bottom: 1px dotted #94a3b8;
     display: inline-block;
@@ -539,6 +564,24 @@ table.report-table td:first-child {
     .a4-bar-btn {
         padding: 0 10px;
         font-size: 12.5px;
+    }
+
+    /* Hộp Tùy chọn hiển thị cố định căn giữa trọn màn hình điện thoại — không bao giờ bị cắt lề */
+    .a4-opts-backdrop.open {
+        display: block;
+    }
+
+    .a4-opts-popover {
+        position: fixed;
+        top: 62px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: 420px;
+        margin: 0 auto;
+        max-height: calc(100vh - 84px);
+        overflow-y: auto;
+        padding: 14px 16px;
     }
 
     .a4-unverified-strip {
@@ -646,14 +689,12 @@ table.report-table td:first-child {
         height: auto !important;
         -webkit-text-size-adjust: 100% !important;
     }
-    .hub-screen, .workspace-screen, .app-container, .start-hub-screen, .login-overlay, .fab-bar, .print-controls, .preview-top-bar, .a4-exec-bar, .a4-opts-popover, .a4-unverified-strip, .sample-modal-overlay, .issue-sheet-overlay, .mobile-menu-overlay, #toast_msg, .sig-placeholder-hint, .paper.ibpm-sign-mode .sig-placeholder-hint, .floating-quick-jump {
+    .hub-screen, .workspace-screen, .app-container, .start-hub-screen, .login-overlay, .fab-bar, .print-controls, .preview-top-bar, .a4-exec-bar, .a4-opts-popover, .a4-opts-backdrop, .a4-unverified-strip, .sample-modal-overlay, .issue-sheet-overlay, .mobile-menu-overlay, #toast_msg, .sig-placeholder-hint, .floating-quick-jump {
         display: none !important;
     }
-    .sig-box-interactive { border: none !important; background: transparent !important; }
-    .paper.ibpm-sign-mode .sig-box-interactive {
+    .sig-box-interactive {
         border: none !important;
         background: transparent !important;
-        height: 82px !important;
         min-height: 82px !important;
     }
     #manager_signer_name { border-bottom: none !important; }

@@ -2,7 +2,7 @@
 // 06-export-startup.js: Export Hub, Xuất Excel/Backup, Xem trước/In PDF A4 & Khởi động (LUÔN NẠP CUỐI)
 // =========================================================================
 
-// === BƯỚC 4: EXPORT HUB (RÀ SOÁT CHỐNG SÓT, TÙY CHỌN XUẤT PDF, EXCEL LẺ, COPY ZALO, CHẤM ĐV TIẾP) ===
+// === BƯỚC 4: EXPORT HUB (RÀ SOÁT CHỐNG SÓT, TÙY CHỌN XUẤT PDF, EXCEL LẺ, CHẤM ĐV TIẾP) ===
 function getStandardPdfBaseFilename(dvkd, dateIso) {
     if (typeof buildStandardPdfFilename === 'function') {
         return buildStandardPdfFilename(dvkd, dateIso);
@@ -56,7 +56,7 @@ function applyExportPreset(mode) {
         if (el) el.checked = val;
         syncExportOptionToPreview(type, val);
     });
-    showToast(isFull ? "📄 Đã chọn mẫu Bản đầy đủ (Có ảnh + Phụ lục)!" : "⚡ Đã chọn mẫu Bản gọn nhẹ iBPM (1–2 trang, không ảnh)!");
+    showToast(isFull ? "Đã chọn mẫu Bản đầy đủ (Có ảnh + Phụ lục)." : "Đã chọn mẫu Bản gọn nhẹ (không ảnh).");
 }
 
 function toggleExportAdvOptions(forceState) {
@@ -67,8 +67,8 @@ function toggleExportAdvOptions(forceState) {
     panel.style.display = willOpen ? 'block' : 'none';
     if (btn) {
         btn.innerText = willOpen
-            ? '⚙️ Thu gọn tùy chỉnh nâng cao PDF ▲'
-            : '⚙️ Tùy chỉnh nâng cao PDF (Ký tay, ẩn ảnh, đổi cỡ ảnh...) ▾';
+            ? 'Thu gọn tùy chỉnh nâng cao PDF ▲'
+            : 'Tùy chỉnh nâng cao PDF ▾';
     }
 }
 
@@ -84,7 +84,8 @@ function refreshExportHubPanel(metrics) {
     let verifiedCount = 0;
     let missingNoteRid = null;
     let missingPhotoRid = null;
-    ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach(secId => {
+    ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach((secId, idx) => {
+        if (typeof isZoneActiveForCurrentUser === 'function' && !isZoneActiveForCurrentUser(idx + 1)) return;
         if (document.getElementById(`${secId}_eval_status`)?.value !== 'Yes') return;
         const c = document.getElementById(`${secId}_container`);
         if (!c) return;
@@ -109,12 +110,12 @@ function refreshExportHubPanel(metrics) {
     const kpiProg = document.getElementById('exp_kpi_progress');
     const kpiIss = document.getElementById('exp_kpi_issues');
     const kpiRank = document.getElementById('exp_kpi_rank');
-    if (heroUnit) heroUnit.innerText = `🏢 ${dvkd}`;
-    if (heroSub) heroSub.innerText = `📅 ${dateStr} • 👤 ${user}`;
+    if (heroUnit) heroUnit.innerText = dvkd;
+    if (heroSub) heroSub.innerText = `${dateStr} · ${user}`;
     if (kpiScore) kpiScore.innerText = `${m.remainingScore}/${m.baseScore}`;
     if (kpiProg) kpiProg.innerText = `${verifiedCount}/${totalActiveRows}`;
     if (kpiIss) kpiIss.innerText = `${totalIssues} mục`;
-    if (kpiRank) kpiRank.innerText = `🏆 Xếp loại: ${m.rankLabel}`;
+    if (kpiRank) kpiRank.innerText = `Xếp loại: ${m.rankLabel}`;
 
     const pdfNameEl = document.getElementById('exp_pdf_filename_preview');
     if (pdfNameEl) {
@@ -132,7 +133,7 @@ function refreshExportHubPanel(metrics) {
     }
 
     if (typeof setReportSignMode === 'function') {
-        setReportSignMode((typeof reportSignMode !== 'undefined' && reportSignMode === 'hand') ? 'hand' : 'ibpm', true);
+        setReportSignMode('clean', true);
     }
 
     // Tự động viết sẵn nhận xét nếu người dùng chưa nhập (đỡ phải bấm thêm bước)
@@ -227,64 +228,6 @@ function exportSingleUnitToExcelCSV() {
     showToast(`📊 Đã xuất file Excel của [${dvkd}]!`);
 }
 
-async function copyAuditSummaryForZalo() {
-    const dvkd = document.getElementById('inp_dvkd')?.value.trim() || 'Chưa chọn ĐVKD';
-    const rawDate = document.getElementById('inp_date')?.value || '';
-    const dateStr = rawDate ? rawDate.split('-').reverse().join('/') : '--/--/----';
-    const user = document.getElementById('inp_user')?.value || '';
-    const m = calculateScoreMetrics();
-    const activeErrs = getActiveErrorList();
-    const isStaffEval = document.getElementById('staff_eval_status')?.value === 'Yes';
-    const activeStaff = isStaffEval ? staffList : [];
-
-    const lines = [
-        `📋 BÁO CÁO NHANH ĐÁNH GIÁ CLDV TẠI ĐVKD`,
-        `🏢 Đơn vị: ${dvkd}`,
-        `📅 Ngày đánh giá: ${dateStr}${user ? ` | 👤 CB ĐG: ${user}` : ''}`,
-        `⭐ Điểm CLDV: ${m.remainingScore}/${m.baseScore} điểm (Trừ: -${m.totalDeductPoints}đ)`,
-        `🏆 Xếp loại: ${m.rankLabel}`
-    ];
-    if (activeErrs.length === 0 && activeStaff.length === 0) {
-        lines.push(`✅ Kết quả: Toàn bộ hạng mục kiểm tra đều Đạt quy chuẩn.`);
-    } else {
-        if (activeErrs.length > 0) {
-            lines.push(`\n⚠️ TỒN TẠI CSVC / 5S (${activeErrs.length} mục):`);
-            activeErrs.forEach((e, idx) => {
-                const label = e.itemTitle ? `${e.itemTitle}: ${e.actualIssue || ''}` : (e.desc || '');
-                const dl = e.date ? ` (Hạn: ${e.date})` : '';
-                lines.push(`${idx + 1}. ${label} [${e.detail || e.type || ''}]${dl}`);
-            });
-        }
-        if (activeStaff.length > 0) {
-            lines.push(`\n👤 GHI NHẬN NHÂN SỰ (${activeStaff.length} mục):`);
-            activeStaff.forEach((st, idx) => {
-                lines.push(`${idx + 1}. ${st.name} (${st.title || 'CBNV'}): ${st.fault} [${st.levelDetail || st.levelType || ''}]`);
-            });
-        }
-    }
-    const summaryText = lines.join('\n');
-    try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(summaryText);
-            showToast("📋 Đã copy báo cáo tóm tắt! Bạn có thể dán thẳng vào Zalo / Email.");
-            return;
-        }
-    } catch (e) {}
-    // Fallback nếu trình duyệt không hỗ trợ Clipboard API
-    const ta = document.createElement('textarea');
-    ta.value = summaryText;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-        document.execCommand('copy');
-        showToast("📋 Đã copy báo cáo tóm tắt để gửi Zalo / Email!");
-    } catch (err) {
-        showToast("⚠️ Không thể tự động copy, vui lòng thử lại!");
-    }
-    document.body.removeChild(ta);
-}
 
 function saveCurrentToBasketAndNextUnit() {
     const dvkd = document.getElementById('inp_dvkd')?.value.trim();
@@ -582,15 +525,16 @@ function confirmClearDraft(silent = false, clearStorage = true) {
     renderStaff();
     renderErrors();
     if (typeof setReportSignMode === 'function') {
-        setReportSignMode('ibpm', true);
+        setReportSignMode('clean', true);
     } else if (typeof reportSignMode !== 'undefined') {
-        reportSignMode = 'ibpm';
+        reportSignMode = 'clean';
     }
     countFail();
     stageViewMode = 'list';
     focusCardIndex = 0;
     if (typeof closeIssueBottomSheet === 'function') closeIssueBottomSheet();
-    if (typeof switchAuditZone === 'function') switchAuditZone(1);
+    const firstActiveZ = (typeof getActiveZoneNumbers === 'function' && getActiveZoneNumbers()[0]) || 1;
+    if (typeof switchAuditZone === 'function') switchAuditZone(firstActiveZ);
     else if (typeof openAuditMap === 'function') openAuditMap(true);
     isRestoringDraft = false;
 
@@ -1212,7 +1156,7 @@ function openPreview(skipUnitCheck = false) {
     }
 
     if (typeof setReportSignMode === 'function') {
-        setReportSignMode((typeof reportSignMode !== 'undefined' && reportSignMode === 'hand') ? 'hand' : 'ibpm', true);
+        setReportSignMode('clean', true);
     } else if (typeof renderSignatureBoxesOnPreview === 'function') {
         renderSignatureBoxesOnPreview();
     }
@@ -1454,11 +1398,9 @@ function openPreview(skipUnitCheck = false) {
         }
     }
 
-    // Cập nhật tên file & chế độ ký trên thanh đầu Xem trước v3.0
+    // Cập nhật tên file trên thanh đầu Xem trước
     const fnLbl = document.getElementById('preview_filename_label');
     if (fnLbl) fnLbl.innerText = getStandardPdfBaseFilename(inputDvkd, inputDate) + '.pdf';
-    const modeTag = document.getElementById('preview_sign_mode_tag');
-    if (modeTag) modeTag.innerText = (typeof reportSignMode !== 'undefined' && reportSignMode === 'hand') ? 'Ký tay' : 'Ký số iBPM';
 
     // Cập nhật thanh nhắc mảnh nếu còn tiêu chí chưa tick Đã kiểm
     const unvStrip = document.getElementById('preview_unverified_strip');
@@ -1476,12 +1418,13 @@ function openPreview(skipUnitCheck = false) {
     // Đóng popover Tùy chọn nếu đang mở
     if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
 
-    // Đồng bộ các checkbox tùy chọn hiển thị trên thanh Xem trước A4
+    // Đồng bộ toàn bộ checkbox tùy chọn hiển thị trên thanh Xem trước A4 (bao gồm mặc định A4 trên điện thoại)
     [
         ['chk_show_sec_overview', 'sec_overview'],
         ['chk_show_std_quote', 'std_quote'],
         ['chk_show_images', 'images'],
-        ['chk_show_appendix', 'appendix']
+        ['chk_show_appendix', 'appendix'],
+        ['chk_a4_zoom_fit', 'a4_zoom']
     ].forEach(([chkId, type]) => {
         const el = document.getElementById(chkId);
         if (el) togglePreviewOption(type, el.checked);
@@ -1497,6 +1440,9 @@ function openPreview(skipUnitCheck = false) {
     });
 
     updateA4MobileScale();
+    if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => updateA4MobileScale());
+    }
 }
 
 function openDirectA4Preview() {
@@ -1523,7 +1469,8 @@ function markAllRemainingPassFromPreview() {
         'Xác nhận Đạt các tiêu chí còn lại',
         `Xác nhận <b>${unvCnt} tiêu chí</b> chưa tick đều Đạt chuẩn và đánh dấu Đã kiểm?`,
         () => {
-            ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach(secKey => {
+            ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach((secKey, idx) => {
+                if (typeof isZoneActiveForCurrentUser === 'function' && !isZoneActiveForCurrentUser(idx + 1)) return;
                 if (document.getElementById(`${secKey}_eval_status`)?.value !== 'Yes') return;
                 document.querySelectorAll(`#${secKey}_container .val-storage`).forEach(el => {
                     const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
@@ -1552,20 +1499,46 @@ function closePreview() {
 
 function executePrint() {
     if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
-    const isIbpmMode = (typeof reportSignMode === 'undefined') || reportSignMode === 'ibpm';
-    if (!isIbpmMode && systemSettings.requireSignatureOnPrint && (!signaturesData.evaluator || !signaturesData.manager)) {
-        showToast("Hệ thống yêu cầu đầy đủ Chữ ký điện tử của Cán bộ Đánh giá & Trưởng ĐVKD trước khi xuất PDF.");
-        return;
-    }
+
     const inputDvkd = document.getElementById('inp_dvkd')?.value.trim() || "Chua_co_don_vi";
     const inputDate = document.getElementById('inp_date')?.value || "";
     document.title = getStandardPdfBaseFilename(inputDvkd, inputDate);
 
     if (typeof setReportSignMode === 'function') {
-        setReportSignMode(isIbpmMode ? 'ibpm' : 'hand', true);
+        setReportSignMode('clean', true);
     }
-    appendAuditLog(`Xuất PDF / In biên bản ĐVKD [${inputDvkd}] (${isIbpmMode ? 'iBPM' : 'Ký tay'})`);
-    window.print();
+
+    // Tạm gỡ inline transform/height của chế độ thu nhỏ mobile để trình in luôn dựng đúng khổ A4 210mm
+    const paper = document.getElementById('a4_paper');
+    const viewport = document.getElementById('a4_scroll_viewport');
+    if (paper) {
+        paper.style.transform = '';
+        paper.style.marginLeft = '';
+        paper.style.marginRight = '';
+    }
+    if (viewport) {
+        viewport.style.height = 'auto';
+        viewport.style.overflowX = 'visible';
+    }
+
+    const restoreMobileScale = () => {
+        if (document.getElementById('print-section')?.style.display === 'block') {
+            updateA4MobileScale();
+        }
+    };
+    window.addEventListener('afterprint', restoreMobileScale, { once: true });
+    setTimeout(restoreMobileScale, 1500);
+
+    appendAuditLog(`Xuất PDF biên bản ĐVKD [${inputDvkd}]`);
+    if (typeof window.print !== 'function') {
+        showToast("Trình duyệt hiện tại không hỗ trợ xuất PDF. Vui lòng mở trang bằng Chrome hoặc Safari.");
+        return;
+    }
+    try {
+        window.print();
+    } catch (err) {
+        showToast("Không thể mở hộp thoại in PDF. Vui lòng mở trang bằng Chrome hoặc Safari rồi thử lại.");
+    }
 }
 
 // Đóng Popover Tùy chọn trên thanh Xem trước A4 khi chạm ra ngoài
