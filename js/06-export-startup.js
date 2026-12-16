@@ -1474,6 +1474,9 @@ function openPreview(skipUnitCheck = false, options = {}) {
     });
 
     updateA4MobileScale();
+    if (typeof prefetchUnifiedPdfEngine === 'function') {
+        prefetchUnifiedPdfEngine();
+    }
     if (typeof requestAnimationFrame === 'function') {
         requestAnimationFrame(() => {
             updateA4MobileScale();
@@ -1547,18 +1550,806 @@ function openPrintExportOptions(ev) {
     }
 }
 
-function executePrint() {
-    if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
+// =========================================================================
+// BỘ XUẤT FILE PDF ĐỘC LẬP CHUẨN A4 (ĐỒNG NHẤT 100% IPHONE / ANDROID / PC)
+// - Font LiberationSerif (chuẩn Times New Roman, đủ 100% dấu tiếng Việt)
+// - Tự động lặp lại Header.jpg ở đầu MỌI trang (Trang 1, 2, 3...)
+// - Không dính link web ở đáy trang, không vỡ bảng / gãy chữ trên iPhone Safari
+// =========================================================================
+let _pdfEngineLoadPromise = null;
+let _cachedPdfHeaderDataUrl = null;
+let _isGeneratingPdf = false;
 
-    const inputDvkd = document.getElementById('inp_dvkd')?.value.trim() || "Chua_co_don_vi";
-    const inputDate = document.getElementById('inp_date')?.value || "";
-    document.title = getStandardPdfBaseFilename(inputDvkd, inputDate);
+function loadExternalScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[data-cldv-src="${src}"]`);
+        if (existing) {
+            if (existing.getAttribute('data-loaded') === '1') { resolve(); return; }
+            existing.addEventListener('load', () => resolve(), { once: true });
+            existing.addEventListener('error', () => reject(new Error('Load failed: ' + src)), { once: true });
+            return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.setAttribute('data-cldv-src', src);
+        s.onload = () => { s.setAttribute('data-loaded', '1'); resolve(); };
+        s.onerror = () => { try { s.remove(); } catch (e) {} reject(new Error('Load failed: ' + src)); };
+        document.head.appendChild(s);
+    });
+}
 
-    if (typeof setReportSignMode === 'function') {
-        setReportSignMode('clean', true);
+function ensureUnifiedPdfEngineLoaded() {
+    if (typeof window.pdfMake !== 'undefined' && window.CLDV_SERIF_VFS) {
+        window.pdfMake.vfs = Object.assign(window.pdfMake.vfs || {}, window.CLDV_SERIF_VFS);
+        window.pdfMake.fonts = {
+            VietSerif: {
+                normal: 'LiberationSerif-Regular.ttf',
+                bold: 'LiberationSerif-Bold.ttf',
+                italics: 'LiberationSerif-Italic.ttf',
+                bolditalics: 'LiberationSerif-BoldItalic.ttf'
+            }
+        };
+        return Promise.resolve(window.pdfMake);
+    }
+    if (_pdfEngineLoadPromise) return _pdfEngineLoadPromise;
+
+    _pdfEngineLoadPromise = loadExternalScriptOnce('./vendor/pdfmake.min.js?v=3.5')
+        .then(() => loadExternalScriptOnce('./vendor/vfs_fonts_serif.js?v=3.5'))
+        .then(() => {
+            if (typeof window.pdfMake === 'undefined' || !window.CLDV_SERIF_VFS) {
+                throw new Error('PDF engine unavailable');
+            }
+            window.pdfMake.vfs = Object.assign(window.pdfMake.vfs || {}, window.CLDV_SERIF_VFS);
+            window.pdfMake.fonts = {
+                VietSerif: {
+                    normal: 'LiberationSerif-Regular.ttf',
+                    bold: 'LiberationSerif-Bold.ttf',
+                    italics: 'LiberationSerif-Italic.ttf',
+                    bolditalics: 'LiberationSerif-BoldItalic.ttf'
+                }
+            };
+            return window.pdfMake;
+        })
+        .catch((err) => {
+            _pdfEngineLoadPromise = null;
+            throw err;
+        });
+
+    return _pdfEngineLoadPromise;
+}
+
+function prefetchUnifiedPdfEngine() {
+    ensureUnifiedPdfEngineLoaded().catch(() => {});
+    loadHeaderImageForPdf().catch(() => {});
+}
+
+function normalizeImageToPdfDataUrl(src, maxW = 1400, maxH = 1400, asPng = false) {
+    return new Promise((resolve) => {
+        if (!src || typeof src !== 'string') { resolve(null); return; }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function() {
+            try {
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (!w || !h) { resolve(null); return; }
+                const ratio = Math.min(1, maxW / w, maxH / h);
+                const tw = Math.max(1, Math.round(w * ratio));
+                const th = Math.max(1, Math.round(h * ratio));
+                const canvas = document.createElement('canvas');
+                canvas.width = tw;
+                canvas.height = th;
+                const ctx = canvas.getContext('2d');
+                if (!asPng) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, tw, th);
+                }
+                ctx.drawImage(img, 0, 0, tw, th);
+                const dataUrl = asPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.86);
+                resolve({ dataUrl, width: tw, height: th });
+            } catch (e) {
+                resolve(null);
+            }
+        };
+        img.onerror = () => resolve(null);
+        img.src = src;
+    });
+}
+
+async function loadHeaderImageForPdf() {
+    if (_cachedPdfHeaderDataUrl) return _cachedPdfHeaderDataUrl;
+    const hdrEl = document.getElementById('pdf_header_img');
+    const src = (hdrEl && hdrEl.getAttribute('src')) || 'Header.jpg';
+    const res = await normalizeImageToPdfDataUrl(src, 1600, 320, false);
+    if (res && res.dataUrl) {
+        _cachedPdfHeaderDataUrl = res;
+        return res;
+    }
+    return null;
+}
+
+function sanitizePdfText(val) {
+    return String(val == null ? '' : val)
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/[✔✓]/g, '')
+        .replace(/[⚠🔴⏳📷📌✏️]/g, '')
+        .replace(/[ \t]+/g, ' ')
+        .trim();
+}
+
+async function buildCldvPdfDocDefinition() {
+    const headerImg = await loadHeaderImageForPdf();
+
+    const readDomOrInput = (domId, fallbackInputId, fallbackStr = '') => {
+        const domEl = document.getElementById(domId);
+        const domTxt = domEl ? (domEl.innerText || '').trim() : '';
+        if (domTxt) return domTxt;
+        if (fallbackInputId) {
+            const inpVal = (document.getElementById(fallbackInputId)?.value || '').trim();
+            if (inpVal) return inpVal;
+        }
+        return fallbackStr;
+    };
+
+    const rawDvkd = (document.getElementById('inp_dvkd')?.value || '').trim();
+    const rawDate = document.getElementById('inp_date')?.value || '';
+    const displayDvkd = readDomOrInput('p_dvkd', 'inp_dvkd', '....................................................');
+    const displayDate = readDomOrInput('p_date', null, rawDate ? rawDate.split('-').reverse().join('/') : '...../...../2026');
+    const displayUser = readDomOrInput('p_user', 'inp_user', '....................................................');
+    const scoreMetrics = calculateScoreMetrics();
+    const displayRank = readDomOrInput('p_rank_label', null, scoreMetrics.rankLabel || '');
+    const displayEvalNote = readDomOrInput('p_evaluator', 'inp_evaluator', '');
+    const displayMgrNote = readDomOrInput('p_manager', 'inp_manager', '');
+    const displayMgrSigner = readDomOrInput('manager_signer_name', 'exp_mgr_signer_name', '');
+    const displayEvalSigner = (readDomOrInput('signer_name', 'inp_user', '') || displayUser).toUpperCase();
+
+    const showSecOverview = document.getElementById('chk_show_sec_overview')?.checked !== false;
+    const showStdQuote = document.getElementById('chk_show_std_quote')?.checked !== false;
+    const showImages = document.getElementById('chk_show_images')?.checked !== false;
+    const showAppendix = document.getElementById('chk_show_appendix')?.checked !== false;
+    const imgSizeMode = document.getElementById('sel_report_img_size')?.value || 'lg';
+
+    const imgColWidth = imgSizeMode === 'md' ? 92 : (imgSizeMode === 'xl' ? 132 : 112);
+    const cellImgFit = imgSizeMode === 'md' ? [82, 66] : (imgSizeMode === 'xl' ? [122, 98] : [102, 82]);
+
+    const checkEval = (id) => {
+        const el = document.getElementById(id);
+        return el ? (el.value === 'Yes') : true;
+    };
+    const isCsvcEval = checkEval('csvc_eval_status');
+    const activeErrList = isCsvcEval ? getActiveErrorList() : [];
+    const shouldEvalStaff = staffList.length > 0 || checkEval('staff_eval_status');
+
+    // Chuẩn hóa toàn bộ ảnh sang JPEG/PNG để nhúng mượt 100% trên mọi thiết bị
+    const normalizedErrImgs = [];
+    const appendixItems = [];
+
+    if (showImages && isCsvcEval) {
+        for (let i = 0; i < activeErrList.length; i++) {
+            const e = activeErrList[i];
+            const rawImgs = Array.isArray(e.imgs) ? e.imgs : [];
+            const tagsArr = e.imgTags || (e.linkedCriteriaId && inlineCriteriaImgTags[e.linkedCriteriaId]) || [];
+            const conv = [];
+            const titleText = e.itemTitle ? `[${e.areaTitle || 'CSVC/5S'}] ${e.itemTitle}` : (e.desc || '');
+            const rawNote = e.linkedCriteriaId ? (document.getElementById('inote_' + e.linkedCriteriaId)?.value || '').trim() : '';
+            const noteText = rawNote || e.actualIssue || '';
+
+            for (let j = 0; j < rawImgs.length; j++) {
+                const norm = await normalizeImageToPdfDataUrl(rawImgs[j], 1100, 1100, false);
+                if (norm && norm.dataUrl) {
+                    const tag = tagsArr[j] || '';
+                    conv.push({ dataUrl: norm.dataUrl, tag });
+                    if (showAppendix) {
+                        appendixItems.push({
+                            header: `Mục I.${i + 1} — Ảnh ${j + 1}${tag ? ` (${tag})` : ''}: ${sanitizePdfText(titleText)}`,
+                            note: noteText ? `Ghi nhận: ${sanitizePdfText(noteText)}` : '',
+                            dataUrl: norm.dataUrl
+                        });
+                    }
+                }
+            }
+            normalizedErrImgs.push(conv);
+        }
     }
 
-    // Tạm gỡ inline transform/height của chế độ thu nhỏ mobile để trình in luôn dựng đúng khổ A4 210mm
+    const normalizedStaffImgs = [];
+    if (showImages && shouldEvalStaff) {
+        for (let i = 0; i < staffList.length; i++) {
+            const st = staffList[i];
+            if (st && st.img) {
+                const norm = await normalizeImageToPdfDataUrl(st.img, 1100, 1100, false);
+                normalizedStaffImgs.push(norm ? norm.dataUrl : null);
+                if (norm && norm.dataUrl && showAppendix) {
+                    appendixItems.push({
+                        header: `Mục II.${i + 1} (Nhân sự): ${sanitizePdfText(st.name || '')} (${sanitizePdfText(st.title || 'CBNV')})`,
+                        note: st.fault ? `Nội dung: ${sanitizePdfText(st.fault)}` : '',
+                        dataUrl: norm.dataUrl
+                    });
+                }
+            } else {
+                normalizedStaffImgs.push(null);
+            }
+        }
+    }
+
+    const sigMgrImg = signaturesData && signaturesData.manager
+        ? await normalizeImageToPdfDataUrl(signaturesData.manager, 500, 220, true)
+        : null;
+    const sigEvalImg = signaturesData && signaturesData.evaluator
+        ? await normalizeImageToPdfDataUrl(signaturesData.evaluator, 500, 220, true)
+        : null;
+
+    const borderedLayout = {
+        hLineWidth: () => 0.65,
+        vLineWidth: () => 0.65,
+        hLineColor: () => '#000000',
+        vLineColor: () => '#000000',
+        paddingLeft: () => 5,
+        paddingRight: () => 5,
+        paddingTop: () => 4.5,
+        paddingBottom: () => 4.5
+    };
+
+    const content = [];
+
+    // 1. TIÊU ĐỀ CHÍNH THỨC VIETABANK
+    content.push({
+        text: 'BIÊN BẢN ĐÁNH GIÁ CHẤT LƯỢNG DỊCH VỤ\nTẠI ĐƠN VỊ KINH DOANH',
+        alignment: 'center',
+        bold: true,
+        fontSize: 13.5,
+        lineHeight: 1.32,
+        margin: [0, 0, 0, 10]
+    });
+
+    // 2. BẢNG THÔNG TIN CHUNG 2x2
+    content.push({
+        table: {
+            widths: ['52%', '48%'],
+            body: [
+                [
+                    { text: [{ text: 'Đơn vị được đánh giá: ' }, { text: displayDvkd, bold: true }], margin: [0, 1.5, 6, 1.5] },
+                    { text: [{ text: 'Ngày đánh giá: ' }, { text: displayDate, bold: true }], margin: [0, 1.5, 0, 1.5] }
+                ],
+                [
+                    { text: [{ text: 'Cán bộ đánh giá: ' }, { text: displayUser, bold: true }], margin: [0, 1.5, 6, 1.5] },
+                    { text: [{ text: 'Xếp loại tuân thủ: ' }, { text: displayRank, bold: true }], margin: [0, 1.5, 0, 1.5] }
+                ]
+            ]
+        },
+        layout: 'noBorders',
+        fontSize: 10.5,
+        margin: [0, 0, 0, 8]
+    });
+
+    // 3. BẢNG TỔNG HỢP ĐIỂM SỐ (KPI BOARD)
+    content.push({
+        table: {
+            widths: ['26%', '24%', '25%', '25%'],
+            dontBreakRows: true,
+            body: [
+                [
+                    { text: 'TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CHẤT LƯỢNG DỊCH VỤ', colSpan: 4, alignment: 'center', bold: true, fontSize: 10.2, fillColor: '#f1f5f9' },
+                    {}, {}, {}
+                ],
+                [
+                    {
+                        alignment: 'center',
+                        stack: [
+                            { text: 'Điểm CLDV Đạt Được', fontSize: 9.8 },
+                            { text: `${scoreMetrics.remainingScore} / ${scoreMetrics.baseScore}`, bold: true, fontSize: 13, margin: [0, 3, 0, 2] },
+                            { text: `(Thang điểm chuẩn: ${scoreMetrics.baseScore} điểm)`, fontSize: 8.5 }
+                        ]
+                    },
+                    {
+                        alignment: 'center',
+                        stack: [
+                            { text: 'Tổng Điểm Trừ Tuân Thủ', fontSize: 9.8 },
+                            { text: `-${scoreMetrics.totalDeductPoints} điểm`, bold: true, fontSize: 13, margin: [0, 3, 0, 2] },
+                            { text: `(${scoreMetrics.failDeductCount} hạng mục trừ điểm)`, fontSize: 8.5 }
+                        ]
+                    },
+                    {
+                        alignment: 'center',
+                        stack: [
+                            { text: 'Hạng Mục Nhắc Nhở', fontSize: 9.8 },
+                            { text: `${scoreMetrics.failRemindCount} mục`, bold: true, fontSize: 13, margin: [0, 3, 0, 2] },
+                            { text: '(Nhắc nhở khắc phục, chưa trừ điểm)', fontSize: 8.5 }
+                        ]
+                    },
+                    {
+                        alignment: 'center',
+                        stack: [
+                            { text: 'Đang Xử Lý / Theo Dõi', fontSize: 9.8 },
+                            { text: `${scoreMetrics.followUpCount} mục`, bold: true, fontSize: 13, margin: [0, 3, 0, 2] },
+                            { text: '(Theo dõi tiến độ hoàn thành)', fontSize: 8.5 }
+                        ]
+                    }
+                ]
+            ]
+        },
+        layout: borderedLayout,
+        margin: [0, 0, 0, 10]
+    });
+
+    // 4. BẢNG TỔNG HỢP KHU VỰC (NẾU ĐƯỢC CHỌN)
+    if (showSecOverview && Array.isArray(scoreMetrics.secStats) && scoreMetrics.secStats.length > 0) {
+        const secBody = [
+            [
+                { text: 'Khu vực / Nội dung kiểm tra', bold: true, fillColor: '#f1f5f9', alignment: 'left' },
+                { text: 'Đánh giá chung', bold: true, fillColor: '#f1f5f9', alignment: 'center' },
+                { text: 'Tóm tắt hiện trạng ghi nhận tại Đơn vị', bold: true, fillColor: '#f1f5f9', alignment: 'left' }
+            ]
+        ];
+        scoreMetrics.secStats.forEach(s => {
+            if (!s.evaluated) {
+                secBody.push([
+                    { text: sanitizePdfText(s.name), bold: true },
+                    { text: 'Không đánh giá', italics: true, alignment: 'center' },
+                    { text: s.reason ? `Lý do: ${sanitizePdfText(s.reason)}` : 'Không phát sinh đánh giá tại thời điểm kiểm tra.', italics: true }
+                ]);
+            } else {
+                const totalIss = (s.fail || 0) + (s.pending || 0);
+                if (totalIss === 0) {
+                    secBody.push([
+                        { text: sanitizePdfText(s.name), bold: true },
+                        { text: 'Đạt quy chuẩn', bold: true, alignment: 'center' },
+                        { text: 'Đảm bảo tốt các yêu cầu về cơ sở vật chất, nhận diện thương hiệu và 5S theo quy định.' }
+                    ]);
+                } else {
+                    const stParts = [];
+                    if (s.fail > 0) stParts.push(`${s.fail} mục chưa đạt`);
+                    if (s.pending > 0) stParts.push(`${s.pending} mục đang xử lý`);
+                    secBody.push([
+                        { text: sanitizePdfText(s.name), bold: true },
+                        { text: `Cần khắc phục (${totalIss})`, bold: true, alignment: 'center' },
+                        {
+                            text: [
+                                { text: `Ghi nhận ${stParts.join(', ')}: ` },
+                                { text: sanitizePdfText((s.issueNames || []).join('; ')), italics: true },
+                                { text: ' (Chi tiết đối chiếu tại Mục I).' }
+                            ]
+                        }
+                    ]);
+                }
+            }
+        });
+
+        content.push({
+            table: {
+                headerRows: 1,
+                dontBreakRows: true,
+                widths: ['35%', '21%', '44%'],
+                body: secBody
+            },
+            layout: borderedLayout,
+            fontSize: 9.5,
+            margin: [0, 0, 0, 12]
+        });
+    }
+
+    // Helper tiêu đề Mục I / Mục II có gạch chân chuẩn hành chính
+    const makeSectionHeading = (titleText) => ({
+        table: {
+            widths: ['*'],
+            body: [[{ text: titleText, bold: true, fontSize: 10.5, margin: [0, 0, 0, 3] }]]
+        },
+        layout: {
+            hLineWidth: (i) => (i === 1 ? 0.8 : 0),
+            vLineWidth: () => 0,
+            hLineColor: () => '#000000',
+            paddingLeft: () => 0,
+            paddingRight: () => 0,
+            paddingTop: () => 0,
+            paddingBottom: () => 0
+        },
+        margin: [0, 4, 0, 6]
+    });
+
+    // 5. MỤC I: GHI NHẬN CHI TIẾT VỀ CSVC, NHẬN DIỆN & 5S
+    content.push(makeSectionHeading('I. GHI NHẬN CHI TIẾT VỀ CƠ SỞ VẬT CHẤT, NHẬN DIỆN THƯƠNG HIỆU & 5S'));
+
+    if (!isCsvcEval) {
+        const csvcReason = (document.getElementById('csvc_reason')?.value || '').trim();
+        content.push({
+            text: `(Không có phát sinh / Không thực hiện đánh giá)${csvcReason ? ' - Lý do: ' + csvcReason : ''}`,
+            italics: true,
+            alignment: 'center',
+            fontSize: 9.8,
+            margin: [0, 4, 0, 10]
+        });
+    } else {
+        const errWidths = showImages ? [28, '*', 68, 102, imgColWidth] : [28, '*', 76, 128];
+        const errHeaderRow = [
+            { text: 'STT', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Hạng mục, Thực tế ghi nhận & Quy chuẩn yêu cầu', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Hình thức', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Yêu cầu xử lý & Thời hạn', bold: true, alignment: 'center', fillColor: '#f1f5f9' }
+        ];
+        if (showImages) {
+            errHeaderRow.push({ text: 'Hình ảnh thực tế', bold: true, alignment: 'center', fillColor: '#f1f5f9' });
+        }
+
+        const errBody = [errHeaderRow];
+        if (activeErrList.length === 0) {
+            const emptyRow = [
+                {
+                    text: 'Toàn bộ các hạng mục Cơ sở vật chất, Nhận diện thương hiệu & 5S tại Đơn vị đều Đạt quy chuẩn.',
+                    colSpan: errWidths.length,
+                    alignment: 'center',
+                    italics: true,
+                    margin: [0, 4, 0, 4]
+                }
+            ];
+            for (let c = 1; c < errWidths.length; c++) emptyRow.push({});
+            errBody.push(emptyRow);
+        } else {
+            activeErrList.forEach((e, idx) => {
+                const areaName = sanitizePdfText(e.areaTitle || (e.linkedCriteriaId ? getAreaTitleForCriteria(e.linkedCriteriaId) : ''));
+                const itemTitle = sanitizePdfText(e.itemTitle || '');
+                const rawNote = e.linkedCriteriaId ? (document.getElementById('inote_' + e.linkedCriteriaId)?.value || '').trim() : '';
+                const displayActual = sanitizePdfText(rawNote || e.actualIssue || 'Chưa đảm bảo đúng quy chuẩn');
+                const stdReq = sanitizePdfText(e.stdSpec || (e.linkedCriteriaId ? getCriteriaStandardRequirement(e.linkedCriteriaId) : ''));
+
+                const contentStack = [];
+                if (itemTitle) {
+                    if (areaName) {
+                        contentStack.push({ text: `- ${areaName.toUpperCase()}`, bold: true, fontSize: 8.6, color: '#334155', margin: [0, 0, 0, 2] });
+                    }
+                    contentStack.push({ text: `Hạng mục: ${itemTitle}`, bold: true, margin: [0, 0, 0, 2] });
+                    contentStack.push({ text: [{ text: 'Thực tế ghi nhận: ', bold: true }, { text: displayActual }] });
+                } else {
+                    contentStack.push({ text: sanitizePdfText(e.desc || '') });
+                }
+
+                if (showStdQuote && stdReq) {
+                    contentStack.push({
+                        table: {
+                            widths: ['*'],
+                            body: [[{
+                                text: [{ text: 'Quy chuẩn VAB yêu cầu: ', bold: true }, { text: stdReq }],
+                                italics: true,
+                                fontSize: 8.8,
+                                fillColor: '#f8fafc',
+                                color: '#1e293b'
+                            }]]
+                        },
+                        layout: {
+                            hLineWidth: () => 0,
+                            vLineWidth: (i) => (i === 0 ? 1.8 : 0),
+                            vLineColor: () => '#64748b',
+                            paddingLeft: () => 5,
+                            paddingRight: () => 4,
+                            paddingTop: () => 3,
+                            paddingBottom: () => 3
+                        },
+                        margin: [0, 4, 0, 0]
+                    });
+                }
+
+                let typeNode = { text: sanitizePdfText(e.type || ''), alignment: 'center' };
+                if (e.type === 'Ghi nhận trừ điểm tuân thủ' && e.detail) {
+                    const pts = sanitizePdfText(String(e.detail).replace('Trừ ', ''));
+                    typeNode = { text: [{ text: 'Trừ ' }, { text: pts, bold: true }, { text: ' tuân thủ' }], alignment: 'center' };
+                } else if (e.type === 'Nhắc nhở (không trừ điểm)' && e.detail) {
+                    typeNode = { text: [{ text: 'Nhắc nhở ' }, { text: sanitizePdfText(String(e.detail).toLowerCase()), bold: true }], alignment: 'center' };
+                } else if (e.type === 'Theo dõi') {
+                    typeNode = { text: 'Theo dõi khắc phục', bold: true, alignment: 'center' };
+                }
+
+                const solStack = [{ text: sanitizePdfText(e.solution || '-') }];
+                if (e.date) {
+                    solStack.push({
+                        text: [{ text: 'Thời hạn: ' }, { text: sanitizePdfText(e.date), bold: true }],
+                        fontSize: 8.8,
+                        margin: [0, 4, 0, 0]
+                    });
+                }
+
+                const rowCells = [
+                    { text: String(idx + 1), alignment: 'center' },
+                    { stack: contentStack },
+                    typeNode,
+                    { stack: solStack }
+                ];
+
+                if (showImages) {
+                    const imgs = normalizedErrImgs[idx] || [];
+                    const hasAfterTag = imgs.some(x => x.tag === 'Sau KP');
+                    if (imgs.length === 0) {
+                        rowCells.push({ text: '-', alignment: 'center' });
+                    } else {
+                        const imgStack = imgs.map((im, imIdx) => {
+                            const blk = [];
+                            if ((hasAfterTag || e.date === 'Khắc phục ngay trong ngày') && im.tag) {
+                                blk.push({
+                                    text: `[${im.tag}]`,
+                                    bold: true,
+                                    fontSize: 7.8,
+                                    color: im.tag === 'Sau KP' ? '#047857' : '#b91c1c',
+                                    alignment: 'center',
+                                    margin: [0, imIdx > 0 ? 4 : 0, 0, 1]
+                                });
+                            }
+                            blk.push({
+                                image: im.dataUrl,
+                                fit: cellImgFit,
+                                alignment: 'center',
+                                margin: [0, imIdx > 0 && !im.tag ? 4 : 0, 0, 0]
+                            });
+                            return { stack: blk };
+                        });
+                        rowCells.push({ stack: imgStack, alignment: 'center' });
+                    }
+                }
+                errBody.push(rowCells);
+            });
+        }
+
+        content.push({
+            table: {
+                headerRows: 1,
+                dontBreakRows: true,
+                widths: errWidths,
+                body: errBody
+            },
+            layout: borderedLayout,
+            fontSize: 9.4,
+            margin: [0, 0, 0, 10]
+        });
+    }
+
+    // 6. MỤC II: NHÂN SỰ / TẬP THỂ VI PHẠM
+    content.push(makeSectionHeading('II. GHI NHẬN VỀ DIỆN MẠO, TÁC PHONG & NGHIỆP VỤ NHÂN SỰ'));
+
+    if (!shouldEvalStaff) {
+        const stReason = (document.getElementById('staff_reason')?.value || '').trim();
+        content.push({
+            text: `(Không có phát sinh / Không thực hiện đánh giá)${stReason ? ' - Lý do: ' + stReason : ''}`,
+            italics: true,
+            alignment: 'center',
+            fontSize: 9.8,
+            margin: [0, 4, 0, 10]
+        });
+    } else {
+        const stWidths = showImages ? [26, 78, 44, 56, '*', 64, Math.min(imgColWidth, 104)] : [26, 88, 48, 66, '*', 72];
+        const stHeader = [
+            { text: 'STT', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Họ tên / Tập thể', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'MSNV', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Chức danh', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Nội dung ghi nhận thực tế', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Hình thức', bold: true, alignment: 'center', fillColor: '#f1f5f9' }
+        ];
+        if (showImages) {
+            stHeader.push({ text: 'Hình ảnh', bold: true, alignment: 'center', fillColor: '#f1f5f9' });
+        }
+
+        const stBody = [stHeader];
+        if (staffList.length === 0) {
+            const emptySt = [{
+                text: 'Toàn bộ CBNV tại Đơn vị tuân thủ tốt quy định về đồng phục, diện mạo và tác phong giao dịch.',
+                colSpan: stWidths.length,
+                alignment: 'center',
+                italics: true,
+                margin: [0, 4, 0, 4]
+            }];
+            for (let c = 1; c < stWidths.length; c++) emptySt.push({});
+            stBody.push(emptySt);
+        } else {
+            staffList.forEach((st, idx) => {
+                let lvNode = { text: sanitizePdfText(st.levelType || 'Nhắc nhở'), alignment: 'center' };
+                if (st.levelType === 'Ghi nhận trừ điểm tuân thủ' && st.levelDetail) {
+                    lvNode = { text: [{ text: 'Trừ ' }, { text: sanitizePdfText(String(st.levelDetail).replace('Trừ ', '')), bold: true }], alignment: 'center' };
+                } else if (st.levelType === 'Nhắc nhở (không trừ điểm)' && st.levelDetail) {
+                    lvNode = { text: [{ text: 'Nhắc nhở ' }, { text: sanitizePdfText(String(st.levelDetail).toLowerCase()), bold: true }], alignment: 'center' };
+                } else if (st.levelType === 'Theo dõi') {
+                    lvNode = { text: 'Theo dõi', bold: true, alignment: 'center' };
+                }
+                const row = [
+                    { text: String(idx + 1), alignment: 'center' },
+                    { text: sanitizePdfText(st.name || ''), bold: true },
+                    { text: sanitizePdfText(st.code || ''), alignment: 'center' },
+                    { text: sanitizePdfText(st.title || ''), alignment: 'center' },
+                    { text: sanitizePdfText(st.fault || '') },
+                    lvNode
+                ];
+                if (showImages) {
+                    const stImgUrl = normalizedStaffImgs[idx];
+                    row.push(stImgUrl
+                        ? { image: stImgUrl, fit: [Math.min(cellImgFit[0], 94), 78], alignment: 'center' }
+                        : { text: '-', alignment: 'center' });
+                }
+                stBody.push(row);
+            });
+        }
+
+        content.push({
+            table: {
+                headerRows: 1,
+                dontBreakRows: true,
+                widths: stWidths,
+                body: stBody
+            },
+            layout: borderedLayout,
+            fontSize: 9.2,
+            margin: [0, 0, 0, 10]
+        });
+    }
+
+    // 7. Ý KIẾN HAI BÊN & KHỐI CHỮ KÝ (GIỮ NGUYÊN KHỐI KHÔNG BỊ NGẮT TRANG / KHÔNG MỒ CÔI TIÊU ĐỀ)
+    const opinionBox = (label, textVal) => ({
+        unbreakable: true,
+        stack: [
+            { text: label, bold: true, fontSize: 10, margin: [0, 4, 0, 3] },
+            {
+                table: {
+                    widths: ['*'],
+                    body: [[{
+                        text: textVal ? sanitizePdfText(textVal) : ' ',
+                        italics: true,
+                        fontSize: 10,
+                        margin: [2, 3, 2, textVal ? 4 : 18]
+                    }]]
+                },
+                layout: {
+                    hLineWidth: (i) => (i === 1 ? 0.5 : 0),
+                    vLineWidth: () => 0,
+                    hLineColor: () => '#475569',
+                    paddingLeft: () => 0,
+                    paddingRight: () => 0,
+                    paddingTop: () => 0,
+                    paddingBottom: () => 0
+                }
+            }
+        ],
+        margin: [0, 0, 0, 6]
+    });
+
+    content.push(opinionBox('Ý KIẾN CỦA CÁN BỘ ĐÁNH GIÁ:', displayEvalNote));
+
+    content.push({
+        unbreakable: true,
+        stack: [
+            opinionBox('Ý KIẾN CỦA TRƯỞNG ĐƠN VỊ / PHỤ TRÁCH ĐVKD:', displayMgrNote),
+            {
+                table: {
+                    widths: ['50%', '50%'],
+                    body: [[
+                        {
+                            alignment: 'center',
+                            stack: [
+                                { text: 'TRƯỞNG ĐƠN VỊ / PHỤ TRÁCH ĐVKD', bold: true, fontSize: 10 },
+                                { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 9.5, margin: [0, 2, 0, 4] },
+                                sigMgrImg
+                                    ? { image: sigMgrImg.dataUrl, fit: [150, 62], alignment: 'center', margin: [0, 4, 0, 4] }
+                                    : { text: ' ', margin: [0, 32, 0, 32] },
+                                { text: sanitizePdfText(displayMgrSigner), bold: true, fontSize: 10 }
+                            ]
+                        },
+                        {
+                            alignment: 'center',
+                            stack: [
+                                { text: 'CÁN BỘ ĐÁNH GIÁ', bold: true, fontSize: 10 },
+                                { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 9.5, margin: [0, 2, 0, 4] },
+                                sigEvalImg
+                                    ? { image: sigEvalImg.dataUrl, fit: [150, 62], alignment: 'center', margin: [0, 4, 0, 4] }
+                                    : { text: ' ', margin: [0, 32, 0, 32] },
+                                { text: sanitizePdfText(displayEvalSigner), bold: true, fontSize: 10 }
+                            ]
+                        }
+                    ]]
+                },
+                layout: 'noBorders',
+                margin: [0, 12, 0, 4]
+            }
+        ]
+    });
+
+    // 8. PHỤ LỤC HÌNH ẢNH MINH CHỨNG PHÓNG TO (SANG TRANG MỚI VỚI HEADER LẶP LẠI)
+    if (showImages && showAppendix && appendixItems.length > 0) {
+        content.push({
+            text: `PHỤ LỤC HÌNH ẢNH MINH CHỨNG HIỆN TRƯỜNG CHI TIẾT (${appendixItems.length} ẢNH)`,
+            pageBreak: 'before',
+            alignment: 'center',
+            bold: true,
+            fontSize: 12,
+            margin: [0, 0, 0, 3]
+        });
+        content.push({
+            text: '(Hình ảnh phóng to giữ nguyên tỷ lệ gốc để Đơn vị đối chiếu vị trí và chi tiết cần khắc phục)',
+            alignment: 'center',
+            italics: true,
+            fontSize: 9.2,
+            margin: [0, 0, 0, 10]
+        });
+
+        const appRows = [];
+        for (let i = 0; i < appendixItems.length; i += 2) {
+            const makeCardCell = (item) => {
+                if (!item) return { text: '', border: [false, false, false, false] };
+                const cardStack = [
+                    { text: item.header, bold: true, fontSize: 8.6, margin: [0, 0, 0, item.note ? 2 : 5] }
+                ];
+                if (item.note) {
+                    cardStack.push({ text: item.note, italics: true, fontSize: 8.3, color: '#334155', margin: [0, 0, 0, 5] });
+                }
+                cardStack.push({ image: item.dataUrl, fit: [232, 185], alignment: 'center' });
+                return { stack: cardStack, margin: [4, 4, 4, 4] };
+            };
+            appRows.push([makeCardCell(appendixItems[i]), makeCardCell(appendixItems[i + 1])]);
+        }
+
+        content.push({
+            table: {
+                dontBreakRows: true,
+                widths: ['50%', '50%'],
+                body: appRows
+            },
+            layout: {
+                hLineWidth: () => 0.5,
+                vLineWidth: () => 0.5,
+                hLineColor: () => '#cbd5e1',
+                vLineColor: () => '#cbd5e1',
+                paddingLeft: () => 4,
+                paddingRight: () => 4,
+                paddingTop: () => 4,
+                paddingBottom: () => 4
+            }
+        });
+    }
+
+    const baseFilename = getStandardPdfBaseFilename(rawDvkd || 'Chua_co_don_vi', rawDate);
+
+    return {
+        info: {
+            title: baseFilename,
+            author: displayUser,
+            subject: 'Biên bản Đánh giá Chất lượng Dịch vụ tại ĐVKD — VietABank'
+        },
+        pageSize: 'A4',
+        pageOrientation: 'portrait',
+        pageMargins: [46, 84, 40, 40],
+        defaultStyle: {
+            font: 'VietSerif',
+            fontSize: 10,
+            lineHeight: 1.32,
+            color: '#000000'
+        },
+        header: function() {
+            if (headerImg && headerImg.dataUrl) {
+                return {
+                    image: headerImg.dataUrl,
+                    width: 509,
+                    alignment: 'center',
+                    margin: [46, 20, 40, 0]
+                };
+            }
+            return {
+                stack: [
+                    { text: 'NGÂN HÀNG TMCP VIỆT Á (VIETABANK)', bold: true, fontSize: 12, color: '#003380', alignment: 'center' },
+                    { text: 'Hệ thống Kiểm tra & Đánh giá Chất lượng Dịch vụ tại ĐVKD', italics: true, fontSize: 9, color: '#334155', alignment: 'center' }
+                ],
+                margin: [46, 20, 40, 0]
+            };
+        },
+        footer: function(currentPage, pageCount) {
+            return {
+                text: `Trang ${currentPage} / ${pageCount}`,
+                alignment: 'right',
+                italics: true,
+                fontSize: 8.5,
+                color: '#475569',
+                margin: [46, 8, 40, 0]
+            };
+        },
+        content
+    };
+}
+
+function executeBrowserNativePrintFallback() {
     const paper = document.getElementById('a4_paper');
     const viewport = document.getElementById('a4_scroll_viewport');
     if (paper) {
@@ -1570,7 +2361,6 @@ function executePrint() {
         viewport.style.height = 'auto';
         viewport.style.overflow = 'visible';
     }
-
     const restoreMobileScale = () => {
         if (document.getElementById('print-section')?.style.display === 'block') {
             updateA4MobileScale();
@@ -1578,16 +2368,67 @@ function executePrint() {
     };
     window.addEventListener('afterprint', restoreMobileScale, { once: true });
     setTimeout(restoreMobileScale, 1500);
-
-    appendAuditLog(`Xuất PDF biên bản ĐVKD [${inputDvkd}]`);
-    if (typeof window.print !== 'function') {
-        showToast("Trình duyệt hiện tại không hỗ trợ xuất PDF. Vui lòng mở trang bằng Chrome hoặc Safari.");
-        return;
-    }
-    try {
+    if (typeof window.print === 'function') {
         window.print();
+    } else {
+        showToast("Trình duyệt hiện tại không hỗ trợ in PDF. Vui lòng mở bằng Chrome hoặc Safari.");
+    }
+}
+
+async function executePrint() {
+    if (_isGeneratingPdf) return;
+    if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
+
+    const inputDvkd = document.getElementById('inp_dvkd')?.value.trim() || "Chua_co_don_vi";
+    const inputDate = document.getElementById('inp_date')?.value || "";
+    const baseName = getStandardPdfBaseFilename(inputDvkd, inputDate);
+    const filename = `${baseName}.pdf`;
+    document.title = baseName;
+
+    if (typeof setReportSignMode === 'function') {
+        setReportSignMode('clean', true);
+    }
+
+    _isGeneratingPdf = true;
+    const printBtns = document.querySelectorAll('#btn_topbar_export_pdf, #btn_confirm_export_pdf, #a4_bottom_cta_bar .a4-bottom-btn.primary');
+    printBtns.forEach(b => { b.disabled = true; b.style.opacity = '0.7'; });
+    showToast("Đang tạo file PDF chuẩn A4...");
+
+    try {
+        const pdfLib = await ensureUnifiedPdfEngineLoaded();
+        const docDef = await buildCldvPdfDocDefinition();
+
+        const blob = await new Promise((resolve, reject) => {
+            try {
+                pdfLib.createPdf(docDef).getBlob((b) => {
+                    if (b) resolve(b);
+                    else reject(new Error('Empty PDF blob'));
+                });
+            } catch (e) {
+                reject(e);
+            }
+        });
+
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
+
+        appendAuditLog(`Xuất file PDF chuẩn A4 [${inputDvkd}] (${filename})`);
+        showToast(`Đã tải xuống file PDF: ${filename}`);
     } catch (err) {
-        showToast("Không thể mở hộp thoại in PDF. Vui lòng mở trang bằng Chrome hoặc Safari rồi thử lại.");
+        console.warn('Unified PDF export fallback to native print:', err);
+        appendAuditLog(`Xuất PDF (chế độ dự phòng trình duyệt) [${inputDvkd}]`);
+        showToast("Đang chuyển sang chế độ in của trình duyệt...");
+        executeBrowserNativePrintFallback();
+    } finally {
+        _isGeneratingPdf = false;
+        printBtns.forEach(b => { b.disabled = false; b.style.opacity = ''; });
     }
 }
 
