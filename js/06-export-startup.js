@@ -550,17 +550,47 @@ function confirmClearDraft(silent = false, clearStorage = true) {
     }
 }
 
-// Tự động tính toán tỷ lệ thu phóng (Zoom Fit) cho trang A4 trên màn hình điện thoại
+// Tự động tính toán tỷ lệ thu phóng (Zoom Fit) cho trang A4 trên màn hình điện thoại (không dư khoảng trống & không thanh cuộn kép)
+let _a4PaperResizeObserver = null;
+function ensureA4PaperResizeObserver() {
+    if (_a4PaperResizeObserver || typeof ResizeObserver === 'undefined') return;
+    const paper = document.getElementById('a4_paper');
+    if (!paper) return;
+    _a4PaperResizeObserver = new ResizeObserver(() => {
+        if (document.getElementById('print-section')?.style.display === 'block') {
+            syncA4ViewportScaledHeight();
+        }
+    });
+    _a4PaperResizeObserver.observe(paper);
+}
+
+function syncA4ViewportScaledHeight() {
+    const paper = document.getElementById('a4_paper');
+    const viewport = document.getElementById('a4_scroll_viewport');
+    if (!paper || !viewport) return;
+    if (!paper.classList.contains('a4-zoom-fit')) return;
+    const screenW = window.innerWidth;
+    const a4WidthPx = 794;
+    if (screenW < a4WidthPx) {
+        const scale = (screenW - 12) / a4WidthPx;
+        const scaledH = Math.ceil(paper.offsetHeight * scale);
+        viewport.style.height = (scaledH > 0 ? scaledH + 6 : 0) + 'px';
+    }
+}
+
 function updateA4MobileScale() {
     const paper = document.getElementById('a4_paper');
     const viewport = document.getElementById('a4_scroll_viewport');
     if (!paper || !viewport) return;
+
+    ensureA4PaperResizeObserver();
 
     if (!paper.classList.contains('a4-zoom-fit')) {
         paper.style.transform = '';
         paper.style.marginLeft = '';
         paper.style.marginRight = '';
         viewport.style.height = 'auto';
+        viewport.style.overflow = '';
         viewport.style.overflowX = 'auto';
         return;
     }
@@ -571,15 +601,19 @@ function updateA4MobileScale() {
         paper.style.transform = `scale(${scale})`;
         paper.style.marginLeft = '6px';
         paper.style.marginRight = '';
-        viewport.style.overflowX = 'hidden';
-        setTimeout(() => {
-            viewport.style.height = Math.ceil(paper.offsetHeight * scale + 24) + 'px';
-        }, 60);
+        // Khóa cả 2 chiều overflow để triệt tiêu hoàn toàn khoảng trống ảo và thanh cuộn kép bên trong
+        viewport.style.overflow = 'hidden';
+        syncA4ViewportScaledHeight();
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(syncA4ViewportScaledHeight);
+        }
+        setTimeout(syncA4ViewportScaledHeight, 120);
     } else {
         paper.style.transform = '';
         paper.style.marginLeft = 'auto';
         paper.style.marginRight = 'auto';
         viewport.style.height = 'auto';
+        viewport.style.overflow = '';
         viewport.style.overflowX = 'auto';
     }
 }
@@ -1076,7 +1110,7 @@ function syncPrintStaffFieldBack(staffIdx, field, rawText) {
     scheduleSaveDraft(350);
 }
 
-function openPreview(skipUnitCheck = false) {
+function openPreview(skipUnitCheck = false, options = {}) {
     if (currentUser && currentUser.role !== 'admin' && currentUser.perms && currentUser.perms.printPdf === false) {
         showToast("⛔ Tài khoản của bạn chưa được cấp quyền Xuất biên bản PDF!");
         return;
@@ -1441,7 +1475,14 @@ function openPreview(skipUnitCheck = false) {
 
     updateA4MobileScale();
     if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => updateA4MobileScale());
+        requestAnimationFrame(() => {
+            updateA4MobileScale();
+            if (options && options.openOptionsPopup && typeof toggleMobilePreviewOptions === 'function') {
+                toggleMobilePreviewOptions(true);
+            }
+        });
+    } else if (options && options.openOptionsPopup && typeof toggleMobilePreviewOptions === 'function') {
+        setTimeout(() => toggleMobilePreviewOptions(true), 0);
     }
 }
 
@@ -1454,7 +1495,7 @@ function openDirectA4Preview() {
     if (mgrEl && !mgrEl.value.trim() && typeof generateDefaultManagerResponse === 'function') {
         generateDefaultManagerResponse();
     }
-    openPreview(false);
+    openPreview(false, { openOptionsPopup: true });
 }
 
 function markAllRemainingPassFromPreview() {
@@ -1527,7 +1568,7 @@ function executePrint() {
     }
     if (viewport) {
         viewport.style.height = 'auto';
-        viewport.style.overflowX = 'visible';
+        viewport.style.overflow = 'visible';
     }
 
     const restoreMobileScale = () => {
@@ -1554,7 +1595,7 @@ function executePrint() {
 document.addEventListener('click', function(ev) {
     const pop = document.getElementById('preview_options_bar');
     if (!pop || !pop.classList.contains('open')) return;
-    if (!ev.target.closest('.a4-popover-anchor') && !ev.target.closest('#btn_topbar_export_pdf')) {
+    if (!ev.target.closest('.a4-popover-anchor, #btn_topbar_export_pdf, #btn_fab_finish_export, #btn_stage_complete_next, #btn_stage_skip_next')) {
         if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
     }
 });
