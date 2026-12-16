@@ -5,11 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Đánh Giá CLDV tại ĐVKD — VietABank</title>
     <meta name="description" content="Hệ thống đánh giá chất lượng dịch vụ tại Đơn vị kinh doanh VietABank, xuất biên bản PDF chuẩn A4.">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b4ea2'/%3E%3Cpath d='M16 44L32 16l16 28H16z' fill='%23dc2626'/%3E%3Cpath d='M25 44l7-13 7 13H25z' fill='%23ffffff'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./css/01-base-layout.css?v=3.2">
+    <link rel="stylesheet" href="./css/01-base-layout.css?v=3.3">
     <link rel="stylesheet" href="./css/02-audit-flow.css?v=3.1">
     <link rel="stylesheet" href="./css/03-admin-modals.css?v=3.1">
     <link rel="stylesheet" href="./css/04-report-print.css?v=3.2">
@@ -28,7 +29,7 @@
                 <img src="Logo.png" alt="VietABank" class="hub-logo-img" onerror="this.style.display='none'; document.getElementById('hub_logo_text').style.display='inline-block';">
                 <span id="hub_logo_text" class="hub-logo-fallback" style="display:none;">VIETABANK</span>
                 <span class="hub-brand-divider"></span>
-                <span class="hub-brand-app">CLDV</span>
+                <span class="hub-brand-app">CLDV 3.3</span>
             </div>
             <button type="button" class="hub-pill-btn" id="hub_eval_picker_btn" onclick="openEvaluatorPickerModal()" title="Đổi Cán bộ đánh giá">
                 <span class="hub-pill-main">
@@ -98,14 +99,12 @@
                 </button>
             </div>
 
-            <!-- Ngày đánh giá & Cán bộ gọn trong 1 dòng nhỏ dưới chân thẻ -->
+            <!-- Ngày đánh giá gọn trong 1 dòng dưới chân thẻ (CBĐG chọn ở thanh trên cùng) -->
             <div class="hub-meta-footer">
+                <span class="hub-date-lbl">Ngày đánh giá</span>
                 <label class="hub-meta-inline">
                     <input type="date" id="hub_inp_date" class="hub-date-bare" aria-label="Ngày đánh giá">
                 </label>
-                <select id="hub_inp_user" class="hub-user-bare" onchange="onHubEvaluatorSelectChange(this.value)" aria-label="Cán bộ đánh giá">
-                    <option value="">Chọn Cán bộ</option>
-                </select>
             </div>
         </section>
     </div>
@@ -270,6 +269,7 @@
 
     <!-- PHẦN TƯƠNG THÍCH NGẦM CHO STATE / DRAFT / SCORING (KHÔNG HIỂN THỊ) -->
     <div style="display:none;" aria-hidden="true">
+        <select id="hub_inp_user" onchange="onHubEvaluatorSelectChange(this.value)"></select>
         <span id="header_subtitle_label">Tiêu chuẩn 2026</span>
         <span id="cur_user_display_name">Đánh giá viên</span>
         <span id="cur_user_role_tag">USER</span>
@@ -412,7 +412,7 @@
                     </div>
                 </div>
             </div>
-            <button type="button" class="a4-bar-btn primary" id="btn_topbar_export_pdf" onclick="openPrintExportOptions()">
+            <button type="button" class="a4-bar-btn primary" id="btn_topbar_export_pdf" onclick="openPrintExportOptions(event)">
                 <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                 <span>Xuất PDF</span>
             </button>
@@ -1172,6 +1172,6 @@
     <script src="./js/03-criteria-stages.js?v=3.1"></script>
     <script src="./js/04-issue-media-sign.js?v=3.1"></script>
     <script src="./js/05-scoring-sync.js?v=3.1"></script>
-    <script src="./js/06-export-startup.js?v=3.2"></script>
+    <script src="./js/06-export-startup.js?v=3.3"></script>
 </body>
 </html>

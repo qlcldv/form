@@ -732,6 +732,13 @@ textarea.field-ctl {
     border-top: 1px solid #f1f5f9;
 }
 
+.hub-date-lbl {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-500);
+    white-space: nowrap;
+}
+
 .hub-meta-inline {
     display: inline-flex;
     align-items: center;
@@ -1206,21 +1213,20 @@ textarea.field-ctl {
     }
 
     .hub-meta-footer {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
     }
 
     .hub-meta-inline,
-    .hub-date-bare,
-    .hub-user-bare {
-        width: 100%;
+    .hub-date-bare {
+        width: auto;
         max-width: none;
     }
 
-    .hub-date-bare,
-    .hub-user-bare {
-        padding: 6px 8px;
+    .hub-date-bare {
+        padding: 4px 6px;
     }
 
     .ws-topbar {
