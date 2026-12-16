@@ -31,13 +31,6 @@
                 <span class="hub-brand-divider"></span>
                 <span class="hub-brand-app">CLDV 3.3</span>
             </div>
-            <button type="button" class="hub-pill-btn" id="hub_eval_picker_btn" onclick="openEvaluatorPickerModal()" title="Đổi Cán bộ đánh giá">
-                <span class="hub-pill-main">
-                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                    <span id="hub_user_name">Đánh giá viên</span>
-                </span>
-                <svg class="ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
             <div class="hub-header-actions">
                 <button type="button" class="hub-icon-btn" onclick="openBasketModal()" title="Giỏ hồ sơ đã lưu">
                     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
@@ -48,6 +41,22 @@
                 </button>
             </div>
         </header>
+
+        <!-- THANH THÔNG TIN PHIÊN TRÊN CÙNG: CÁN BỘ ĐÁNH GIÁ & NGÀY ĐÁNH GIÁ -->
+        <div class="hub-session-bar">
+            <button type="button" class="hub-pill-btn hub-session-eval" id="hub_eval_picker_btn" onclick="openEvaluatorPickerModal()" title="Đổi Cán bộ đánh giá">
+                <span class="hub-pill-main">
+                    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span id="hub_user_name">Đánh giá viên</span>
+                </span>
+                <svg class="ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="hub-session-divider"></div>
+            <label class="hub-session-date">
+                <span class="hub-date-lbl">Ngày đánh giá</span>
+                <input type="date" id="hub_inp_date" class="hub-date-bare" aria-label="Ngày đánh giá">
+            </label>
+        </div>
 
         <!-- THẺ TIẾP TỤC PHIẾU ĐANG CHẤM DỞ (CHỈ HIỆN KHI CÓ NHÁP) -->
         <section class="hub-resume-banner" id="hub_resume_card" style="display:none;">
@@ -97,14 +106,6 @@
                     Bắt đầu đánh giá đơn vị này
                     <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </button>
-            </div>
-
-            <!-- Ngày đánh giá gọn trong 1 dòng dưới chân thẻ (CBĐG chọn ở thanh trên cùng) -->
-            <div class="hub-meta-footer">
-                <span class="hub-date-lbl">Ngày đánh giá</span>
-                <label class="hub-meta-inline">
-                    <input type="date" id="hub_inp_date" class="hub-date-bare" aria-label="Ngày đánh giá">
-                </label>
             </div>
         </section>
     </div>
