@@ -193,8 +193,8 @@ function saveUsersDB() {
 
 function syncEvaluatorDropdownFromUsersDB() {
     const activeUsers = usersDB.filter(u => u.active !== false);
-    const optionsHtml = `<option value="">-- Chọn Cán bộ --</option>` + activeUsers.map((u, idx) =>
-        `<option value="${escapeHtml(u.fullName)}">${idx + 1}. ${escapeHtml(u.fullName)} (${u.role === 'admin' ? 'Admin' : 'CB ĐG'})</option>`
+    const optionsHtml = `<option value="">-- Chọn Cán bộ --</option>` + activeUsers.map(u =>
+        `<option value="${escapeHtml(u.fullName)}">${escapeHtml(u.fullName)}${u.role === 'admin' ? ' (Admin)' : ''}</option>`
     ).join('');
     ['inp_user', 'hub_inp_user'].forEach(selId => {
         const sel = document.getElementById(selId);

@@ -1497,6 +1497,12 @@ function closePreview() {
     document.title = "Đánh Giá CLDV tại ĐVKD — VietABank";
 }
 
+function openPrintExportOptions() {
+    if (typeof toggleMobilePreviewOptions === 'function') {
+        toggleMobilePreviewOptions(true);
+    }
+}
+
 function executePrint() {
     if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
 
@@ -1545,7 +1551,7 @@ function executePrint() {
 document.addEventListener('click', function(ev) {
     const pop = document.getElementById('preview_options_bar');
     if (!pop || !pop.classList.contains('open')) return;
-    if (!ev.target.closest('.a4-popover-anchor')) {
+    if (!ev.target.closest('.a4-popover-anchor') && !ev.target.closest('#btn_topbar_export_pdf')) {
         if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
     }
 });
