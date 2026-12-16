@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./css/01-base-layout.css?v=3.1">
+    <link rel="stylesheet" href="./css/01-base-layout.css?v=3.2">
     <link rel="stylesheet" href="./css/02-audit-flow.css?v=3.1">
     <link rel="stylesheet" href="./css/03-admin-modals.css?v=3.1">
     <link rel="stylesheet" href="./css/04-report-print.css?v=3.1.1">
@@ -30,12 +30,14 @@
                 <span class="hub-brand-divider"></span>
                 <span class="hub-brand-app">CLDV</span>
             </div>
-            <div class="hub-header-actions">
-                <button type="button" class="hub-pill-btn" id="hub_eval_picker_btn" onclick="openEvaluatorPickerModal()" title="Đổi Cán bộ đánh giá">
+            <button type="button" class="hub-pill-btn" id="hub_eval_picker_btn" onclick="openEvaluatorPickerModal()" title="Đổi Cán bộ đánh giá">
+                <span class="hub-pill-main">
                     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                     <span id="hub_user_name">Đánh giá viên</span>
-                    <svg class="ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
+                </span>
+                <svg class="ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="hub-header-actions">
                 <button type="button" class="hub-icon-btn" onclick="openBasketModal()" title="Giỏ hồ sơ đã lưu">
                     <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                     <span class="hub-count-dot" id="hub_basket_cnt">0</span>
@@ -767,7 +769,7 @@
         <div class="sheet-handle"></div>
         <div class="mob-sheet-user" onclick="closeMobileMenuSheet(); openEvaluatorPickerModal();">
             <div style="min-width:0;">
-                <div style="font-size:14px; font-weight:700; color:var(--ink-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="mob_menu_user_name">Đánh giá viên</div>
+                <div style="font-size:14px; font-weight:700; color:var(--ink-900); line-height:1.35; word-break:break-word;" id="mob_menu_user_name">Đánh giá viên</div>
                 <div style="font-size:12px; color:var(--ink-500); margin-top:2px;">Chạm để đổi tên Cán bộ đánh giá</div>
             </div>
             <span class="role-tag" id="mob_menu_role_tag">CBCQ</span>
@@ -1162,7 +1164,7 @@
 </div>
 
     <script src="./js/01-data-storage.js?v=3.1"></script>
-    <script src="./js/02-auth-admin-github.js?v=3.1"></script>
+    <script src="./js/02-auth-admin-github.js?v=3.2"></script>
     <script src="./js/03-criteria-stages.js?v=3.1"></script>
     <script src="./js/04-issue-media-sign.js?v=3.1"></script>
     <script src="./js/05-scoring-sync.js?v=3.1"></script>
