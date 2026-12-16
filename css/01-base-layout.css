@@ -356,6 +356,55 @@ textarea.field-ctl {
     color: var(--ink-900);
 }
 
+/* Unified Top Session Bar: Evaluator + Audit Date */
+.hub-session-bar {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-xs);
+    overflow: hidden;
+}
+
+.hub-session-eval {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    height: 42px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0 12px;
+    background: transparent;
+}
+
+.hub-session-eval:hover {
+    border-color: transparent;
+    background: var(--surface-subtle);
+}
+
+.hub-session-divider {
+    width: 1px;
+    height: 22px;
+    background: var(--border);
+    flex-shrink: 0;
+}
+
+.hub-session-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px 0 12px;
+    height: 42px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.hub-session-date .hub-date-lbl {
+    display: none;
+}
+
 .hub-icon-btn {
     position: relative;
     width: 34px;
@@ -730,6 +779,13 @@ textarea.field-ctl {
     margin-top: 16px;
     padding-top: 12px;
     border-top: 1px solid #f1f5f9;
+}
+
+.hub-date-lbl {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-500);
+    white-space: nowrap;
 }
 
 .hub-meta-inline {
@@ -1173,28 +1229,21 @@ textarea.field-ctl {
     }
 
     .hub-header {
-        flex-wrap: wrap;
-        row-gap: 10px;
+        flex-wrap: nowrap;
+        gap: 8px;
     }
 
-    .hub-brand {
-        order: 1;
-        margin-right: auto;
+    .hub-session-bar {
+        flex-direction: column;
+        align-items: stretch;
     }
 
-    .hub-header-actions {
-        order: 2;
-    }
-
-    .hub-pill-btn {
-        order: 3;
+    .hub-session-eval {
         width: 100%;
-        max-width: none;
-        min-height: 38px;
+        min-height: 42px;
         height: auto;
-        padding: 7px 12px;
-        border-radius: 11px;
-        justify-content: space-between;
+        padding: 9px 12px;
+        border-radius: 0;
     }
 
     .hub-pill-btn #hub_user_name {
@@ -1205,22 +1254,28 @@ textarea.field-ctl {
         line-height: 1.3;
     }
 
-    .hub-meta-footer {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-    }
-
-    .hub-meta-inline,
-    .hub-date-bare,
-    .hub-user-bare {
+    .hub-session-divider {
         width: 100%;
-        max-width: none;
+        height: 1px;
     }
 
-    .hub-date-bare,
-    .hub-user-bare {
-        padding: 6px 8px;
+    .hub-session-date {
+        width: 100%;
+        height: 42px;
+        padding: 0 12px;
+        justify-content: space-between;
+    }
+
+    .hub-session-date .hub-date-lbl {
+        display: inline;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ink-500);
+    }
+
+    .hub-date-bare {
+        width: auto;
+        padding: 4px 4px;
     }
 
     .ws-topbar {
