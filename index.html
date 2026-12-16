@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="./css/01-base-layout.css?v=3.3">
     <link rel="stylesheet" href="./css/02-audit-flow.css?v=3.1">
     <link rel="stylesheet" href="./css/03-admin-modals.css?v=3.1">
-    <link rel="stylesheet" href="./css/04-report-print.css?v=3.2">
+    <link rel="stylesheet" href="./css/04-report-print.css?v=3.4">
 </head>
 <body>
 
@@ -29,7 +29,7 @@
                 <img src="Logo.png" alt="VietABank" class="hub-logo-img" onerror="this.style.display='none'; document.getElementById('hub_logo_text').style.display='inline-block';">
                 <span id="hub_logo_text" class="hub-logo-fallback" style="display:none;">VIETABANK</span>
                 <span class="hub-brand-divider"></span>
-                <span class="hub-brand-app">CLDV 3.3</span>
+                <span class="hub-brand-app">CLDV 3.4</span>
             </div>
             <div class="hub-header-actions">
                 <button type="button" class="hub-icon-btn" onclick="openBasketModal()" title="Giỏ hồ sơ đã lưu">
@@ -403,17 +403,22 @@
                         </select>
                     </div>
                     <div class="a4-pop-divider"></div>
-                    <button type="button" class="a4-pop-primary-btn" id="btn_confirm_export_pdf" onclick="executePrint()">
-                        <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                        <span>Xuất file PDF ngay</span>
-                    </button>
+                    <div class="a4-pop-cta-grid">
+                        <button type="button" class="a4-pop-primary-btn" id="btn_pop_view_report" onclick="toggleMobilePreviewOptions(false)">
+                            <span>Xem biên bản</span>
+                        </button>
+                        <button type="button" class="a4-pop-export-btn" id="btn_confirm_export_pdf" onclick="executePrint()">
+                            <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                            <span>Xuất PDF ngay</span>
+                        </button>
+                    </div>
                     <div class="a4-pop-actions">
                         <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); exportSingleUnitToExcelCSV();">Xuất Excel (.csv)</button>
                         <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); saveCurrentToBasketAndNextUnit();">Lưu Giỏ &amp; ĐV tiếp</button>
                     </div>
                 </div>
             </div>
-            <button type="button" class="a4-bar-btn primary" id="btn_topbar_export_pdf" onclick="openPrintExportOptions(event)">
+            <button type="button" class="a4-bar-btn primary" id="btn_topbar_export_pdf" onclick="executePrint()">
                 <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                 <span>Xuất PDF</span>
             </button>
@@ -558,6 +563,15 @@
                 </tfoot>
             </table>
         </div>
+    </div>
+
+    <!-- CỤM NÚT GỌN NGAY CUỐI BIÊN BẢN (TỰ ẨN KHI IN PDF) -->
+    <div class="a4-bottom-cta-bar" id="a4_bottom_cta_bar">
+        <button type="button" class="a4-bottom-btn ghost" onclick="saveCurrentToBasketAndNextUnit()">Lưu Giỏ &amp; ĐV tiếp</button>
+        <button type="button" class="a4-bottom-btn primary" onclick="executePrint()">
+            <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Xuất PDF</span>
+        </button>
     </div>
 </div>
 
@@ -1173,6 +1187,6 @@
     <script src="./js/03-criteria-stages.js?v=3.1"></script>
     <script src="./js/04-issue-media-sign.js?v=3.1"></script>
     <script src="./js/05-scoring-sync.js?v=3.1"></script>
-    <script src="./js/06-export-startup.js?v=3.3"></script>
+    <script src="./js/06-export-startup.js?v=3.4"></script>
 </body>
 </html>
