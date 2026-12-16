@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="./css/01-base-layout.css?v=3.2">
     <link rel="stylesheet" href="./css/02-audit-flow.css?v=3.1">
     <link rel="stylesheet" href="./css/03-admin-modals.css?v=3.1">
-    <link rel="stylesheet" href="./css/04-report-print.css?v=3.1.1">
+    <link rel="stylesheet" href="./css/04-report-print.css?v=3.2">
 </head>
 <body>
 
@@ -365,9 +365,9 @@
             <div class="a4-popover-anchor">
                 <button type="button" class="a4-bar-btn ghost" id="btn_toggle_preview_opts" onclick="toggleMobilePreviewOptions()" title="Tùy chọn hiển thị &amp; xuất PDF">
                     <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    <span class="hide-xs">Tùy chọn</span>
+                    <span>Tùy chọn</span>
                 </button>
-                <!-- POPOVER TÙY CHỌN GỌN GÀNG (ẨN MẶC ĐỊNH — CĂN GIỮA TRỌN MÀN HÌNH TRÊN ĐIỆN THOẠI) -->
+                <!-- POP-UP TÙY CHỌN HIỂN THỊ & XÁC NHẬN XUẤT PDF (CĂN GIỮA TRÊN CẢ MÁY TÍNH & ĐIỆN THOẠI) -->
                 <div class="a4-opts-popover preview-options" id="preview_options_bar">
                     <div class="a4-pop-head">
                         <div class="a4-pop-section-title">Tùy chọn hiển thị &amp; Xuất PDF</div>
@@ -402,13 +402,17 @@
                         </select>
                     </div>
                     <div class="a4-pop-divider"></div>
+                    <button type="button" class="a4-pop-primary-btn" id="btn_confirm_export_pdf" onclick="executePrint()">
+                        <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                        <span>Xuất file PDF ngay</span>
+                    </button>
                     <div class="a4-pop-actions">
                         <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); exportSingleUnitToExcelCSV();">Xuất Excel (.csv)</button>
                         <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); saveCurrentToBasketAndNextUnit();">Lưu Giỏ &amp; ĐV tiếp</button>
                     </div>
                 </div>
             </div>
-            <button type="button" class="a4-bar-btn primary" onclick="executePrint()">
+            <button type="button" class="a4-bar-btn primary" id="btn_topbar_export_pdf" onclick="openPrintExportOptions()">
                 <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                 <span>Xuất PDF</span>
             </button>
@@ -1168,6 +1172,6 @@
     <script src="./js/03-criteria-stages.js?v=3.1"></script>
     <script src="./js/04-issue-media-sign.js?v=3.1"></script>
     <script src="./js/05-scoring-sync.js?v=3.1"></script>
-    <script src="./js/06-export-startup.js?v=3.1"></script>
+    <script src="./js/06-export-startup.js?v=3.2"></script>
 </body>
 </html>
