@@ -2321,10 +2321,13 @@ async function buildCldvPdfDocDefinition() {
         header: function() {
             if (headerImg && headerImg.dataUrl) {
                 return {
-                    image: headerImg.dataUrl,
-                    width: 509,
-                    alignment: 'center',
-                    margin: [46, 20, 40, 0]
+                    margin: [46, 20, 40, 0],
+                    stack: [
+                        {
+                            image: headerImg.dataUrl,
+                            width: 509.28
+                        }
+                    ]
                 };
             }
             return {
