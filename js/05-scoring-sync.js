@@ -15,6 +15,39 @@ function escJsInAttr(str) {
         .replace(/>/g, '&gt;');
 }
 
+// === TIỆN ÍCH CLONE SÂU DỮ LIỆU PHIẾU (CHỐNG GHI ĐÈ THAM CHIẾU TRONG GIỎ HỒ SƠ) ===
+function deepCloneAuditData(obj) {
+    if (!obj || typeof obj !== 'object') return obj;
+    try {
+        if (typeof structuredClone === 'function') {
+            return structuredClone(obj);
+        }
+    } catch (e) {}
+    try {
+        return JSON.parse(JSON.stringify(obj));
+    } catch (e2) {
+        return obj;
+    }
+}
+
+function isCriterionNAValue(val) {
+    return val === 'K.Áp dụng' || val === 'Không có' || val === 'Không áp dụng';
+}
+
+// Tự động hẹn lưu nháp khi người dùng chỉnh sửa ĐVKD / Ngày / Cán bộ ở ngăn kéo Workspace
+if (typeof window !== 'undefined' && typeof window.updateUnitSummaryBar === 'function' && !window.updateUnitSummaryBar._draftWrapped) {
+    const _origUpdateUnitSummaryBar = window.updateUnitSummaryBar;
+    const _wrappedUpdateUnitSummaryBar = function() {
+        const res = _origUpdateUnitSummaryBar.apply(this, arguments);
+        if (typeof isRestoringDraft !== 'undefined' && !isRestoringDraft && typeof isAuditSessionActive !== 'undefined' && isAuditSessionActive) {
+            if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(300);
+        }
+        return res;
+    };
+    _wrappedUpdateUnitSummaryBar._draftWrapped = true;
+    window.updateUnitSummaryBar = _wrappedUpdateUnitSummaryBar;
+}
+
 // === KIỂM TRA LOGIC KHU VỰC CÓ ĐƯỢC ĐÁNH GIÁ HAY BỎ QUA ===
 function isCriteriaSectionActive(rowId) {
     if (!rowId) return true;
@@ -124,20 +157,21 @@ function previewStaffStagedFile(event) {
     event.target.value = "";
 }
 
-function handleManualErrorImgSelect(event) {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
-    let promises = Array.from(files).map(f => new Promise(res => compressImage(f, 1000, 0.72, res, true)));
-    Promise.all(promises).then(rawImgs => {
-        const newImgs = rawImgs.filter(Boolean);
-        if (newImgs.length === 0) return;
-        stagedErrorImages = (stagedErrorImages || []).concat(newImgs);
-        stagedErrorOrigImgs = (stagedErrorOrigImgs || []).concat(newImgs);
-        newImgs.forEach(() => (stagedErrorImgTags = stagedErrorImgTags || []).push('Trước KP'));
-        renderStagedErrorImages();
-        showToast(`📷 Đã thêm ${newImgs.length} ảnh minh chứng!`);
-    });
+async function handleManualErrorImgSelect(event) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
     event.target.value = "";
+    if (files.length === 0) return;
+    const newImgs = [];
+    for (const f of files) {
+        const res = await new Promise(resolve => compressImage(f, 1000, 0.72, resolve, true));
+        if (res) newImgs.push(res);
+    }
+    if (newImgs.length === 0) return;
+    stagedErrorImages = (stagedErrorImages || []).concat(newImgs);
+    stagedErrorOrigImgs = (stagedErrorOrigImgs || []).concat(newImgs);
+    newImgs.forEach(() => (stagedErrorImgTags = stagedErrorImgTags || []).push('Trước KP'));
+    renderStagedErrorImages();
+    showToast(`📷 Đã thêm ${newImgs.length} ảnh minh chứng!`);
 }
 
 function toggleErrDetail() {
@@ -241,7 +275,7 @@ function setRate(id, value, btn, silentSheet = false) {
         const selClass = value === 'Đạt' ? '.pass'
             : (value === 'Đang khắc phục' ? '.pending'
             : (value === 'Không đạt' ? '.fail'
-            : ((value === 'K.Áp dụng' || value === 'Không có') ? '.na' : '')));
+            : (isCriterionNAValue(value) ? '.na' : '')));
         if (selClass) {
             const targetBtn = rowBox.querySelector('.btn-eval' + selClass);
             if (targetBtn) targetBtn.classList.add('active');
@@ -364,28 +398,32 @@ function onInlineDateTypeChange(id, skipSync) {
     if (!skipSync) onInlineIssueChange(id);
 }
 
-function handleInlineImgUpload(id, event) {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
+async function handleInlineImgUpload(id, event) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = "";
+    if (files.length === 0) return;
     if (!inlineCriteriaImages[id]) inlineCriteriaImages[id] = [];
     if (!inlineCriteriaOrigImages[id]) inlineCriteriaOrigImages[id] = [];
     if (!inlineCriteriaImgTags[id]) inlineCriteriaImgTags[id] = [];
 
     const dtType = document.getElementById('idtype_' + id)?.value || '';
-    const defaultTag = (dtType === 'Khắc phục ngay trong ngày' && inlineCriteriaImages[id].length > 0) ? 'Sau KP' : 'Trước KP';
-
-    let promises = Array.from(files).map(f => new Promise(res => compressImage(f, 1000, 0.72, res, true)));
-    Promise.all(promises).then(rawImgs => {
-        const newImgs = rawImgs.filter(Boolean);
-        if (newImgs.length === 0) return;
-        inlineCriteriaImages[id] = inlineCriteriaImages[id].concat(newImgs);
-        inlineCriteriaOrigImages[id] = inlineCriteriaOrigImages[id].concat(newImgs);
-        newImgs.forEach(() => inlineCriteriaImgTags[id].push(defaultTag));
-        renderInlineThumbs(id);
-        onInlineIssueChange(id);
-        showToast(`📷 Đã đính kèm ${newImgs.length} ảnh (chạm nhãn để đổi Trước/Sau KP, chạm ảnh để vẽ)`);
+    const added = [];
+    for (const f of files) {
+        const res = await new Promise(resolve => compressImage(f, 1000, 0.72, resolve, true));
+        if (res) {
+            const tag = (dtType === 'Khắc phục ngay trong ngày' && (inlineCriteriaImages[id].length + added.length) > 0) ? 'Sau KP' : 'Trước KP';
+            added.push({ src: res, tag });
+        }
+    }
+    if (added.length === 0) return;
+    added.forEach(item => {
+        inlineCriteriaImages[id].push(item.src);
+        inlineCriteriaOrigImages[id].push(item.src);
+        inlineCriteriaImgTags[id].push(item.tag);
     });
-    event.target.value = "";
+    renderInlineThumbs(id);
+    onInlineIssueChange(id);
+    showToast(`📷 Đã đính kèm ${added.length} ảnh (chạm nhãn để đổi Trước/Sau KP, chạm ảnh để vẽ)`);
 }
 
 function toggleInlineImgTag(id, idx) {
@@ -393,6 +431,10 @@ function toggleInlineImgTag(id, idx) {
     const cur = inlineCriteriaImgTags[id][idx] || 'Trước KP';
     inlineCriteriaImgTags[id][idx] = (cur === 'Trước KP') ? 'Sau KP' : 'Trước KP';
     renderInlineThumbs(id);
+    if (typeof activeSheetCritId !== 'undefined' && activeSheetCritId === id) {
+        if (typeof renderSheetThumbs === 'function') renderSheetThumbs(id);
+        return;
+    }
     onInlineIssueChange(id);
 }
 
@@ -402,6 +444,10 @@ function removeInlineThumb(id, idx) {
     if (inlineCriteriaOrigImages[id]) inlineCriteriaOrigImages[id].splice(idx, 1);
     if (inlineCriteriaImgTags[id]) inlineCriteriaImgTags[id].splice(idx, 1);
     renderInlineThumbs(id);
+    if (typeof activeSheetCritId !== 'undefined' && activeSheetCritId === id) {
+        if (typeof renderSheetThumbs === 'function') renderSheetThumbs(id);
+        return;
+    }
     onInlineIssueChange(id);
 }
 
@@ -504,6 +550,12 @@ function removeInlineRowFromErrorList(id) {
         errorList.splice(idx, 1);
         renderErrors();
     }
+    if (id && (inlineCriteriaImages[id] || inlineCriteriaOrigImages[id] || inlineCriteriaImgTags[id])) {
+        delete inlineCriteriaImages[id];
+        delete inlineCriteriaOrigImages[id];
+        delete inlineCriteriaImgTags[id];
+        renderInlineThumbs(id);
+    }
 }
 
 // === TÍNH ĐIỂM TUÂN THỦ CHUẨN LOGIC (HỖ TRỢ THANG ĐIỂM ĐỘNG) ===
@@ -598,7 +650,7 @@ function calculateScoreMetrics() {
             const lblEl = document.getElementById('lbl_' + rowId);
             totalActiveRows++;
             if (verifiedCriteriaMap[rowId]) verifiedCount++;
-            if (val === 'K.Áp dụng' || val === 'Không có') {
+            if (isCriterionNAValue(val)) {
                 totalNA++;
                 sNA++;
             } else {
@@ -634,9 +686,13 @@ function calculateScoreMetrics() {
         });
     });
 
+    const activeErrCount = Math.max(totalFail + pendingCount, activeErrList.length);
+    const activeStaffCount = isStaffEval ? staffList.length : 0;
+    const totalIssues = activeErrCount + activeStaffCount;
+
     const badge8 = document.getElementById('tab_badge_8');
     if (badge8) {
-        const totalExtra = (isStaffEval ? staffList.length : 0) + activeErrList.length;
+        const totalExtra = activeStaffCount + activeErrList.length;
         badge8.innerText = totalExtra;
         badge8.classList.toggle('has-fail', totalExtra > 0);
     }
@@ -667,6 +723,9 @@ function calculateScoreMetrics() {
         staffDeductPoints,
         staffDeductCount,
         staffRemindCount,
+        activeErrCount,
+        activeStaffCount,
+        totalIssues,
         totalFail,
         pendingCount,
         totalDeductPoints,
@@ -704,7 +763,10 @@ function syncFilterPillsActiveState() {
 
 function countFail() {
     const m = calculateScoreMetrics();
-    const totalIssues = m.totalFail + m.pendingCount;
+    const criteriaIssues = (m.totalFail || 0) + (m.pendingCount || 0);
+    const activeErrCount = (typeof m.activeErrCount === 'number') ? m.activeErrCount : criteriaIssues;
+    const activeStaffCount = (typeof m.activeStaffCount === 'number') ? m.activeStaffCount : (Array.isArray(staffList) ? staffList.length : 0);
+    const totalIssues = activeErrCount + activeStaffCount;
     let info = `${totalIssues}`;
     const isSmallMobile = window.innerWidth <= 640;
     let details = [];
@@ -795,11 +857,11 @@ function countFail() {
     }
     const filterCountEl = document.getElementById('filter_issue_count');
     if (filterCountEl) {
-        filterCountEl.innerText = totalIssues;
+        filterCountEl.innerText = criteriaIssues;
     }
     const mobFilterCountEl = document.getElementById('mob_filter_issue_count');
     if (mobFilterCountEl) {
-        mobFilterCountEl.innerText = totalIssues;
+        mobFilterCountEl.innerText = criteriaIssues;
     }
     const mobFabPill = document.getElementById('mob_fab_compact_pill');
     if (mobFabPill) {
@@ -833,6 +895,24 @@ function toggleFilterIssues() {
     applyFilterIssuesView();
 }
 
+function ensureFilterEmptyCardElement() {
+    let el = document.getElementById('ws_filter_empty_card');
+    if (el) return el;
+    const wsBody = document.querySelector('#inputScreen .ws-body');
+    if (!wsBody) return null;
+    el = document.createElement('div');
+    el.id = 'ws_filter_empty_card';
+    el.className = 'ws-filter-empty-card';
+    el.style.display = 'none';
+    const footer = document.getElementById('stage_smart_footer');
+    if (footer && footer.parentNode === wsBody) {
+        wsBody.insertBefore(el, footer);
+    } else {
+        wsBody.appendChild(el);
+    }
+    return el;
+}
+
 let _isApplyingFilterView = false;
 function applyFilterIssuesView() {
     if (_isApplyingFilterView) return;
@@ -862,7 +942,10 @@ function applyFilterIssuesView() {
             const grp = document.getElementById(`grp${idx + 1}`);
             if (!container) return;
 
-            const isSecActive = document.getElementById(`${secId}_eval_status`)?.value === 'Yes';
+            const isZoneAllowed = (typeof isZoneActiveForCurrentUser === 'function')
+                ? isZoneActiveForCurrentUser(idx + 1)
+                : true;
+            const isSecActive = isZoneAllowed && (document.getElementById(`${secId}_eval_status`)?.value === 'Yes');
 
             if (isFiltering) {
                 container.querySelectorAll('.stage-hidden').forEach(el => el.classList.remove('stage-hidden'));
@@ -882,11 +965,16 @@ function applyFilterIssuesView() {
                     if (!isFiltering) child.classList.remove('filtered-hidden');
                 } else if (child.classList.contains('row-item')) {
                     if (!isFiltering) {
-                        child.classList.remove('filtered-hidden');
+                        child.classList.remove('filtered-hidden', 'filter-force-show');
+                        if (child.getAttribute('data-was-collapsed-sub') === '1') {
+                            child.classList.add('collapsed-by-sub');
+                            child.removeAttribute('data-was-collapsed-sub');
+                        }
                         return;
                     }
                     if (!isSecActive) {
                         child.classList.add('filtered-hidden');
+                        child.classList.remove('filter-force-show');
                         return;
                     }
                     const storage = child.querySelector('.val-storage');
@@ -894,8 +982,22 @@ function applyFilterIssuesView() {
                     const rid = storage.getAttribute('data-id') || storage.id.replace('s_', '');
                     const isIssue = (storage.value === 'Không đạt' || storage.value === 'Đang khắc phục');
                     const isUnverified = !verifiedCriteriaMap[rid];
+
+                    // Chỉ trích xuất nội dung hiển thị thực của tiêu chí + ghi chú người dùng (tuyệt đối không đọc boilerplate trong .inline-issue-drawer)
+                    const titleText = document.getElementById('short_lbl_' + rid)?.textContent
+                        || child.querySelector('.v21-title-text, .v21-title, .row-title')?.textContent
+                        || '';
+                    const specText = document.getElementById('spec_box_' + rid)?.textContent
+                        || document.getElementById('desk_detail_' + rid)?.textContent
+                        || child.querySelector('.v21-spec, .row-spec')?.textContent
+                        || '';
+                    const lblText = document.getElementById('lbl_' + rid)?.textContent || '';
+                    const pillText = document.getElementById('v21_err_pill_' + rid)?.textContent
+                        || document.getElementById('isum_' + rid)?.textContent
+                        || '';
                     const noteVal = document.getElementById('inote_' + rid)?.value || '';
-                    const rowText = foldVN((child.textContent || '') + ' ' + noteVal);
+                    const rowText = foldVN([rid, rid.replace(/_/g, '.'), titleText, specText, lblText, pillText, noteVal].join(' '));
+
                     const matchesSearch = !normQuery || rowText.includes(normQuery);
                     const matchesIssueFilter = !isFilterIssuesOnly || isIssue;
                     const matchesUnverifiedFilter = !isFilterUnverifiedOnly || isUnverified;
@@ -905,6 +1007,17 @@ function applyFilterIssuesView() {
                         hasVisibleInSec = true;
                         currentSubHasVisible = true;
                         totalMatched++;
+                        if (child.classList.contains('collapsed-by-sub')) {
+                            child.setAttribute('data-was-collapsed-sub', '1');
+                            child.classList.remove('collapsed-by-sub');
+                        }
+                        child.classList.add('filter-force-show');
+                    } else {
+                        child.classList.remove('filter-force-show');
+                        if (child.getAttribute('data-was-collapsed-sub') === '1') {
+                            child.classList.add('collapsed-by-sub');
+                            child.removeAttribute('data-was-collapsed-sub');
+                        }
                     }
                     child.classList.toggle('filtered-hidden', !shouldShow);
                 }
@@ -926,6 +1039,8 @@ function applyFilterIssuesView() {
             }
         });
 
+        const emptyCard = ensureFilterEmptyCardElement();
+
         if (isFiltering) {
             if (filterBanner) {
                 filterBanner.classList.add('show');
@@ -936,6 +1051,37 @@ function applyFilterIssuesView() {
                     ? 'các tiêu chí có lỗi'
                     : (isFilterUnverifiedOnly ? 'các tiêu chí chưa kiểm' : `từ khóa "${rawQuery}"`);
                 bannerText.innerText = `Tìm thấy ${totalMatched} mục khớp ${modeLabel}`;
+            }
+            if (emptyCard) {
+                if (totalMatched === 0) {
+                    let titleHtml = 'Không tìm thấy tiêu chí phù hợp';
+                    let descHtml = rawQuery
+                        ? `Không có mục nào khớp với từ khóa <b>"${escapeHtml(rawQuery)}"</b>.`
+                        : 'Không có tiêu chí nào khớp điều kiện lọc hiện tại.';
+                    let showPreviewBtn = false;
+                    if (isFilterUnverifiedOnly && !rawQuery) {
+                        titleHtml = 'Đã hoàn thành kiểm tra toàn bộ tiêu chí!';
+                        descHtml = 'Không còn tiêu chí nào ở trạng thái Chưa kiểm trong các khu vực đang đánh giá.';
+                        showPreviewBtn = true;
+                    } else if (isFilterIssuesOnly) {
+                        titleHtml = 'Không có tiêu chí nào đang ghi nhận lỗi';
+                        descHtml = rawQuery
+                            ? `Không tìm thấy tiêu chí lỗi nào khớp với <b>"${escapeHtml(rawQuery)}"</b>.`
+                            : 'Tất cả tiêu chí trong phạm vi lọc đang ở trạng thái Đạt hoặc Không áp dụng.';
+                        showPreviewBtn = true;
+                    }
+                    emptyCard.innerHTML = `
+                        <div class="ws-filter-empty-title">${titleHtml}</div>
+                        <div class="ws-filter-empty-desc">${descHtml}</div>
+                        <div class="ws-filter-empty-actions">
+                            <button type="button" class="ws-secondary-btn" onclick="clearAllMapFilters()">Xóa bộ lọc</button>
+                            ${showPreviewBtn ? `<button type="button" class="btn-primary-exec" onclick="clearAllMapFilters(); openDirectA4Preview();">Xem Biên bản A4</button>` : ''}
+                        </div>
+                    `;
+                    emptyCard.style.display = 'block';
+                } else {
+                    emptyCard.style.display = 'none';
+                }
             }
             if (curSubView === 'zone') {
                 if (areaTabsBar) areaTabsBar.style.display = 'none';
@@ -950,6 +1096,7 @@ function applyFilterIssuesView() {
                 if (grp7) grp7.classList.remove('show');
             }
         } else {
+            if (emptyCard) emptyCard.style.display = 'none';
             if (filterBanner) {
                 filterBanner.classList.remove('show');
                 filterBanner.style.display = 'none';
@@ -1229,6 +1376,9 @@ function removeError(i) {
 
     if (removedItem && removedItem.linkedCriteriaId) {
         const linkedId = removedItem.linkedCriteriaId;
+        delete inlineCriteriaImages[linkedId];
+        delete inlineCriteriaOrigImages[linkedId];
+        delete inlineCriteriaImgTags[linkedId];
         applyCriteriaUI(linkedId, { val: 'Đạt' });
     }
 
@@ -1285,6 +1435,10 @@ function renderErrors() {
 }
 
 function addStaff() {
+    if (currentUser && currentUser.role !== 'admin' && currentUser.perms && currentUser.perms.eval === false) {
+        showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền ghi nhận nhân sự vi phạm!");
+        return;
+    }
     let type = document.getElementById('st_type_val') ? document.getElementById('st_type_val').value : 'individual';
     let name = "", code = "", title = "";
 
@@ -1340,6 +1494,10 @@ function addStaff() {
 }
 
 function editStaff(i) {
+    if (currentUser && currentUser.role !== 'admin' && currentUser.perms && currentUser.perms.eval === false) {
+        showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền chỉnh sửa nhân sự vi phạm!");
+        return;
+    }
     const s = staffList[i];
     if (!s) return;
     editingStaffIndex = i;
@@ -1409,6 +1567,10 @@ function cancelEditStaff() {
 }
 
 function removeStaff(i) {
+    if (currentUser && currentUser.role !== 'admin' && currentUser.perms && currentUser.perms.eval === false) {
+        showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền xóa nhân sự vi phạm!");
+        return;
+    }
     if (editingStaffIndex === i) cancelEditStaff();
     else if (editingStaffIndex > i) editingStaffIndex--;
     staffList.splice(i, 1);
@@ -1498,6 +1660,9 @@ function collectCurrentFormState() {
         user: document.getElementById('inp_user').value,
         evaluator: document.getElementById('inp_evaluator').value,
         manager: document.getElementById('inp_manager').value,
+        activeZone: (typeof currentV2Zone !== 'undefined' && currentV2Zone)
+            ? currentV2Zone
+            : ((typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1),
         reportSignMode: 'clean',
         secToggles,
         criteriaStates,
@@ -1518,6 +1683,7 @@ function collectCurrentFormState() {
 function buildLightStateForLocalStorage(stateObj) {
     if (!stateObj || typeof stateObj !== 'object') return stateObj;
     return Object.assign({}, stateObj, {
+        _isLightBackup: true,
         inlineCriteriaImages: {},
         inlineCriteriaOrigImages: {},
         signaturesData: { manager: null, evaluator: null },
@@ -1539,8 +1705,7 @@ function saveDraft() {
     try {
         const draftData = collectCurrentFormState();
         draftData.ownerUsername = currentUser.username;
-        // IndexedDB-first: lưu toàn bộ bản nháp gồm cả ảnh base64 dung lượng lớn vào IndexedDB
-        idbSetItem(userDraftKey, draftData);
+        const savedAtStr = draftData.savedAt;
 
         // Chỉ lưu bản nhẹ (không chứa blob ảnh base64) vào localStorage để không bao giờ tràn 5MB hay đơ máy
         try {
@@ -1550,8 +1715,33 @@ function saveDraft() {
 
         const statusEl = document.getElementById('draft_status_text');
         if (statusEl) {
-            statusEl.innerHTML = `💾 Đã lưu ${draftData.savedAt}`;
+            statusEl.innerHTML = `💾 Đang lưu ${savedAtStr}...`;
         }
+
+        const handleIdbFail = () => {
+            const stEl = document.getElementById('draft_status_text');
+            if (stEl) {
+                stEl.innerHTML = `⚠ Bộ nhớ trình duyệt sắp đầy`;
+            }
+            if (!saveDraft._lastQuotaWarnAt || (Date.now() - saveDraft._lastQuotaWarnAt) > 15000) {
+                saveDraft._lastQuotaWarnAt = Date.now();
+                showToast("⚠ Bộ nhớ trình duyệt sắp đầy — ảnh có thể chưa được lưu an toàn");
+            }
+        };
+
+        // IndexedDB-first: lưu toàn bộ bản nháp gồm cả ảnh base64 dung lượng lớn vào IndexedDB và theo dõi kết quả thực tế
+        Promise.resolve(idbSetItem(userDraftKey, draftData)).then((ok) => {
+            if (ok === false) {
+                handleIdbFail();
+            } else {
+                const stEl = document.getElementById('draft_status_text');
+                if (stEl) {
+                    stEl.innerHTML = `💾 Đã lưu ${savedAtStr}`;
+                }
+            }
+        }).catch(() => {
+            handleIdbFail();
+        });
     } catch (err) {
         console.warn('Không thể lưu nháp tự động:', err);
     }
@@ -1581,7 +1771,7 @@ function applyCriteriaUI(id, stObj) {
         } else if (val === 'Không đạt') {
             const b = rowBox.querySelector('.btn-eval.fail');
             if (b) b.classList.add('active');
-        } else if (val === 'K.Áp dụng' || val === 'Không có') {
+        } else if (isCriterionNAValue(val)) {
             const b = rowBox.querySelector('.btn-eval.na');
             if (b) b.classList.add('active');
         }
@@ -1617,10 +1807,25 @@ function applyCriteriaUI(id, stObj) {
 
 function restoreStateObject(data) {
     if (!data) return;
+    const src = deepCloneAuditData(data);
     isRestoringDraft = true;
     try {
         cancelEditStaff();
         cancelEditError();
+
+        // Đóng sạch mọi tìm kiếm / bộ lọc đang bật trước khi khôi phục phiếu mới
+        if (isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery) {
+            isFilterIssuesOnly = false;
+            isFilterUnverifiedOnly = false;
+            currentSearchQuery = '';
+            const searchInp = document.getElementById('inp_search_criteria');
+            if (searchInp) searchInp.value = '';
+            const searchWrap = document.getElementById('v2SearchBarWrap');
+            if (searchWrap) searchWrap.style.display = 'none';
+            const searchBtn = document.getElementById('btn_v2_search_toggle');
+            if (searchBtn) searchBtn.classList.remove('active-filter');
+            applyFilterIssuesView();
+        }
 
         // Đặt lại toàn bộ tiêu chí và trạng thái khu vực về mặc định sạch trước khi nạp dữ liệu mới
         inlineCriteriaImages = {};
@@ -1652,25 +1857,25 @@ function restoreStateObject(data) {
             });
         });
 
-        document.getElementById('inp_dvkd').value = data.dvkd || '';
-        document.getElementById('inp_date').value = data.date || getLocalDateISO(0);
-        document.getElementById('inp_user').value = data.user || '';
-        document.getElementById('inp_evaluator').value = data.evaluator || '';
-        document.getElementById('inp_manager').value = data.manager || '';
+        document.getElementById('inp_dvkd').value = src.dvkd || '';
+        document.getElementById('inp_date').value = src.date || getLocalDateISO(0);
+        document.getElementById('inp_user').value = src.user || '';
+        document.getElementById('inp_evaluator').value = src.evaluator || '';
+        document.getElementById('inp_manager').value = src.manager || '';
 
         updateUnitSummaryBar();
 
-        inlineCriteriaImages = data.inlineCriteriaImages ? Object.assign({}, data.inlineCriteriaImages) : {};
-        inlineCriteriaOrigImages = data.inlineCriteriaOrigImages
-            ? Object.assign({}, data.inlineCriteriaOrigImages)
-            : JSON.parse(JSON.stringify(inlineCriteriaImages));
-        inlineCriteriaImgTags = data.inlineCriteriaImgTags ? Object.assign({}, data.inlineCriteriaImgTags) : {};
-        verifiedCriteriaMap = data.verifiedCriteriaMap ? Object.assign({}, data.verifiedCriteriaMap) : {};
-        signaturesData = data.signaturesData ? Object.assign({ manager: null, evaluator: null }, data.signaturesData) : { manager: null, evaluator: null };
+        inlineCriteriaImages = src.inlineCriteriaImages ? deepCloneAuditData(src.inlineCriteriaImages) : {};
+        inlineCriteriaOrigImages = src.inlineCriteriaOrigImages
+            ? deepCloneAuditData(src.inlineCriteriaOrigImages)
+            : deepCloneAuditData(inlineCriteriaImages);
+        inlineCriteriaImgTags = src.inlineCriteriaImgTags ? deepCloneAuditData(src.inlineCriteriaImgTags) : {};
+        verifiedCriteriaMap = src.verifiedCriteriaMap ? Object.assign({}, src.verifiedCriteriaMap) : {};
+        signaturesData = src.signaturesData ? Object.assign({ manager: null, evaluator: null }, src.signaturesData) : { manager: null, evaluator: null };
 
-        if (data.secToggles) {
-            Object.keys(data.secToggles).forEach(k => {
-                const item = data.secToggles[k];
+        if (src.secToggles) {
+            Object.keys(src.secToggles).forEach(k => {
+                const item = src.secToggles[k];
                 toggleSectionState(k, item.status === 'Yes', true);
                 const rsEl = document.getElementById(`${k}_reason`);
                 if (rsEl && item.reason !== undefined) rsEl.value = item.reason;
@@ -1678,10 +1883,10 @@ function restoreStateObject(data) {
         }
 
         const appliedIds = {};
-        if (data.criteriaStates) {
-            Object.keys(data.criteriaStates).forEach(id => {
+        if (src.criteriaStates) {
+            Object.keys(src.criteriaStates).forEach(id => {
                 appliedIds[id] = true;
-                applyCriteriaUI(id, data.criteriaStates[id]);
+                applyCriteriaUI(id, src.criteriaStates[id]);
             });
         }
         Object.keys(verifiedCriteriaMap).forEach(id => {
@@ -1691,13 +1896,14 @@ function restoreStateObject(data) {
         });
 
         document.querySelectorAll('.sub-check-3_1_6').forEach(cb => {
-            cb.checked = Array.isArray(data.checkedSub316) && data.checkedSub316.includes(cb.value);
+            cb.checked = Array.isArray(src.checkedSub316) && src.checkedSub316.includes(cb.value);
         });
+        if (typeof syncRowIssueSummaryPill === 'function') syncRowIssueSummaryPill('3_1_6');
 
-        staffList = Array.isArray(data.staffList) ? data.staffList : [];
+        staffList = Array.isArray(src.staffList) ? deepCloneAuditData(src.staffList) : [];
         renderStaff();
 
-        errorList = Array.isArray(data.errorList) ? data.errorList : [];
+        errorList = Array.isArray(src.errorList) ? deepCloneAuditData(src.errorList) : [];
         renderErrors();
 
         if (typeof setReportSignMode === 'function') {
@@ -1708,14 +1914,13 @@ function restoreStateObject(data) {
 
         const expMgrEl = document.getElementById('exp_mgr_signer_name');
         if (expMgrEl) {
-            const curUnit = (data.dvkd || '').trim();
+            const curUnit = (src.dvkd || '').trim();
             const dir = typeof getUnitDirectory === 'function' ? getUnitDirectory() : { managers: {} };
             expMgrEl.value = (curUnit && dir.managers && dir.managers[curUnit]) ? dir.managers[curUnit] : '';
             expMgrEl.setAttribute('data-unit', curUnit);
         }
 
         countFail();
-        if (isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery) applyFilterIssuesView();
     } finally {
         isRestoringDraft = false;
     }
@@ -1775,32 +1980,19 @@ function getVisibleBasketKeys(basket) {
 
 function persistUnitBasket(basket) {
     cachedUnitBasket = basket;
-    // Lưu đầy đủ toàn bộ Giỏ (kèm ảnh base64) vào IndexedDB
-    idbSetItem(BASKET_STORAGE_KEY, basket);
+    // Lưu đầy đủ toàn bộ Giỏ (kèm ảnh base64) vào IndexedDB và trả về Promise để caller có thể await
+    const idbPromise = Promise.resolve(idbSetItem(BASKET_STORAGE_KEY, basket));
 
-    // Dự phòng nhẹ vào localStorage: tự động bỏ ảnh nặng nếu vượt ngưỡng an toàn (~2MB) để không bao giờ gây tràn bộ nhớ
+    // Dự phòng nhẹ vào localStorage: luôn dùng buildLightStateForLocalStorage để không bao giờ JSON.stringify đồng bộ cả giỏ ảnh lớn
     try {
-        const SAFE_LS_LIMIT = 2 * 1024 * 1024;
-        let payload = JSON.stringify(basket);
-        if (payload.length > SAFE_LS_LIMIT) {
-            const lightBasket = {};
-            Object.keys(basket || {}).forEach(k => {
-                lightBasket[k] = buildLightStateForLocalStorage(basket[k]);
-            });
-            payload = JSON.stringify(lightBasket);
-        }
-        try {
-            localStorage.setItem(BASKET_STORAGE_KEY, payload);
-        } catch (quotaErr) {
-            const lightBasket = {};
-            Object.keys(basket || {}).forEach(k => {
-                lightBasket[k] = buildLightStateForLocalStorage(basket[k]);
-            });
-            try {
-                localStorage.setItem(BASKET_STORAGE_KEY, JSON.stringify(lightBasket));
-            } catch (e2) {}
-        }
+        const lightBasket = {};
+        Object.keys(basket || {}).forEach(k => {
+            lightBasket[k] = buildLightStateForLocalStorage(basket[k]);
+        });
+        localStorage.setItem(BASKET_STORAGE_KEY, JSON.stringify(lightBasket));
     } catch (err) {}
+
+    return idbPromise;
 }
 
 function updateBasketCountBadge() {
@@ -1828,16 +2020,20 @@ function saveCurrentToBasket() {
     const key = `${dvkd}__${dateVal}`;
     const basket = getUnitBasket();
 
-    const performSave = () => {
+    const performSave = async () => {
         const state = collectCurrentFormState();
         const metrics = calculateScoreMetrics();
         state.summaryMetrics = metrics;
         state.ownerUsername = currentUser ? currentUser.username : 'guest';
         state.ownerFullName = currentUser ? currentUser.fullName : (state.user || '');
 
-        basket[key] = state;
-        persistUnitBasket(basket);
+        basket[key] = deepCloneAuditData(state);
+        const savedOk = await persistUnitBasket(basket);
         updateBasketCountBadge();
+        if (savedOk === false) {
+            showToast("⚠ Bộ nhớ trình duyệt sắp đầy — ảnh trong Giỏ hồ sơ có thể chưa được lưu đầy đủ!");
+            return;
+        }
         appendAuditLog(`Lưu phiếu ĐVKD [${dvkd}] vào Giỏ hồ sơ (${metrics.remainingScore}/${metrics.baseScore}đ)`);
         showToast(`📥 Đã lưu an toàn phiếu của [${dvkd}] vào Giỏ hồ sơ!`);
     };
@@ -1900,6 +2096,8 @@ function renderBasketDashboard() {
     const unitRows = keys.map(k => {
         const item = basket[k];
         const m = item.summaryMetrics || { baseScore: defaultBase, remainingScore: defaultBase, totalDeductPoints: 0, failDeductCount: 0, failRemindCount: 0, followUpCount: 0, rankLabel: 'Đạt chuẩn' };
+        const activeErrs = (item.errorList || []).filter(e => (typeof isBasketErrorActiveForItem === 'function') ? isBasketErrorActiveForItem(item, e) : true);
+        const activeStaff = (Array.isArray(item.staffList) && item.staffList.length > 0) ? item.staffList : [];
         return {
             key: k,
             dvkd: item.dvkd || 'Chưa đặt tên',
@@ -1911,16 +2109,20 @@ function renderBasketDashboard() {
             remindCnt: m.failRemindCount,
             followCnt: m.followUpCount,
             rank: m.rankLabel,
-            errCount: (item.errorList || []).length,
-            staffCount: (item.staffList || []).length
+            errCount: activeErrs.length,
+            staffCount: activeStaff.length
         };
     }).sort((a, b) => b.score - a.score);
 
     const issueFreq = {};
     keys.forEach(k => {
-        const errs = basket[k].errorList || [];
+        const item = basket[k];
+        const errs = (item.errorList || []).filter(e => (typeof isBasketErrorActiveForItem === 'function') ? isBasketErrorActiveForItem(item, e) : true);
         errs.forEach(e => {
-            const label = e.itemTitle || (e.desc || '').split(':')[0] || 'Lỗi khác';
+            let label = (e.itemTitle || (e.desc || '').split(':')[0] || 'Lỗi khác').trim();
+            if (e.linkedCriteriaId === '3_1_6' || /^(6\.\s*)?Sắp xếp mặt bàn quầy giao dịch/i.test(label)) {
+                label = 'Sắp xếp mặt bàn quầy giao dịch';
+            }
             issueFreq[label] = (issueFreq[label] || 0) + 1;
         });
     });
@@ -1997,6 +2199,11 @@ function renderBasketList() {
         const m = item.summaryMetrics || { baseScore: defaultBase, remainingScore: defaultBase, totalDeductPoints: 0, totalFail: 0 };
         const baseVal = m.baseScore || defaultBase;
         const dStr = item.date ? item.date.split('-').reverse().join('/') : 'Chưa chọn ngày';
+        const activeErrCnt = Array.isArray(item.errorList)
+            ? item.errorList.filter(e => (typeof isBasketErrorActiveForItem === 'function') ? isBasketErrorActiveForItem(item, e) : true).length
+            : ((m.totalFail || 0) + (m.pendingCount || 0));
+        const activeStaffCnt = (Array.isArray(item.staffList) && item.staffList.length > 0) ? item.staffList.length : 0;
+        const totalIssues = activeErrCnt + activeStaffCnt;
         const safeKey = escJsInAttr(key);
         return `
             <div class="basket-item">
@@ -2004,7 +2211,7 @@ function renderBasketList() {
                     <b style="color:#0f172a; font-size:14px;">🏢 ${escapeHtml(item.dvkd || 'Chưa đặt tên')}</b>
                     <span style="color:#64748b; font-size:11.5px;">(Ngày: ${escapeHtml(dStr)} • CB: ${escapeHtml(item.user || item.ownerFullName || 'N/A')} • Lưu: ${escapeHtml(item.savedDateFull || item.savedAt)})</span><br>
                     <span style="font-size:12px; color:#1e3a8a;">
-                        Điểm CLDV: <b>${m.remainingScore}/${baseVal}</b> (-${m.totalDeductPoints}đ) | Tồn tại: <b style="color:#dc2626;">${(m.totalFail || 0) + (m.pendingCount || 0)}</b>
+                        Điểm CLDV: <b>${m.remainingScore}/${baseVal}</b> (-${m.totalDeductPoints}đ) | Tồn tại: <b style="color:#dc2626;">${totalIssues}</b>
                     </span>
                 </div>
                 <div class="basket-item-btns">
@@ -2020,22 +2227,24 @@ function loadFromBasket(key) {
     const basket = getUnitBasket();
     if (!basket[key]) return;
     const doLoad = () => {
-        restoreStateObject(basket[key]);
+        const clonedItem = deepCloneAuditData(basket[key]);
+        restoreStateObject(clonedItem);
         const card = document.getElementById('unit_info_card');
         const btn = document.getElementById('unit_toggle_btn');
         if (card) card.classList.remove('expanded');
         if (btn) btn.innerText = 'Sửa ▼';
         setAppScreen('audit');
-        if (typeof switchAuditZone === 'function') switchAuditZone(1);
+        const firstActiveZone = (typeof getActiveZoneNumbers === 'function' && getActiveZoneNumbers()[0]) || 1;
+        if (typeof switchAuditZone === 'function') switchAuditZone(firstActiveZone);
         saveDraft();
         closeBasketModal();
-        showToast(`✔ Đã mở phiếu đánh giá của [${basket[key].dvkd}]!`);
+        showToast(`✔ Đã mở phiếu đánh giá của [${clonedItem.dvkd}]!`);
     };
     const curDvkd = isAuditSessionActive
         ? (document.getElementById('inp_dvkd')?.value || '').trim()
         : ((_cachedHubDraft && _cachedHubDraft.dvkd) ? String(_cachedHubDraft.dvkd).trim() : '');
     const curHasWork = isAuditSessionActive
-        ? !!(curDvkd || errorList.length > 0 || staffList.length > 0 || Object.keys(verifiedCriteriaMap).length > 0)
+        ? !!(curDvkd || errorList.length > 0 || staffList.length > 0 || Object.values(verifiedCriteriaMap).some(Boolean))
         : !!(_cachedHubDraft && hasMeaningfulDraft(_cachedHubDraft));
     const curDate = isAuditSessionActive
         ? (document.getElementById('inp_date')?.value || '')

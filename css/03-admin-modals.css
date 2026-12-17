@@ -82,13 +82,13 @@
 }
 
 .issue-sheet-close {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
     border: none;
     background: transparent;
     color: var(--ink-500);
-    font-size: 21px;
+    font-size: 22px;
     line-height: 1;
     display: inline-flex;
     align-items: center;
@@ -370,14 +370,16 @@
     position: absolute;
     top: 3px;
     right: 3px;
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
-    border: none;
-    background: rgba(15, 23, 42, 0.78);
+    border: 2px solid #ffffff;
+    background: rgba(15, 23, 42, 0.85);
     color: #ffffff;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 700;
     line-height: 1;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -499,11 +501,48 @@
     background: var(--danger-soft);
 }
 
-/* Step 3: Single Primary Save CTA */
+/* Step 3: Single Primary Save CTA (+ Optional Compact Inline K/A Button) */
 .issue-sheet-footer {
     padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--border);
     background: var(--surface);
+}
+
+.issue-sheet-footer-single {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-sheet-na-inline {
+    height: 44px;
+    padding: 0 13px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-subtle);
+    color: var(--ink-700);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.btn-sheet-na-inline:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: var(--ink-900);
+}
+
+.btn-sheet-na-inline.active,
+.btn-sheet-na-inline.is-na {
+    background: #475569;
+    border-color: #475569;
+    color: #ffffff;
 }
 
 .btn-sheet-save {
@@ -517,6 +556,12 @@
     font-weight: 700;
     cursor: pointer;
     transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.issue-sheet-footer-single .btn-sheet-save {
+    flex: 1;
+    width: auto;
+    min-width: 0;
 }
 
 .btn-sheet-save:hover {
@@ -583,13 +628,13 @@
 }
 
 .sample-modal-close {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
     border: none;
     background: transparent;
     color: var(--ink-500);
-    font-size: 21px;
+    font-size: 22px;
     line-height: 1;
     display: inline-flex;
     align-items: center;
@@ -1155,7 +1200,7 @@
     background: #0f172a;
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
     padding: 6px;
 }
 

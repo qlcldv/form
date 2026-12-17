@@ -10,10 +10,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./css/01-base-layout.css?v=3.3">
-    <link rel="stylesheet" href="./css/02-audit-flow.css?v=3.1">
-    <link rel="stylesheet" href="./css/03-admin-modals.css?v=3.1">
-    <link rel="stylesheet" href="./css/04-report-print.css?v=3.4">
+    <link rel="stylesheet" href="./css/01-base-layout.css?v=3.6">
+    <link rel="stylesheet" href="./css/02-audit-flow.css?v=3.6">
+    <link rel="stylesheet" href="./css/03-admin-modals.css?v=3.6">
+    <link rel="stylesheet" href="./css/04-report-print.css?v=3.6">
 </head>
 <body>
 
@@ -29,7 +29,7 @@
                 <img src="Logo.png" alt="VietABank" class="hub-logo-img" onerror="this.style.display='none'; document.getElementById('hub_logo_text').style.display='inline-block';">
                 <span id="hub_logo_text" class="hub-logo-fallback" style="display:none;">VIETABANK</span>
                 <span class="hub-brand-divider"></span>
-                <span class="hub-brand-app">CLDV 3.5</span>
+                <span class="hub-brand-app">CLDV 3.6</span>
             </div>
             <div class="hub-header-actions">
                 <button type="button" class="hub-icon-btn" onclick="openBasketModal()" title="Giỏ hồ sơ đã lưu">
@@ -67,7 +67,7 @@
                     <button type="button" class="hub-text-btn danger" onclick="discardUserDraftFromHub()">Hủy nháp</button>
                 </div>
             </div>
-            <div class="hub-resume-main" onclick="resumeUserDraftFromHub()">
+            <div class="hub-resume-main" role="button" tabindex="0" onclick="resumeUserDraftFromHub()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); resumeUserDraftFromHub();}">
                 <div class="hub-resume-info">
                     <div class="hub-resume-unit" id="hub_resume_dvkd">---</div>
                     <div class="hub-resume-sub"><span id="hub_resume_date">--/--/----</span> · <span id="hub_resume_meta"></span></div>
@@ -91,7 +91,7 @@
 
             <div class="hub-search-field">
                 <svg class="hub-search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="hub_inp_dvkd" class="hub-search-input" placeholder="Tìm không dấu (VD: ha noi, tan binh, da nang)..." oninput="onHubUnitSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); startNewAuditFromHub();}" autocomplete="off">
+                <input type="text" id="hub_inp_dvkd" class="hub-search-input" placeholder="Tìm không dấu (VD: ha noi, tan binh, da nang)..." oninput="onHubUnitSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleHubSearchEnter();}" autocomplete="off">
                 <button type="button" class="hub-search-clear" id="btn_clear_hub_dvkd" onclick="clearHubUnitSearch()" style="display:none;" aria-label="Xóa tìm kiếm">
                     <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
@@ -348,6 +348,58 @@
     <!-- LỚP PHỦ NỀN MỜ CHO HỘP TÙY CHỌN TRÊN ĐIỆN THOẠI -->
     <div class="a4-opts-backdrop" id="preview_opts_backdrop" onclick="toggleMobilePreviewOptions(false)"></div>
 
+    <!-- POP-UP TÙY CHỌN HIỂN THỊ & XÁC NHẬN XUẤT PDF (TÁCH KHỎI BACKDROP-FILTER ĐỂ FIXED CHUẨN TRÊN iOS) -->
+    <div class="a4-opts-popover preview-options" id="preview_options_bar">
+        <div class="a4-pop-head">
+            <div class="a4-pop-section-title">Tùy chọn hiển thị &amp; Xuất PDF</div>
+            <button type="button" class="a4-pop-close" onclick="toggleMobilePreviewOptions(false)" aria-label="Đóng tùy chọn">×</button>
+        </div>
+        <label class="a4-pop-row">
+            <span>Bảng tổng hợp khu vực</span>
+            <input type="checkbox" id="chk_show_sec_overview" checked onchange="togglePreviewOption('sec_overview', this.checked)">
+        </label>
+        <label class="a4-pop-row">
+            <span>Trích dẫn Quy chuẩn VAB</span>
+            <input type="checkbox" id="chk_show_std_quote" checked onchange="togglePreviewOption('std_quote', this.checked)">
+        </label>
+        <label class="a4-pop-row">
+            <span>Ảnh minh chứng trong bảng</span>
+            <input type="checkbox" id="chk_show_images" checked onchange="togglePreviewOption('images', this.checked)">
+        </label>
+        <label class="a4-pop-row">
+            <span>Phụ lục ảnh phóng to cuối trang</span>
+            <input type="checkbox" id="chk_show_appendix" checked onchange="togglePreviewOption('appendix', this.checked)">
+        </label>
+        <label class="a4-pop-row">
+            <span>Xem đúng tỷ lệ A4 (trên điện thoại)</span>
+            <input type="checkbox" id="chk_a4_zoom_fit" checked onchange="togglePreviewOption('a4_zoom', this.checked)">
+        </label>
+        <div class="a4-pop-row">
+            <span>Cỡ ảnh minh chứng</span>
+            <select id="sel_report_img_size" class="a4-pop-select" onchange="changeReportImageSize(this.value)">
+                <option value="md">Vừa (gọn nhẹ)</option>
+                <option value="lg" selected>Lớn (chuẩn)</option>
+                <option value="xl">Rất lớn</option>
+            </select>
+        </div>
+        <div class="a4-pop-divider"></div>
+        <div class="a4-pop-cta-grid">
+            <button type="button" class="a4-pop-primary-btn" id="btn_pop_view_report" onclick="toggleMobilePreviewOptions(false)">
+                <span>Xem biên bản</span>
+            </button>
+            <button type="button" class="a4-pop-export-btn" id="btn_confirm_export_pdf" onclick="executePrint()">
+                <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Xuất PDF ngay</span>
+            </button>
+        </div>
+        <div class="a4-pop-actions">
+            <button type="button" class="a4-pop-act-btn" id="btn_share_pdf_native" style="display:none;" onclick="executePrint({ preferShare: true })">Chia sẻ PDF (Zalo)</button>
+            <button type="button" class="a4-pop-act-btn" id="btn_copy_zalo_summary" onclick="toggleMobilePreviewOptions(false); copyZaloSummaryReport();">Copy báo cáo Zalo</button>
+            <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); exportSingleUnitToExcelCSV();">Xuất Excel (.csv)</button>
+            <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); saveCurrentToBasketAndNextUnit();">Lưu Giỏ &amp; ĐV tiếp</button>
+        </div>
+    </div>
+
     <!-- THANH ĐẦU XEM TRƯỚC SIÊU GỌN (TỰ ẨN KHI IN PDF) -->
     <div class="preview-top-bar a4-exec-bar">
         <div class="a4-bar-left">
@@ -365,55 +417,6 @@
                     <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     <span>Tùy chọn</span>
                 </button>
-                <!-- POP-UP TÙY CHỌN HIỂN THỊ & XÁC NHẬN XUẤT PDF (CĂN GIỮA TRÊN CẢ MÁY TÍNH & ĐIỆN THOẠI) -->
-                <div class="a4-opts-popover preview-options" id="preview_options_bar">
-                    <div class="a4-pop-head">
-                        <div class="a4-pop-section-title">Tùy chọn hiển thị &amp; Xuất PDF</div>
-                        <button type="button" class="a4-pop-close" onclick="toggleMobilePreviewOptions(false)" aria-label="Đóng tùy chọn">×</button>
-                    </div>
-                    <label class="a4-pop-row">
-                        <span>Bảng tổng hợp khu vực</span>
-                        <input type="checkbox" id="chk_show_sec_overview" checked onchange="togglePreviewOption('sec_overview', this.checked)">
-                    </label>
-                    <label class="a4-pop-row">
-                        <span>Trích dẫn Quy chuẩn VAB</span>
-                        <input type="checkbox" id="chk_show_std_quote" checked onchange="togglePreviewOption('std_quote', this.checked)">
-                    </label>
-                    <label class="a4-pop-row">
-                        <span>Ảnh minh chứng trong bảng</span>
-                        <input type="checkbox" id="chk_show_images" checked onchange="togglePreviewOption('images', this.checked)">
-                    </label>
-                    <label class="a4-pop-row">
-                        <span>Phụ lục ảnh phóng to cuối trang</span>
-                        <input type="checkbox" id="chk_show_appendix" checked onchange="togglePreviewOption('appendix', this.checked)">
-                    </label>
-                    <label class="a4-pop-row">
-                        <span>Xem đúng tỷ lệ A4 (trên điện thoại)</span>
-                        <input type="checkbox" id="chk_a4_zoom_fit" checked onchange="togglePreviewOption('a4_zoom', this.checked)">
-                    </label>
-                    <div class="a4-pop-row">
-                        <span>Cỡ ảnh minh chứng</span>
-                        <select id="sel_report_img_size" class="a4-pop-select" onchange="changeReportImageSize(this.value)">
-                            <option value="md">Vừa (gọn nhẹ)</option>
-                            <option value="lg" selected>Lớn (chuẩn)</option>
-                            <option value="xl">Rất lớn</option>
-                        </select>
-                    </div>
-                    <div class="a4-pop-divider"></div>
-                    <div class="a4-pop-cta-grid">
-                        <button type="button" class="a4-pop-primary-btn" id="btn_pop_view_report" onclick="toggleMobilePreviewOptions(false)">
-                            <span>Xem biên bản</span>
-                        </button>
-                        <button type="button" class="a4-pop-export-btn" id="btn_confirm_export_pdf" onclick="executePrint()">
-                            <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                            <span>Xuất PDF ngay</span>
-                        </button>
-                    </div>
-                    <div class="a4-pop-actions">
-                        <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); exportSingleUnitToExcelCSV();">Xuất Excel (.csv)</button>
-                        <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); saveCurrentToBasketAndNextUnit();">Lưu Giỏ &amp; ĐV tiếp</button>
-                    </div>
-                </div>
             </div>
             <button type="button" class="a4-bar-btn primary" id="btn_topbar_export_pdf" onclick="executePrint()">
                 <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -439,7 +442,7 @@
                     <tr>
                         <td class="a4-repeat-header-cell">
                             <div class="a4-header-banner-wrap">
-                                <img src="Header.jpg" id="pdf_header_img" style="max-width: 100%; max-height: 85px; display: inline-block; object-fit: contain;" alt="Header Bản In" onerror="this.style.display='none'; document.getElementById('pdf_header_fallback').style.display='block';">
+                                <img src="Header.jpg" id="pdf_header_img" loading="lazy" decoding="async" style="max-width: 100%; max-height: 85px; display: inline-block; object-fit: contain;" alt="Header Bản In" onerror="this.style.display='none'; document.getElementById('pdf_header_fallback').style.display='block';">
                                 <div id="pdf_header_fallback" style="display:none; border-bottom:2px solid #003380; padding-bottom:6px; margin-bottom:4px;">
                                     <div style="font-size:13pt; font-weight:bold; color:#003380; letter-spacing:0.5px;">NGÂN HÀNG TMCP VIỆT Á (VIETABANK)</div>
                                     <div style="font-size:10pt; font-style:italic; color:#334155;">Hệ thống Kiểm tra &amp; Đánh giá Chất lượng Dịch vụ tại ĐVKD</div>
@@ -691,19 +694,20 @@
                 </div>
             </div>
         </div>
-        <!-- BƯỚC 3: 1 NÚT LƯU DUY NHẤT -->
+        <!-- BƯỚC 3: 1 NÚT LƯU DUY NHẤT (+ NÚT NHANH K.ÁP DỤNG KHI PHÙ HỢP) -->
         <div class="issue-sheet-footer issue-sheet-footer-single">
+            <button type="button" class="btn-sheet-na-inline" id="btn_sheet_quick_na" onclick="sheetMarkNA()" title="Đánh dấu tiêu chí này Không áp dụng tại ĐVKD">K.Áp dụng</button>
             <button type="button" class="btn-sheet-save" id="btn_sheet_save" onclick="saveIssueBottomSheet()">Lưu lỗi</button>
         </div>
     </div>
 </div>
 
 <!-- 2. MODAL GHI NHẬN NHÂN SỰ VI PHẠM TÁC PHONG (GỌN SẠCH — CHỈ MỞ KHI CẦN) -->
-<div class="sample-modal-overlay" id="staffSheetModal" onclick="if(event.target===this) closeStaffSheetModal()">
+<div class="sample-modal-overlay" id="staffSheetModal" onclick="if(event.target===this) closeStaffSheetModal(true)">
     <div class="sample-modal-box" style="max-width:540px;">
         <div class="sample-modal-header">
             <span>Ghi nhận Nhân sự vi phạm tác phong</span>
-            <button type="button" class="sample-modal-close" onclick="closeStaffSheetModal()">×</button>
+            <button type="button" class="sample-modal-close" onclick="closeStaffSheetModal(true)">×</button>
         </div>
         <div class="sample-modal-body" style="text-align:left;">
             <div id="staff_container">
@@ -1012,7 +1016,7 @@
                     <div class="info-grid" style="margin-bottom:8px;">
                         <div><label class="field-lbl">GitHub Owner</label><input type="text" id="gh_owner" class="field-ctl"></div>
                         <div><label class="field-lbl">Repository</label><input type="text" id="gh_repo" class="field-ctl"></div>
-                        <div style="display:flex; gap:4px;"><input type="text" id="gh_branch" class="field-ctl" value="main" style="width:45%;"><input type="text" id="gh_path" class="field-ctl" value="config.json" style="width:55%;"></div>
+                        <div><label class="field-lbl">Nhánh / File cấu hình</label><div style="display:flex; gap:4px;"><input type="text" id="gh_branch" class="field-ctl" value="main" style="width:45%;"><input type="text" id="gh_path" class="field-ctl" value="config.json" style="width:55%;"></div></div>
                     </div>
                     <label class="field-lbl" for="gh_token">GitHub Personal Access Token (chỉ lưu cục bộ trên máy Admin)</label>
                     <input type="password" id="gh_token" class="field-ctl" placeholder="ghp_... hoặc github_pat_..." style="margin-bottom:8px;">
@@ -1045,11 +1049,11 @@
 </div>
 
 <!-- 7. CÁC MODAL DÙNG CHUNG (KHOANH ĐỎ ẢNH, CHỮ KÝ TAY, GIỎ ĐVKD, ẢNH MẪU, XÁC NHẬN, LOGIN DỰ PHÒNG) -->
-<div class="sample-modal-overlay" id="annotatorModal" onclick="if(event.target===this) closeAnnotatorModal()">
+<div class="sample-modal-overlay" id="annotatorModal" onclick="if(event.target===this) closeAnnotatorModal(true)">
     <div class="sample-modal-box" style="max-width:720px;">
         <div class="sample-modal-header">
             <span>Khoanh đỏ / Đánh dấu vị trí lỗi</span>
-            <button type="button" class="sample-modal-close" onclick="closeAnnotatorModal()">×</button>
+            <button type="button" class="sample-modal-close" onclick="closeAnnotatorModal(true)">×</button>
         </div>
         <div class="sample-modal-body">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
@@ -1179,13 +1183,11 @@
     <div id="user_profile_summary"></div><input type="password" id="inp_new_pwd">
 </div>
 
-    <script src="./js/01-data-storage.js?v=3.1"></script>
-    <script src="./js/02-auth-admin-github.js?v=3.2"></script>
-    <script src="./js/03-criteria-stages.js?v=3.1"></script>
-    <script src="./js/04-issue-media-sign.js?v=3.1"></script>
-    <script src="./js/05-scoring-sync.js?v=3.1"></script>
-    <script src="./js/06-export-startup.js?v=3.5.1"></script>
-    <script defer src="./vendor/pdfmake.min.js?v=3.5"></script>
-    <script defer src="./vendor/vfs_fonts_serif.js?v=3.5"></script>
+    <script src="./js/01-data-storage.js?v=3.6"></script>
+    <script src="./js/02-auth-admin-github.js?v=3.6"></script>
+    <script src="./js/03-criteria-stages.js?v=3.6"></script>
+    <script src="./js/04-issue-media-sign.js?v=3.6"></script>
+    <script src="./js/05-scoring-sync.js?v=3.6"></script>
+    <script src="./js/06-export-startup.js?v=3.6"></script>
 </body>
 </html>

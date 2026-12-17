@@ -79,6 +79,10 @@
     display: none !important;
 }
 
+.row-item.collapsed-by-sub.filter-force-show:not(.filtered-hidden) {
+    display: block !important;
+}
+
 .ws-hidden-legacy-topbar {
     display: none !important;
 }
@@ -120,7 +124,7 @@
 .sub-collapse-badge {
     font-size: 11px;
     font-weight: 600;
-    color: var(--ink-400);
+    color: var(--ink-500);
     text-transform: none;
     letter-spacing: 0;
     white-space: nowrap;
@@ -173,7 +177,27 @@
 
 .row-item.v21-row.is-na-row {
     background: #fafbfc;
-    opacity: 0.68;
+    opacity: 0.72;
+}
+
+@keyframes rowFocusPulse {
+    0% {
+        background-color: #dbeafe;
+        box-shadow: inset 3px 0 0 var(--brand), 0 0 0 2px rgba(11, 78, 162, 0.25);
+    }
+    45% {
+        background-color: #eff6ff;
+        box-shadow: inset 3px 0 0 var(--brand), 0 0 0 4px rgba(11, 78, 162, 0.12);
+    }
+    100% {
+        background-color: var(--surface);
+        box-shadow: inset 0 0 0 transparent, 0 0 0 0 transparent;
+    }
+}
+
+.row-item.row-focus-pulse {
+    animation: rowFocusPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    scroll-margin-top: 120px;
 }
 
 .row-top {
@@ -182,18 +206,18 @@
     gap: 12px;
 }
 
-/* Left: 30x30 Tactile Circle Check */
+/* Left: 36x36 Tactile Circle Check */
 .btn-v21-check {
-    width: 30px;
-    height: 30px;
-    min-width: 30px;
-    margin-top: 1px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    margin-top: 0;
     padding: 0;
     border-radius: 50%;
     border: 1.5px solid var(--border-strong);
     background: var(--surface);
     color: transparent;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     line-height: 1;
     display: inline-flex;
@@ -237,8 +261,8 @@
 
 .btn-v21-check.state-na,
 .btn-v21-check.is-na {
-    background: var(--ink-400);
-    border-color: var(--ink-400);
+    background: var(--ink-500);
+    border-color: var(--ink-500);
     color: #ffffff;
 }
 
@@ -307,7 +331,7 @@
 
 .v21-status-txt.is-na,
 .row-item.is-na-row .v21-status-txt {
-    color: var(--ink-400);
+    color: var(--ink-500);
 }
 
 .v21-sample-link,
@@ -376,7 +400,7 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
     background: var(--danger-soft);
 }
 
-/* Right: Single Clean Action Button */
+/* Right: Clean Action Controls */
 .v21-actions {
     display: flex;
     align-items: center;
@@ -384,8 +408,48 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
     flex-shrink: 0;
 }
 
+.btn-v21-na {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--ink-500);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.btn-v21-na:hover {
+    border-color: var(--border-strong);
+    background: #eef2f6;
+    color: var(--ink-900);
+}
+
+.btn-v21-na.is-na,
+.btn-v21-na.active-na {
+    background: #475569;
+    border-color: #475569;
+    color: #ffffff;
+}
+
+.btn-v21-na.is-na:hover,
+.btn-v21-na.active-na:hover {
+    background: #334155;
+    border-color: #334155;
+    color: #ffffff;
+}
+
 .btn-v21-err {
-    height: 34px;
+    min-height: 36px;
+    height: 36px;
     min-width: 72px;
     padding: 0 12px;
     border-radius: 8px;
@@ -395,6 +459,9 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
     font-size: 12.5px;
     font-weight: 600;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
@@ -450,7 +517,7 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
 /* Collapsible Spec Detail Inset Box */
 .spec-detail-collapse {
     display: none;
-    margin: 10px 0 2px 42px;
+    margin: 10px 0 2px 48px;
     padding: 10px 13px;
     background: var(--surface-subtle);
     border-left: 2px solid var(--brand);
@@ -468,7 +535,7 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
 /* 13-Position Desk Checklist Detail (3_1_6) */
 .detail-checklist-box {
     display: none;
-    margin: 10px 0 4px 42px;
+    margin: 10px 0 4px 48px;
     padding: 12px;
     background: var(--surface-subtle);
     border: 1px solid var(--border);
@@ -508,7 +575,7 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
 /* Sleek Hairline Issue Summary Strip Under Flagged Row */
 .row-issue-pill {
     display: none;
-    margin: 10px 0 0 42px;
+    margin: 10px 0 0 48px;
     padding: 9px 12px;
     border-radius: var(--r-md);
     border: 1px solid #fecaca;
@@ -602,6 +669,45 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
 
 .row-issue-edit-btn:hover {
     background: var(--brand-soft);
+}
+
+/* Filter Empty-State Card */
+.ws-filter-empty-card {
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--r-lg);
+    padding: 28px 18px;
+    margin-bottom: 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-xs);
+}
+
+.ws-filter-empty-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink-900);
+    margin: 0;
+}
+
+.ws-filter-empty-sub {
+    font-size: 13px;
+    color: var(--ink-500);
+    margin: 0;
+    max-width: 380px;
+    line-height: 1.45;
+}
+
+.ws-filter-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
 }
 
 /* Keep Hidden Legacy Backing Drawers Cleanly Hidden */
@@ -761,7 +867,7 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
    ========================================================================= */
 @media screen and (max-width: 640px) {
     .ws-body {
-        padding: 12px 10px 92px;
+        padding: 12px 10px calc(104px + env(safe-area-inset-bottom, 0px));
     }
 
     .sub-header {
@@ -776,9 +882,24 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
         gap: 10px;
     }
 
+    .btn-v21-check {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+    }
+
     .v21-title-text,
     .item-short-title {
         font-size: 14px;
+    }
+
+    .v21-actions {
+        gap: 5px;
+    }
+
+    .btn-v21-na {
+        padding: 0 8px;
+        font-size: 11px;
     }
 
     .btn-v21-err {
@@ -795,5 +916,45 @@ body.admin-inline-edit-mode .admin-inline-ctrl {
 
     .ws-bottom-inner {
         padding: 0 10px;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    .ws-zone-tabs {
+        padding: 0 4px;
+        gap: 0;
+    }
+
+    .ws-zone-tab {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0 3px;
+        font-size: 11.5px;
+        letter-spacing: -0.02em;
+        gap: 3px;
+    }
+
+    .ws-zone-tab.active::after {
+        left: 4px;
+        right: 4px;
+    }
+
+    .ws-tab-badge {
+        font-size: 9.5px;
+        min-width: 14px;
+        height: 14px;
+        padding: 0 3.5px;
+    }
+}
+
+@media screen and (max-width: 375px) {
+    .ws-zone-tabs {
+        padding: 0 2px;
+    }
+
+    .ws-zone-tab {
+        padding: 0 2px;
+        font-size: 11px;
+        gap: 2px;
     }
 }
