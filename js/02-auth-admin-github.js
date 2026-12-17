@@ -201,7 +201,16 @@ function syncEvaluatorDropdownFromUsersDB() {
         if (!sel) return;
         const curVal = sel.value;
         sel.innerHTML = optionsHtml;
-        if (curVal) sel.value = curVal;
+        if (curVal) {
+            const exists = Array.from(sel.options || []).some(o => o.value === curVal);
+            if (!exists) {
+                const opt = document.createElement('option');
+                opt.value = curVal;
+                opt.textContent = curVal;
+                sel.appendChild(opt);
+            }
+            sel.value = curVal;
+        }
     });
     renderLoginQuickChips();
 }
@@ -257,11 +266,27 @@ async function handleLoginSubmit(e) {
 }
 
 // === LUỒNG 1-CHẠM KHÔNG CẦN ĐĂNG NHẬP MẬT KHẨU CHO CÁN BỘ ĐÁNH GIÁ (V2.1) ===
+let _needsFirstRunEvaluatorPrompt = false;
+
+function hasAnyOpenModal() {
+    const ids = [
+        'confirmActionModal', 'adminUnlockModal', 'adminCenterModal',
+        'basketModal', 'sampleModal', 'resetConfirmModal',
+        'annotatorModal', 'signatureModal', 'staffSheetModal',
+        'userProfileModal', 'evaluatorPickerModal'
+    ];
+    return ids.some(id => {
+        const el = document.getElementById(id);
+        return !!(el && el.style.display === 'flex');
+    });
+}
+
 async function initDefaultEvaluatorSession() {
     let targetUser = null;
     let resumeAudit = false;
+    let rawSess = null;
     try {
-        const rawSess = localStorage.getItem(SESSION_STORAGE_KEY);
+        rawSess = localStorage.getItem(SESSION_STORAGE_KEY);
         if (rawSess) {
             const sess = JSON.parse(rawSess);
             if (sess && sess.username) {
@@ -273,6 +298,10 @@ async function initDefaultEvaluatorSession() {
             }
         }
     } catch (e) {}
+
+    if (!rawSess) {
+        _needsFirstRunEvaluatorPrompt = true;
+    }
 
     if (!targetUser) {
         targetUser = usersDB.find(u => u.active !== false && u.role !== 'admin')
@@ -318,6 +347,7 @@ function openEvaluatorPickerModal() {
 }
 
 function closeEvaluatorPickerModal() {
+    _needsFirstRunEvaluatorPrompt = false;
     const modal = document.getElementById('evaluatorPickerModal');
     if (modal) modal.style.display = 'none';
 }
@@ -326,39 +356,68 @@ async function selectEvaluatorFromPicker(username) {
     const target = usersDB.find(u => u.username.toLowerCase() === String(username || '').toLowerCase() && u.active !== false);
     if (!target) return;
 
-    if (isAuditSessionActive && currentUser && currentUser.username.toLowerCase() !== target.username.toLowerCase()) {
-        saveDraft();
+    const isSwitchingToAnotherUser = !!(currentUser && currentUser.username.toLowerCase() !== target.username.toLowerCase());
+
+    const applyEvaluatorSwitch = async (archiveTargetOldDraft) => {
+        if (isAuditSessionActive && isSwitchingToAnotherUser) {
+            saveDraft();
+        }
+        if (archiveTargetOldDraft) {
+            archiveDraftObjectToBasket(archiveTargetOldDraft, target);
+            clearUserDraftStorage(target.username);
+        }
+
+        _needsFirstRunEvaluatorPrompt = false;
+        currentUser = target;
+        isAdminUnlocked = (target.role === 'admin');
+        adminInlineEditActive = false;
+        persistSessionState();
+
+        const hubName = document.getElementById('hub_user_name');
+        if (hubName) hubName.innerText = target.fullName;
+        const mobName = document.getElementById('mob_menu_user_name');
+        if (mobName) mobName.innerText = target.fullName;
+        const curDisp = document.getElementById('cur_user_display_name');
+        if (curDisp) curDisp.innerText = target.fullName;
+
+        syncEvaluatorDropdownFromUsersDB();
+        const hubUser = document.getElementById('hub_inp_user');
+        if (hubUser) hubUser.value = target.fullName;
+        const inpUser = document.getElementById('inp_user');
+        if (inpUser) inpUser.value = target.fullName;
+
+        applyUserPermissionsToUI();
+        closeEvaluatorPickerModal();
+
+        if (isAuditSessionActive) {
+            if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
+            if (typeof updateTopbarV2 === 'function') updateTopbarV2();
+            if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200);
+        } else {
+            await refreshStartHubUI();
+        }
+        showToast(archiveTargetOldDraft
+            ? `Đã cất phiếu cũ của ${target.fullName} vào Giỏ và chuyển sang: ${target.fullName}`
+            : `Đã chọn Cán bộ đánh giá: ${target.fullName}`);
+    };
+
+    if (isAuditSessionActive && isSwitchingToAnotherUser) {
+        const existingB = await readUserDraftRaw(target.username);
+        if (hasMeaningfulDraft(existingB)) {
+            const bUnit = (existingB.dvkd || '').trim() || 'Chưa chọn ĐVKD';
+            closeEvaluatorPickerModal();
+            openConfirmActionModal(
+                'Cán bộ này đang có phiếu chấm dở',
+                `Cán bộ <b>${escapeHtml(target.fullName)}</b> đang có phiếu chấm dở <b>${escapeHtml(bUnit)}</b>. Bạn có muốn cất phiếu cũ của <b>${escapeHtml(target.fullName)}</b> vào Giỏ trước khi chuyển tên sang phiếu này không?`,
+                () => { applyEvaluatorSwitch(existingB); },
+                '#0b4ea2',
+                'Cất phiếu cũ & Chuyển tên'
+            );
+            return;
+        }
     }
 
-    currentUser = target;
-    isAdminUnlocked = (target.role === 'admin');
-    adminInlineEditActive = false;
-    persistSessionState();
-
-    const hubName = document.getElementById('hub_user_name');
-    if (hubName) hubName.innerText = target.fullName;
-    const mobName = document.getElementById('mob_menu_user_name');
-    if (mobName) mobName.innerText = target.fullName;
-    const curDisp = document.getElementById('cur_user_display_name');
-    if (curDisp) curDisp.innerText = target.fullName;
-
-    syncEvaluatorDropdownFromUsersDB();
-    const hubUser = document.getElementById('hub_inp_user');
-    if (hubUser) hubUser.value = target.fullName;
-    const inpUser = document.getElementById('inp_user');
-    if (inpUser) inpUser.value = target.fullName;
-
-    applyUserPermissionsToUI();
-    closeEvaluatorPickerModal();
-
-    if (isAuditSessionActive) {
-        if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
-        if (typeof updateTopbarV2 === 'function') updateTopbarV2();
-        if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200);
-    } else {
-        await refreshStartHubUI();
-    }
-    showToast(`Đã chọn Cán bộ đánh giá: ${target.fullName}`);
+    await applyEvaluatorSwitch(null);
 }
 
 function onHubEvaluatorSelectChange(fullName) {
@@ -481,6 +540,27 @@ function updateHubNetworkStatusUI() {
     pill.title = isOnline ? 'Trạng thái kết nối: Sẵn sàng' : 'Ngoại tuyến (Dữ liệu tự lưu trên thiết bị)';
 }
 
+function findMatchingOfficialUnits(query, limit = 8) {
+    const qNorm = normalizeVN(query);
+    if (!qNorm) return [];
+    const exactMatches = [];
+    const startsMatches = [];
+    const containsMatches = [];
+    unitList.forEach(u => {
+        const uNorm = normalizeVN(u);
+        if (!uNorm.includes(qNorm)) return;
+        if (uNorm === qNorm) {
+            exactMatches.push(u);
+        } else if (uNorm.startsWith(qNorm) || uNorm.split(' ').some(w => w.startsWith(qNorm))) {
+            startsMatches.push(u);
+        } else {
+            containsMatches.push(u);
+        }
+    });
+    const combined = exactMatches.concat(startsMatches, containsMatches);
+    return limit > 0 ? combined.slice(0, limit) : combined;
+}
+
 function syncHubCustomStartRow(val) {
     const customRow = document.getElementById('hub_custom_start_row');
     if (!customRow) return;
@@ -489,9 +569,23 @@ function syncHubCustomStartRow(val) {
         customRow.style.display = 'none';
         return;
     }
-    const qNorm = normalizeVN(trimmed);
-    const hasExactMatch = unitList.some(u => normalizeVN(u) === qNorm);
-    customRow.style.display = hasExactMatch ? 'none' : 'block';
+    const matches = findMatchingOfficialUnits(trimmed, 1);
+    customRow.style.display = matches.length > 0 ? 'none' : 'block';
+}
+
+function handleHubSearchEnter() {
+    const inp = document.getElementById('hub_inp_dvkd');
+    const val = (inp?.value || '').trim();
+    if (!val) {
+        startNewAuditFromHub();
+        return;
+    }
+    const matches = findMatchingOfficialUnits(val, 1);
+    if (matches.length > 0) {
+        startAuditForUnit(matches[0]);
+    } else {
+        startNewAuditFromHub();
+    }
 }
 
 function onHubUnitSearchInput(val) {
@@ -556,23 +650,7 @@ function renderHubUnitChips(query = '') {
     const wrap = document.getElementById('hub_unit_chips_wrap');
     if (!wrap) return;
     const qNorm = normalizeVN(query);
-    let matches = [];
-    if (!qNorm) {
-        matches = getHubDefaultUnits(8);
-    } else {
-        const startsMatches = [];
-        const containsMatches = [];
-        unitList.forEach(u => {
-            const uNorm = normalizeVN(u);
-            if (!uNorm.includes(qNorm)) return;
-            if (uNorm.startsWith(qNorm) || uNorm.split(' ').some(w => w.startsWith(qNorm))) {
-                startsMatches.push(u);
-            } else {
-                containsMatches.push(u);
-            }
-        });
-        matches = startsMatches.concat(containsMatches).slice(0, 8);
-    }
+    const matches = !qNorm ? getHubDefaultUnits(8) : findMatchingOfficialUnits(query, 8);
 
     if (matches.length === 0) {
         wrap.innerHTML = `<div class="hub-unit-empty" style="font-size:12.5px; color:var(--ink-500, #64748b); padding:10px 4px;">Không có trong danh mục — chạm nút bên dưới để bắt đầu đánh giá tên đơn vị vừa nhập.</div>`;
@@ -586,6 +664,10 @@ function renderHubUnitChips(query = '') {
             ${chevronSvg}
         </button>
     `).join('');
+}
+
+function startAuditForUnit(unitName) {
+    selectAndStartHubUnit(unitName);
 }
 
 function selectAndStartHubUnit(unitName) {
@@ -662,8 +744,10 @@ function setAppScreen(screenName, options = {}) {
         document.body.classList.remove('login-locked');
         persistSessionState();
         if (!options.preserveSubView) {
+            const activeZones = (typeof getActiveZoneNumbers === 'function') ? getActiveZoneNumbers() : [1, 2, 3, 4, 5];
+            const targetZone = (lastCriteriaZone && activeZones.includes(lastCriteriaZone)) ? lastCriteriaZone : (activeZones[0] || 1);
             if (typeof switchAuditZone === 'function') {
-                switchAuditZone(lastCriteriaZone || 1);
+                switchAuditZone(targetZone);
             } else if (typeof openAuditMap === 'function') {
                 openAuditMap(true);
             }
@@ -715,6 +799,109 @@ function getDraftTimestampMs(d) {
     return 0;
 }
 
+function hasInlineMediaMap(mapObj) {
+    if (!mapObj || typeof mapObj !== 'object') return false;
+    return Object.keys(mapObj).some(k => Array.isArray(mapObj[k]) && mapObj[k].some(Boolean));
+}
+
+function hasAnyDraftMedia(draftObj) {
+    if (!draftObj || typeof draftObj !== 'object') return false;
+    if (hasInlineMediaMap(draftObj.inlineCriteriaImages)) return true;
+    if (hasInlineMediaMap(draftObj.inlineCriteriaOrigImages)) return true;
+    if (draftObj.signaturesData && (draftObj.signaturesData.manager || draftObj.signaturesData.evaluator)) return true;
+    if (Array.isArray(draftObj.staffList) && draftObj.staffList.some(s => s && s.img)) return true;
+    if (Array.isArray(draftObj.errorList) && draftObj.errorList.some(e => e && Array.isArray(e.imgs) && e.imgs.length > 0)) return true;
+    return false;
+}
+
+function mergeDraftMediaFromIdb(lsData, idbData) {
+    const merged = Object.assign({}, lsData);
+    delete merged._isLightBackup;
+
+    const critStates = (merged.criteriaStates && typeof merged.criteriaStates === 'object') ? merged.criteriaStates : null;
+    const isCriterionStillIssue = (cid) => {
+        if (!critStates || !critStates[cid]) return true;
+        const st = critStates[cid];
+        const val = (typeof st === 'object' && st !== null) ? st.val : st;
+        return val === 'Không đạt' || val === 'Đang khắc phục';
+    };
+
+    if (!hasInlineMediaMap(merged.inlineCriteriaImages) && idbData.inlineCriteriaImages && typeof idbData.inlineCriteriaImages === 'object') {
+        const restoredInline = {};
+        Object.keys(idbData.inlineCriteriaImages).forEach(cid => {
+            const arr = idbData.inlineCriteriaImages[cid];
+            if (Array.isArray(arr) && arr.length > 0 && isCriterionStillIssue(cid)) {
+                restoredInline[cid] = arr.slice();
+            }
+        });
+        merged.inlineCriteriaImages = restoredInline;
+    }
+
+    if (!hasInlineMediaMap(merged.inlineCriteriaOrigImages) && idbData.inlineCriteriaOrigImages && typeof idbData.inlineCriteriaOrigImages === 'object') {
+        const restoredOrig = {};
+        Object.keys(idbData.inlineCriteriaOrigImages).forEach(cid => {
+            const arr = idbData.inlineCriteriaOrigImages[cid];
+            if (Array.isArray(arr) && arr.length > 0 && isCriterionStillIssue(cid)) {
+                restoredOrig[cid] = arr.slice();
+            }
+        });
+        merged.inlineCriteriaOrigImages = restoredOrig;
+    } else if (!hasInlineMediaMap(merged.inlineCriteriaOrigImages) && hasInlineMediaMap(merged.inlineCriteriaImages)) {
+        const fallbackOrig = {};
+        Object.keys(merged.inlineCriteriaImages).forEach(cid => {
+            fallbackOrig[cid] = merged.inlineCriteriaImages[cid].slice();
+        });
+        merged.inlineCriteriaOrigImages = fallbackOrig;
+    }
+
+    const lsSig = (merged.signaturesData && typeof merged.signaturesData === 'object') ? merged.signaturesData : {};
+    const idbSig = (idbData.signaturesData && typeof idbData.signaturesData === 'object') ? idbData.signaturesData : {};
+    merged.signaturesData = {
+        manager: lsSig.manager || idbSig.manager || null,
+        evaluator: lsSig.evaluator || idbSig.evaluator || null
+    };
+
+    if (Array.isArray(merged.staffList) && Array.isArray(idbData.staffList)) {
+        merged.staffList = merged.staffList.map((st, idx) => {
+            if (!st || st.img) return st;
+            const byKey = idbData.staffList.find(old =>
+                old && old.img && old.name === st.name && old.code === st.code
+            );
+            const byIdx = (idbData.staffList[idx] && idbData.staffList[idx].img)
+                ? idbData.staffList[idx]
+                : null;
+            const matchedImg = (byKey && byKey.img) || (byIdx && byIdx.img) || null;
+            return matchedImg ? Object.assign({}, st, { img: matchedImg }) : st;
+        });
+    }
+
+    if (Array.isArray(merged.errorList) && Array.isArray(idbData.errorList)) {
+        merged.errorList = merged.errorList.map((err, idx) => {
+            if (!err || (Array.isArray(err.imgs) && err.imgs.length > 0)) return err;
+            let matchedImgs = null;
+            if (err.linkedCriteriaId) {
+                const byCrit = idbData.errorList.find(old =>
+                    old && old.linkedCriteriaId === err.linkedCriteriaId && Array.isArray(old.imgs) && old.imgs.length > 0
+                );
+                if (byCrit) {
+                    matchedImgs = byCrit.imgs.slice();
+                } else if (merged.inlineCriteriaImages && Array.isArray(merged.inlineCriteriaImages[err.linkedCriteriaId]) && merged.inlineCriteriaImages[err.linkedCriteriaId].length > 0) {
+                    matchedImgs = merged.inlineCriteriaImages[err.linkedCriteriaId].slice();
+                }
+            }
+            if (!matchedImgs && idbData.errorList[idx] && Array.isArray(idbData.errorList[idx].imgs) && idbData.errorList[idx].imgs.length > 0) {
+                const oldAtIdx = idbData.errorList[idx];
+                if (!err.linkedCriteriaId || !oldAtIdx.linkedCriteriaId || oldAtIdx.linkedCriteriaId === err.linkedCriteriaId) {
+                    matchedImgs = oldAtIdx.imgs.slice();
+                }
+            }
+            return matchedImgs ? Object.assign({}, err, { imgs: matchedImgs }) : err;
+        });
+    }
+
+    return merged;
+}
+
 async function readUserDraftRaw(username) {
     const key = getUserDraftKey(username);
     if (!key) return null;
@@ -735,7 +922,11 @@ async function readUserDraftRaw(username) {
     if (idbData && lsData) {
         const idbTs = getDraftTimestampMs(idbData);
         const lsTs = getDraftTimestampMs(lsData);
-        return lsTs > idbTs ? lsData : idbData;
+        if (lsTs > idbTs) {
+            const shouldMergeMedia = !!(lsData._isLightBackup) || (!hasAnyDraftMedia(lsData) && hasAnyDraftMedia(idbData));
+            return shouldMergeMedia ? mergeDraftMediaFromIdb(lsData, idbData) : lsData;
+        }
+        return idbData;
     }
     return idbData || lsData || null;
 }
@@ -759,7 +950,18 @@ function hasMeaningfulDraft(data) {
 function computeSummaryMetricsFromDraft(draftObj) {
     const baseScore = systemSettings.baseScore || 100;
     const secToggles = (draftObj && draftObj.secToggles && typeof draftObj.secToggles === 'object') ? draftObj.secToggles : {};
-    const isSecEnabled = (secKey) => !secToggles[secKey] || secToggles[secKey].status === 'Yes';
+    const isSecEnabled = (secKey) => {
+        const zMatch = String(secKey || '').match(/^sec([1-5])$/);
+        if (zMatch) {
+            const zNum = parseInt(zMatch[1], 10);
+            if (typeof isZoneActiveForCurrentUser === 'function') {
+                if (!isZoneActiveForCurrentUser(zNum)) return false;
+            } else if (systemSettings && Array.isArray(systemSettings.enabledZones) && !systemSettings.enabledZones.includes(zNum)) {
+                return false;
+            }
+        }
+        return !secToggles[secKey] || secToggles[secKey].status === 'Yes';
+    };
     const isCsvcEval = isSecEnabled('csvc');
     const rawStaff = Array.isArray(draftObj?.staffList) ? draftObj.staffList : [];
     const isStaffEval = (secToggles.staff && secToggles.staff.status === 'No')
@@ -824,7 +1026,7 @@ function computeSummaryMetricsFromDraft(draftObj) {
             if (!isSecEnabled(secKey)) return;
             const st = critStates[rid];
             const val = (typeof st === 'object' && st !== null) ? (st.val || 'Đạt') : (st || 'Đạt');
-            if (val === 'K.Áp dụng' || val === 'Không có') {
+            if (val === 'K.Áp dụng' || val === 'Không có' || val === 'Không áp dụng') {
                 totalNA++;
             } else {
                 totalApplicable++;
@@ -864,6 +1066,7 @@ function computeSummaryMetricsFromDraft(draftObj) {
         staffDeductCount,
         staffRemindCount,
         staffCount: activeStaff.length,
+        activeErrorCount: activeErrors.length,
         totalFail,
         failCount: totalFail,
         pendingCount,
@@ -875,19 +1078,42 @@ function computeSummaryMetricsFromDraft(draftObj) {
     };
 }
 
-function archiveDraftObjectToBasket(draftObj) {
-    if (!draftObj || !draftObj.dvkd || !String(draftObj.dvkd).trim()) return false;
-    const dvkd = String(draftObj.dvkd).trim();
+function archiveDraftObjectToBasket(draftObj, ownerOverride = null, options = {}) {
+    if (!draftObj || typeof draftObj !== 'object') return false;
+    const dvkd = String(draftObj.dvkd || '').trim() || 'Chưa chọn ĐVKD';
     const dateVal = draftObj.date || getLocalDateISO(0);
-    const key = `${dvkd}__${dateVal}`;
     const basket = getUnitBasket();
+    let key = `${dvkd}__${dateVal}`;
+    if (basket[key] && !options.replaceExisting) {
+        const now = new Date();
+        const pad2 = n => String(n).padStart(2, '0');
+        const hhmmss = `${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+        let candidate = `${key}__${hhmmss}`;
+        let suffix = 1;
+        while (basket[candidate]) {
+            candidate = `${key}__${hhmmss}_${suffix++}`;
+        }
+        key = candidate;
+    }
     const summaryMetrics = computeSummaryMetricsFromDraft(draftObj);
-    const item = Object.assign({}, draftObj, {
+    const baseCopy = (typeof deepCloneAuditData === 'function')
+        ? deepCloneAuditData(draftObj)
+        : Object.assign({}, draftObj);
+    const ownerUsername = (ownerOverride && ownerOverride.username)
+        || baseCopy.ownerUsername
+        || (currentUser ? currentUser.username : 'guest');
+    const ownerFullName = (ownerOverride && ownerOverride.fullName)
+        || baseCopy.ownerFullName
+        || baseCopy.user
+        || (currentUser ? currentUser.fullName : '');
+    const item = Object.assign(baseCopy, {
+        dvkd,
+        date: dateVal,
         summaryMetrics,
-        ownerUsername: currentUser ? currentUser.username : (draftObj.ownerUsername || 'guest'),
-        ownerFullName: currentUser ? currentUser.fullName : (draftObj.user || draftObj.ownerFullName || ''),
-        savedAt: draftObj.savedAt || new Date().toLocaleTimeString('vi-VN'),
-        savedDateFull: draftObj.savedDateFull || new Date().toLocaleString('vi-VN')
+        ownerUsername,
+        ownerFullName,
+        savedAt: baseCopy.savedAt || new Date().toLocaleTimeString('vi-VN'),
+        savedDateFull: baseCopy.savedDateFull || new Date().toLocaleString('vi-VN')
     });
     basket[key] = item;
     persistUnitBasket(basket);
@@ -904,9 +1130,24 @@ async function refreshStartHubUI() {
     updateBasketCountBadge();
     updateHubNetworkStatusUI();
 
-    // Đồng bộ ngày mặc định hôm nay & cán bộ đánh giá
+    // Đồng bộ ngày mặc định hôm nay (tự làm mới nếu trống hoặc bị cũ sang ngày hôm sau) & cán bộ đánh giá
     const hubDate = document.getElementById('hub_inp_date');
-    if (hubDate && !hubDate.value) hubDate.value = getLocalDateISO(0);
+    if (hubDate) {
+        const todayIso = getLocalDateISO(0);
+        if (!hubDate.dataset.listenerBound) {
+            hubDate.dataset.listenerBound = '1';
+            hubDate.addEventListener('change', () => {
+                hubDate.dataset.userPickedDate = hubDate.value || '';
+                hubDate.dataset.userPickedOnDay = getLocalDateISO(0);
+            });
+        }
+        const pickedToday = (hubDate.dataset.userPickedOnDay === todayIso && !!hubDate.dataset.userPickedDate);
+        if (!hubDate.value || (!pickedToday && hubDate.value !== todayIso)) {
+            hubDate.value = todayIso;
+            hubDate.dataset.userPickedDate = '';
+            hubDate.dataset.userPickedOnDay = '';
+        }
+    }
     const hubUser = document.getElementById('hub_inp_user');
     if (hubUser) {
         syncEvaluatorDropdownFromUsersDB();
@@ -931,11 +1172,26 @@ async function refreshStartHubUI() {
         const metrics = computeSummaryMetricsFromDraft(draft);
         const scoreVal = metrics.remainingScore;
         const baseVal = metrics.baseScore || systemSettings.baseScore || 100;
-        const errCnt = Array.isArray(draft.errorList) ? draft.errorList.length : 0;
-        const stfCnt = Array.isArray(draft.staffList) ? draft.staffList.length : 0;
-        const verCnt = draft.verifiedCriteriaMap ? Object.keys(draft.verifiedCriteriaMap).filter(k => draft.verifiedCriteriaMap[k]).length : 0;
-        const totalCrit = document.querySelectorAll('.val-storage').length || 70;
-        const totalIssues = errCnt + stfCnt;
+        const activeZones = (typeof getActiveZoneNumbers === 'function') ? getActiveZoneNumbers() : [1, 2, 3, 4, 5];
+        const draftSecToggles = (draft && draft.secToggles && typeof draft.secToggles === 'object') ? draft.secToggles : {};
+        const verMap = (draft && draft.verifiedCriteriaMap && typeof draft.verifiedCriteriaMap === 'object') ? draft.verifiedCriteriaMap : {};
+        let totalCrit = 0;
+        let verCnt = 0;
+        activeZones.forEach(zNum => {
+            const t = draftSecToggles[`sec${zNum}`];
+            if (t && t.status !== 'Yes') return;
+            const cont = document.getElementById(`sec${zNum}_container`);
+            if (!cont) return;
+            cont.querySelectorAll('.val-storage').forEach(el => {
+                const rid = el.getAttribute('data-id') || el.id.replace('s_', '');
+                totalCrit++;
+                if (verMap[rid]) verCnt++;
+            });
+        });
+        if (totalCrit === 0) {
+            totalCrit = document.querySelectorAll('.val-storage').length || 70;
+        }
+        const totalIssues = (metrics.activeErrorCount ?? 0) + (metrics.staffCount ?? 0);
 
         const dvkdEl = document.getElementById('hub_resume_dvkd');
         const dateEl = document.getElementById('hub_resume_date');
@@ -949,6 +1205,20 @@ async function refreshStartHubUI() {
     } else {
         _cachedHubDraft = null;
         if (resumeCard) resumeCard.style.display = 'none';
+    }
+
+    // Lần đầu mở ứng dụng trên thiết bị mới: mở nhẹ danh sách chọn tên Cán bộ đánh giá (1 chạm, không mật khẩu)
+    if (_needsFirstRunEvaluatorPrompt && !isAuditSessionActive && !hasAnyOpenModal()) {
+        const hubEl = document.getElementById('startHubScreen');
+        const isHubVisible = !hubEl || hubEl.style.display !== 'none';
+        if (isHubVisible) {
+            _needsFirstRunEvaluatorPrompt = false;
+            setTimeout(() => {
+                if (!isAuditSessionActive && !hasAnyOpenModal()) {
+                    openEvaluatorPickerModal();
+                }
+            }, 120);
+        }
     }
 }
 
@@ -981,15 +1251,20 @@ function startNewAuditFromHub() {
         if (btn) btn.innerText = 'Sửa';
 
         if (dvkdInput) dvkdInput.value = '';
+        if (dateInput) {
+            dateInput.dataset.userPickedDate = '';
+            dateInput.dataset.userPickedOnDay = '';
+        }
         const clrBtn = document.getElementById('btn_clear_hub_dvkd');
         if (clrBtn) clrBtn.style.display = 'none';
         const customRow = document.getElementById('hub_custom_start_row');
         if (customRow) customRow.style.display = 'none';
         _cachedHubDraft = null;
-        lastCriteriaZone = 1;
+        const firstActiveZone = (typeof getActiveZoneNumbers === 'function' && getActiveZoneNumbers()[0]) || 1;
+        lastCriteriaZone = firstActiveZone;
         setAppScreen('audit', { preserveSubView: true });
         if (typeof switchAuditZone === 'function') {
-            switchAuditZone(1);
+            switchAuditZone(firstActiveZone);
         }
         saveDraft();
         showToast(`Bắt đầu đánh giá ${newDvkd}`);
@@ -1014,6 +1289,7 @@ function startNewAuditFromHub() {
 
 async function resumeUserDraftFromHub() {
     if (!currentUser) return;
+    const draft = await readUserDraftRaw(currentUser.username);
     const ok = await loadDraft(currentUser.username);
     if (!ok) {
         showToast("Không tìm thấy bản nháp. Mời chọn ĐVKD để tạo phiếu mới.");
@@ -1024,9 +1300,13 @@ async function resumeUserDraftFromHub() {
     const btn = document.getElementById('unit_toggle_btn');
     if (card) card.classList.remove('expanded');
     if (btn) btn.innerText = 'Sửa';
+    const activeZones = (typeof getActiveZoneNumbers === 'function') ? getActiveZoneNumbers() : [1, 2, 3, 4, 5];
+    const savedZone = draft && parseInt(draft.activeZone, 10);
+    const targetZone = (savedZone && activeZones.includes(savedZone)) ? savedZone : (activeZones[0] || 1);
+    lastCriteriaZone = targetZone;
     setAppScreen('audit', { preserveSubView: true });
     if (typeof switchAuditZone === 'function') {
-        switchAuditZone(1);
+        switchAuditZone(targetZone);
     }
     showToast(`Đang tiếp tục chấm: ${document.getElementById('inp_dvkd').value || 'Phiếu nháp'}`);
 }
@@ -1079,15 +1359,22 @@ async function setActiveSessionUser(userObj, options = {}) {
     applyUserPermissionsToUI();
 
     if (options.resumeAuditIfPossible) {
+        const draft = await readUserDraftRaw(userObj.username);
         const restored = await loadDraft(userObj.username);
         if (restored && hasMeaningfulDraft(collectCurrentFormState())) {
             const card = document.getElementById('unit_info_card');
             const btn = document.getElementById('unit_toggle_btn');
             if (card) card.classList.remove('expanded');
             if (btn) btn.innerText = 'Sửa';
+            const activeZones = (typeof getActiveZoneNumbers === 'function') ? getActiveZoneNumbers() : [1, 2, 3, 4, 5];
+            const savedZone = draft && parseInt(draft.activeZone, 10);
+            const targetZone = (savedZone && activeZones.includes(savedZone))
+                ? savedZone
+                : ((lastCriteriaZone && activeZones.includes(lastCriteriaZone)) ? lastCriteriaZone : (activeZones[0] || 1));
+            lastCriteriaZone = targetZone;
             setAppScreen('audit', { preserveSubView: true });
             if (typeof switchAuditZone === 'function') {
-                switchAuditZone(lastCriteriaZone || 1);
+                switchAuditZone(targetZone);
             }
             return;
         }
@@ -1293,6 +1580,12 @@ function applyUserPermissionsToUI() {
         tabBtn.style.display = isAllowed ? 'inline-flex' : 'none';
     });
 
+    // Phân quyền khu vực 6 (Ghi nhận Nhân sự vi phạm)
+    const btnStaffSheet = document.getElementById('btn_open_staff_sheet');
+    if (btnStaffSheet) {
+        btnStaffSheet.style.display = (isAdmin || allowedSecs.includes(6)) ? '' : 'none';
+    }
+
     // Nếu đang đứng ở khu vực vừa bị tắt (VD: KV 5), tự động chuyển về khu vực đang bật đầu tiên
     if (typeof isAuditSessionActive !== 'undefined' && isAuditSessionActive && activeZones.length > 0) {
         const curZ = (typeof lastCriteriaZone !== 'undefined' && lastCriteriaZone) ? lastCriteriaZone : 1;
@@ -1427,7 +1720,7 @@ function loadGitHubSettingsToUI() {
     if (document.getElementById('gh_include_samples')) document.getElementById('gh_include_samples').checked = s.includeSamples !== false;
 }
 
-function saveGitHubRepoSettings() {
+function saveGitHubRepoSettings(silent = false) {
     const settings = {
         owner: (document.getElementById('gh_owner')?.value || '').trim(),
         repo: (document.getElementById('gh_repo')?.value || '').trim(),
@@ -1438,7 +1731,7 @@ function saveGitHubRepoSettings() {
     };
     try {
         localStorage.setItem(GH_SETTINGS_KEY, JSON.stringify(settings));
-        showToast("💾 Đã lưu thông tin kết nối GitHub trên máy Admin!");
+        if (!silent) showToast("💾 Đã lưu thông tin kết nối GitHub trên máy Admin!");
     } catch (e) {}
     return settings;
 }
@@ -1777,7 +2070,7 @@ function resetAdminUserForm() {
 function saveAdminUser() {
     if (!isAdminAccessGranted()) {
         showToast("⛔ Chỉ Admin mới có quyền quản lý tài khoản!");
-        return;
+        return false;
     }
     const editIdx = parseInt(document.getElementById('adm_edit_user_idx').value, 10);
     const username = (document.getElementById('adm_u_username').value || '').trim();
@@ -1789,17 +2082,31 @@ function saveAdminUser() {
 
     if (!username || !fullName) {
         showToast("⚠ Vui lòng nhập đầy đủ Username và Họ tên!");
-        return;
+        return false;
     }
     if (editIdx < 0 && !rawPassword) {
         showToast("⚠ Vui lòng nhập mật khẩu cho tài khoản mới!");
-        return;
+        return false;
     }
 
     const dupIdx = usersDB.findIndex((u, i) => i !== editIdx && u.username.toLowerCase() === username.toLowerCase());
     if (dupIdx >= 0) {
         showToast("⚠ Username này đã tồn tại!");
-        return;
+        return false;
+    }
+
+    // Chống tự khóa mất quyền Admin cuối cùng đang hoạt động
+    if (editIdx >= 0 && usersDB[editIdx]) {
+        const prevUser = usersDB[editIdx];
+        const wasActiveAdmin = prevUser.role === 'admin' && prevUser.active !== false;
+        const willBeActiveAdmin = role === 'admin' && active;
+        if (wasActiveAdmin && !willBeActiveAdmin) {
+            const otherActiveAdmins = usersDB.filter((u, i) => i !== editIdx && u.role === 'admin' && u.active !== false);
+            if (otherActiveAdmins.length === 0) {
+                showToast("⛔ Không thể tạm khóa hoặc hạ quyền tài khoản Admin hoạt động cuối cùng!");
+                return false;
+            }
+        }
     }
 
     const finalPassword = rawPassword
@@ -1848,12 +2155,20 @@ function saveAdminUser() {
     touchLocalConfigTimestamp();
     resetAdminUserForm();
     renderAdminUsersList();
+    return true;
 }
 
 function deleteAdminUser(idx) {
     if (!isAdminAccessGranted()) return;
     const u = usersDB[idx];
     if (!u || u.username === 'admin') return;
+    if (u.role === 'admin' && u.active !== false) {
+        const otherActiveAdmins = usersDB.filter((acc, i) => i !== idx && acc.role === 'admin' && acc.active !== false);
+        if (otherActiveAdmins.length === 0) {
+            showToast("⛔ Không thể xóa tài khoản Admin hoạt động cuối cùng!");
+            return;
+        }
+    }
     openConfirmActionModal(
         "Xác nhận xóa tài khoản",
         `Bạn có chắc chắn muốn xóa tài khoản <b>${escapeHtml(u.fullName)} (@${escapeHtml(u.username)})</b> khỏi danh sách không?`,
@@ -1901,25 +2216,86 @@ function saveCustomCriteriaAndReRender() {
     countFail();
 }
 
+function hasPendingSystemSettingsChanges() {
+    const baseEl = document.getElementById('cfg_base_score');
+    if (!baseEl) return false;
+    const rawBase = parseInt(baseEl.value, 10);
+    const uiBase = (!Number.isNaN(rawBase) && rawBase > 0) ? rawBase : 100;
+    const rawDays = parseInt(document.getElementById('cfg_default_deadline_days')?.value, 10);
+    const uiDays = Number.isNaN(rawDays) ? 7 : Math.max(0, rawDays);
+    const uiSub = (document.getElementById('cfg_header_subtitle')?.value || '').trim() || 'Tiêu chuẩn 2026';
+    const uiZones = Array.from(document.querySelectorAll('.cfg-zone-chk:checked'))
+        .map(cb => parseInt(cb.value, 10))
+        .filter(n => n >= 1 && n <= 5)
+        .sort((a, b) => a - b);
+    const curZones = (Array.isArray(systemSettings.enabledZones) ? systemSettings.enabledZones : [1, 2, 3, 4, 5])
+        .slice()
+        .sort((a, b) => a - b);
+
+    if (uiBase !== (systemSettings.baseScore || 100)) return true;
+    if (uiDays !== (systemSettings.defaultDeadlineDays ?? 7)) return true;
+    if (uiSub !== (systemSettings.headerSubtitle || 'Tiêu chuẩn 2026')) return true;
+    if (!!document.getElementById('cfg_auto_watermark')?.checked !== (systemSettings.autoWatermark !== false)) return true;
+    if (!!document.getElementById('cfg_lock_evaluator_name')?.checked !== (systemSettings.lockEvaluatorName !== false)) return true;
+    if (!!document.getElementById('cfg_require_note_on_fail')?.checked !== !!systemSettings.requireNoteOnFail) return true;
+    if (!!document.getElementById('cfg_require_photo_on_fail')?.checked !== !!systemSettings.requirePhotoOnFail) return true;
+    if (!!document.getElementById('cfg_require_signature_on_print')?.checked !== !!systemSettings.requireSignatureOnPrint) return true;
+    if (!!document.getElementById('cfg_show_quick_edit_on_row')?.checked !== (systemSettings.showQuickEditOnRow !== false)) return true;
+    if (JSON.stringify(uiZones) !== JSON.stringify(curZones)) return true;
+    return false;
+}
+
 async function confirmSaveCriteriaListChanges(alsoPushCloud = false) {
     if (!isAdminAccessGranted()) {
         showToast("⛔ Chỉ Admin mới có quyền lưu thay đổi cấu hình!");
         return;
     }
-    // Nếu Admin đang gõ dở tiêu chí mới trên ô input mà bấm nút Lưu danh sách thì tự động lưu luôn tiêu chí đó
+
+    const activeTab = ['users', 'criteria', 'settings', 'units', 'logs'].find(t =>
+        document.getElementById('adm_pane_' + t)?.classList.contains('active')
+    ) || 'criteria';
+
+    // 1. Luôn lưu Tab 3 Cài đặt nếu đang mở tab Cài đặt hoặc có thay đổi chưa áp dụng
+    if (activeTab === 'settings' || hasPendingSystemSettingsChanges()) {
+        const okSettings = saveSystemSettingsFromUI(true);
+        if (okSettings === false) return;
+    }
+
+    // 2. Lưu tài khoản đang nhập dở trên Tab 1 (nếu có)
+    const pendingUser = (document.getElementById('adm_u_username')?.value || '').trim();
+    if (pendingUser) {
+        const okUser = saveAdminUser();
+        if (okUser === false) return;
+    }
+
+    // 3. Lưu tiêu chí đang nhập dở trên Tab 2 (nếu có) và đồng bộ danh sách tiêu chí
     const pendingShort = (document.getElementById('adm_c_short')?.value || '').trim();
     if (pendingShort) {
-        await saveAdminCriterion();
+        const okCrit = await saveAdminCriterion();
+        if (okCrit === false) return;
     } else {
         saveCustomCriteriaAndReRender();
     }
+
+    // 4. Lưu ĐVKD đang nhập dở trên Tab 4 (nếu có)
+    const pendingUnit = (document.getElementById('adm_new_unit_inp')?.value || '').trim();
+    if (pendingUnit) {
+        addAdminUnit(true);
+    }
+
+    // 5. Lưu cấu hình kết nối GitHub nếu đang ở Tab 5 Nhật ký & GitHub
+    if (activeTab === 'logs') {
+        saveGitHubRepoSettings(true);
+    }
+
     saveUsersDB();
-    touchLocalConfigTimestamp();
     try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(unitList)); } catch (e) {}
+    try { localStorage.setItem(SYS_SETTINGS_KEY, JSON.stringify(systemSettings)); } catch (e) {}
+    touchLocalConfigTimestamp();
 
     const delCnt = (customCriteriaConfig.deletedIds || []).length;
     const addCnt = (customCriteriaConfig.added || []).length;
-    appendAuditLog(`Lưu cấu hình danh sách tiêu chí (Đã thêm: ${addCnt}, Đã xóa/ẩn: ${delCnt})`);
+    appendAuditLog(`Lưu toàn bộ thay đổi cấu hình Admin (Tab: ${activeTab}, Tiêu chí thêm: ${addCnt}, ẩn/xóa: ${delCnt})`);
 
     const hintEl = document.getElementById('adm_footer_status_hint');
     if (hintEl) {
@@ -1929,7 +2305,7 @@ async function confirmSaveCriteriaListChanges(alsoPushCloud = false) {
     if (alsoPushCloud) {
         await pushConfigToGitHub();
     } else {
-        showToast(`💾 Đã lưu cấu hình danh sách tiêu chí thành công! (Đang xóa/ẩn: ${delCnt} mục)`);
+        showToast(`💾 Đã lưu toàn bộ thay đổi cấu hình thành công!`);
     }
 }
 
@@ -2192,7 +2568,7 @@ function resetAdminCritForm() {
 async function saveAdminCriterion() {
     if (!isAdminAccessGranted()) {
         showToast("⛔ Chỉ Admin mới có quyền chỉnh sửa tiêu chí!");
-        return;
+        return false;
     }
     const editId = document.getElementById('adm_edit_crit_id').value;
     const secKey = document.getElementById('adm_c_sec').value || 'sec5';
@@ -2201,7 +2577,7 @@ async function saveAdminCriterion() {
     const wantShowSample = document.getElementById('adm_c_show_sample').checked;
     if (!shortTitle) {
         showToast("⚠ Vui lòng nhập Tên ngắn tiêu chí (hoặc bấm nút '💾 Lưu danh sách tiêu chí' màu xanh ở dưới nếu bạn chỉ xóa/ẩn tiêu chí)!");
-        return;
+        return false;
     }
 
     let targetId = editId;
@@ -2224,7 +2600,7 @@ async function saveAdminCriterion() {
         ]);
         if (existingIds.has(targetId)) {
             showToast(`⚠ Mã tiêu chí [${targetId}] đã tồn tại! Vui lòng nhập mã khác hoặc để trống để tự sinh.`);
-            return;
+            return false;
         }
         customCriteriaConfig.added.push({ id: targetId, secKey, shortTitle, spec });
         appendAuditLog(`Thêm mới tiêu chí [${targetId}] ${shortTitle}`);
@@ -2247,6 +2623,7 @@ async function saveAdminCriterion() {
 
     resetAdminCritForm();
     saveCustomCriteriaAndReRender();
+    return true;
 }
 
 function adminDeleteCriterionQuick(id) {
@@ -2311,10 +2688,10 @@ function applySystemSettingsToDOM() {
     if (mobWmChk) mobWmChk.checked = wmOn;
 }
 
-function saveSystemSettingsFromUI() {
+function saveSystemSettingsFromUI(silent = false) {
     if (!isAdminAccessGranted()) {
         showToast("⛔ Chỉ Admin mới có quyền cập nhật cấu hình hệ thống!");
-        return;
+        return false;
     }
     const rawBase = parseInt(document.getElementById('cfg_base_score').value, 10);
     systemSettings.baseScore = (!Number.isNaN(rawBase) && rawBase > 0) ? rawBase : 100;
@@ -2333,7 +2710,7 @@ function saveSystemSettingsFromUI() {
         .filter(n => n >= 1 && n <= 5);
     if (checkedZones.length === 0) {
         showToast("Cần bật ít nhất 1 khu vực đánh giá.");
-        return;
+        return false;
     }
     systemSettings.enabledZones = checkedZones;
 
@@ -2343,8 +2720,10 @@ function saveSystemSettingsFromUI() {
     if (typeof updateV2ZoneTabsAndProgress === 'function') updateV2ZoneTabsAndProgress();
     countFail();
     if (typeof updateTopbarV2 === 'function') updateTopbarV2();
+    if (!isAuditSessionActive) refreshStartHubUI();
     appendAuditLog(`Cập nhật cấu hình hệ thống (Khu vực bật: ${checkedZones.join(', ')})`);
-    showToast("Đã lưu và áp dụng cài đặt hệ thống!");
+    if (!silent) showToast("Đã lưu và áp dụng cài đặt hệ thống!");
+    return true;
 }
 
 function renderAdminUnitsList() {
@@ -2359,13 +2738,13 @@ function renderAdminUnitsList() {
     `).join('');
 }
 
-function addAdminUnit() {
+function addAdminUnit(silent = false) {
     if (!isAdminAccessGranted()) {
         showToast("⛔ Chỉ Admin mới có quyền thêm ĐVKD!");
-        return;
+        return false;
     }
     const val = (document.getElementById('adm_new_unit_inp').value || '').trim();
-    if (!val) return;
+    if (!val) return false;
     if (!unitList.includes(val)) {
         unitList.unshift(val);
         try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(unitList)); } catch (e) {}
@@ -2375,9 +2754,11 @@ function addAdminUnit() {
         document.getElementById('adm_new_unit_inp').value = '';
         renderAdminUnitsList();
         renderHubUnitChips(document.getElementById('hub_inp_dvkd')?.value || '');
-        showToast(`🏢 Đã thêm đơn vị [${val}]!`);
+        if (!silent) showToast(`🏢 Đã thêm đơn vị [${val}]!`);
+        return true;
     } else {
-        showToast(`ℹ Đơn vị [${val}] đã có trong danh sách!`);
+        if (!silent) showToast(`ℹ Đơn vị [${val}] đã có trong danh sách!`);
+        return false;
     }
 }
 

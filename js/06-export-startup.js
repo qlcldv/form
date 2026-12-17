@@ -102,7 +102,8 @@ function refreshExportHubPanel(metrics) {
         });
     });
     const unverifiedCount = Math.max(0, totalActiveRows - verifiedCount);
-    const totalIssues = m.totalFail + m.pendingCount + (document.getElementById('staff_eval_status')?.value === 'Yes' ? staffList.length : 0);
+    const isStaffActiveNow = (Array.isArray(staffList) && staffList.length > 0) || document.getElementById('staff_eval_status')?.value === 'Yes';
+    const totalIssues = m.totalFail + m.pendingCount + (isStaffActiveNow ? staffList.length : 0);
 
     const heroUnit = document.getElementById('exp_hero_unit');
     const heroSub = document.getElementById('exp_hero_sub');
@@ -187,13 +188,112 @@ function refreshExportHubPanel(metrics) {
     updateExportPresetButtonsUI();
 }
 
+function formatIssuePenaltySummary(type, detail) {
+    if (type === 'Ghi nhận trừ điểm tuân thủ') {
+        const pts = detail ? String(detail).replace(/^Trừ\s*/i, '') : '1 điểm';
+        return `Trừ ${pts}`;
+    }
+    if (type === 'Nhắc nhở (không trừ điểm)') {
+        return `Nhắc nhở${detail ? ' ' + String(detail).toLowerCase() : ''}`;
+    }
+    if (type === 'Theo dõi') {
+        return 'Theo dõi';
+    }
+    return type || 'Ghi nhận';
+}
+
+async function copyZaloSummaryReport() {
+    const dvkd = (document.getElementById('inp_dvkd')?.value || '').trim() || 'Chưa chọn ĐVKD';
+    const rawDate = document.getElementById('inp_date')?.value || '';
+    const dStr = rawDate ? rawDate.split('-').reverse().join('/') : '--/--/----';
+    const evaluator = (document.getElementById('inp_user')?.value || '').trim() || 'Chưa chọn';
+    const m = calculateScoreMetrics();
+    const activeErrs = getActiveErrorList();
+    const isStaffEval = (Array.isArray(staffList) && staffList.length > 0)
+        || document.getElementById('staff_eval_status')?.value === 'Yes';
+    const activeStaff = isStaffEval ? staffList : [];
+
+    const lines = [
+        `BÁO CÁO NHANH ĐÁNH GIÁ CLDV — VIETABANK`,
+        `• ĐVKD: ${dvkd}`,
+        `• Ngày đánh giá: ${dStr}`,
+        `• Cán bộ đánh giá: ${evaluator}`,
+        `• Điểm tuân thủ: ${m.remainingScore}/${m.baseScore} điểm (Trừ -${m.totalDeductPoints}đ)`,
+        `• Xếp loại: ${m.rankLabel}`,
+        `• Tiến độ kiểm tra: ${m.verifiedCount}/${m.totalActiveRows} tiêu chí (Đạt ${m.complianceRate}%)`,
+        ``
+    ];
+
+    lines.push(`I. Tồn tại CSVC / Nhận diện / 5S (${activeErrs.length} mục):`);
+    if (activeErrs.length === 0) {
+        lines.push(`- Không ghi nhận tồn tại, toàn bộ hạng mục đạt quy chuẩn.`);
+    } else {
+        activeErrs.forEach((e, idx) => {
+            const title = e.itemTitle ? `${e.itemTitle}` : (e.desc || 'Hạng mục');
+            const rawNote = e.linkedCriteriaId ? (document.getElementById('inote_' + e.linkedCriteriaId)?.value || '').trim() : '';
+            const actual = rawNote || e.actualIssue || '';
+            const pen = formatIssuePenaltySummary(e.type, e.detail);
+            const dl = e.date ? ` | Hạn: ${e.date}` : '';
+            const body = (e.itemTitle && actual) ? `${title}: ${actual}` : (e.desc || title);
+            lines.push(`${idx + 1}. ${body} (${pen}${dl})`);
+        });
+    }
+
+    lines.push(``);
+    lines.push(`II. Ghi nhận Nhân sự / Tác phong (${activeStaff.length} mục):`);
+    if (activeStaff.length === 0) {
+        lines.push(`- Không ghi nhận vi phạm đồng phục, diện mạo hay tác phong.`);
+    } else {
+        activeStaff.forEach((st, idx) => {
+            const meta = [st.code && st.code !== 'N/A' ? st.code : '', st.title || ''].filter(Boolean).join(' - ');
+            const pen = formatIssuePenaltySummary(st.levelType, st.levelDetail);
+            lines.push(`${idx + 1}. ${st.name || 'Nhân sự'}${meta ? ` (${meta})` : ''}: ${st.fault || ''} (${pen})`);
+        });
+    }
+
+    const summaryText = lines.join('\n');
+    let copied = false;
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+            await navigator.clipboard.writeText(summaryText);
+            copied = true;
+        } catch (e) {}
+    }
+    if (!copied) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = summaryText;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, summaryText.length);
+            copied = document.execCommand('copy');
+            document.body.removeChild(ta);
+        } catch (e2) {
+            copied = false;
+        }
+    }
+
+    if (copied) {
+        appendAuditLog(`Copy báo cáo tóm tắt Zalo [${dvkd}]`);
+        showToast("Đã copy báo cáo tóm tắt để dán vào Zalo!");
+    } else {
+        showToast("⚠ Trình duyệt chặn tự động copy — vui lòng thử lại hoặc xuất PDF.");
+    }
+}
+
 function exportSingleUnitToExcelCSV() {
     const state = collectCurrentFormState();
     const m = calculateScoreMetrics();
     const dvkd = state.dvkd || 'Chua_co_don_vi';
     const dStr = state.date ? state.date.split('-').reverse().join('/') : '';
     const activeErrs = getActiveErrorList();
-    const isStaffEval = document.getElementById('staff_eval_status')?.value === 'Yes';
+    const isStaffEval = (Array.isArray(staffList) && staffList.length > 0)
+        || document.getElementById('staff_eval_status')?.value === 'Yes';
     const activeStaff = isStaffEval ? staffList : [];
 
     const rows = [
@@ -223,7 +323,7 @@ function exportSingleUnitToExcelCSV() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
     appendAuditLog(`Xuất Excel phiếu đơn ĐVKD [${dvkd}]`);
     showToast(`📊 Đã xuất file Excel của [${dvkd}]!`);
 }
@@ -239,15 +339,19 @@ function saveCurrentToBasketAndNextUnit() {
     const key = `${dvkd}__${dateVal}`;
     const basket = getUnitBasket();
 
-    const performSaveAndNext = () => {
+    const performSaveAndNext = async () => {
         const state = collectCurrentFormState();
         const metrics = calculateScoreMetrics();
         state.summaryMetrics = metrics;
         state.ownerUsername = currentUser ? currentUser.username : 'guest';
         state.ownerFullName = currentUser ? currentUser.fullName : (state.user || '');
-        basket[key] = state;
-        persistUnitBasket(basket);
+        basket[key] = (typeof deepCloneAuditData === 'function') ? deepCloneAuditData(state) : state;
+        const savedOk = await persistUnitBasket(basket);
         updateBasketCountBadge();
+        if (savedOk === false) {
+            showToast("⚠ Bộ nhớ trình duyệt sắp đầy — chưa thể lưu an toàn vào Giỏ ĐVKD! Bản nháp hiện tại vẫn được giữ nguyên.");
+            return;
+        }
         clearUserDraftStorage(currentUser?.username);
         _cachedHubDraft = null;
         confirmClearDraft(true, false);
@@ -275,7 +379,7 @@ function saveCurrentToBasketAndNextUnit() {
 // === XUẤT EXCEL (.CSV CHUẨN TIẾNG VIỆT UTF-8 BOM) & SAO LƯU / NẠP GIỎ HỒ SƠ ===
 function csvEscapeCell(val) {
     let s = String(val ?? '').replace(/\r?\n/g, ' ');
-    if (/^[=+\-@]/.test(s)) {
+    if (/^[\s\t\r]*[=+\-@]/.test(s)) {
         s = "'" + s;
     }
     return '"' + s.replace(/"/g, '""') + '"';
@@ -294,6 +398,7 @@ function isBasketErrorActiveForItem(item, err) {
 }
 
 function isBasketStaffActiveForItem(item) {
+    if (item && Array.isArray(item.staffList) && item.staffList.length > 0) return true;
     const toggles = item && item.secToggles ? item.secToggles : null;
     if (toggles && toggles.staff && toggles.staff.status !== 'Yes') return false;
     return true;
@@ -381,7 +486,7 @@ function exportBasketToExcelCSV() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
     appendAuditLog(`Xuất Excel tổng hợp ${keys.length} ĐVKD từ Giỏ hồ sơ`);
     showToast(`📊 Đã xuất file Excel tổng hợp (${keys.length} ĐVKD)!`);
 }
@@ -410,7 +515,7 @@ function exportBasketBackupJSON() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
     appendAuditLog(`Sao lưu Giỏ hồ sơ (${keys.length} phiếu)`);
     showToast(`📤 Đã tải xuống tệp sao lưu ${keys.length} phiếu trong Giỏ!`);
 }
@@ -419,24 +524,57 @@ function importBasketBackupJSON(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
+    reader.onerror = function() {
+        showToast("⚠ Không thể đọc tệp sao lưu Giỏ hồ sơ!");
+    };
     reader.onload = function(e) {
         try {
             const pkg = JSON.parse(e.target.result);
             const incoming = (pkg && pkg.basket && typeof pkg.basket === 'object') ? pkg.basket : (pkg && typeof pkg === 'object' ? pkg : null);
-            if (!incoming) throw new Error('Invalid');
-            const incomingKeys = Object.keys(incoming).filter(k => incoming[k] && typeof incoming[k] === 'object' && ('criteriaStates' in incoming[k] || 'dvkd' in incoming[k]));
+            if (!incoming || Array.isArray(incoming)) throw new Error('Invalid');
+            const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+            const incomingKeys = Object.keys(incoming).filter(k =>
+                !FORBIDDEN_KEYS.has(k)
+                && Object.prototype.hasOwnProperty.call(incoming, k)
+                && incoming[k]
+                && typeof incoming[k] === 'object'
+                && ('criteriaStates' in incoming[k] || 'dvkd' in incoming[k])
+            );
             if (incomingKeys.length === 0) {
                 showToast("⚠ Tệp không chứa dữ liệu phiếu Giỏ hồ sơ hợp lệ!");
                 return;
             }
+
             const basket = getUnitBasket();
-            incomingKeys.forEach(k => { basket[k] = incoming[k]; });
-            persistUnitBasket(basket);
-            updateBasketCountBadge();
-            renderBasketList();
-            renderBasketDashboard();
-            appendAuditLog(`Nạp gộp ${incomingKeys.length} phiếu từ tệp sao lưu Giỏ`);
-            showToast(`📥 Đã nạp gộp thành công ${incomingKeys.length} phiếu vào Giỏ hồ sơ!`);
+            const collidingKeys = incomingKeys.filter(k => Object.prototype.hasOwnProperty.call(basket, k));
+
+            const applyImport = async () => {
+                incomingKeys.forEach(k => {
+                    basket[k] = (typeof deepCloneAuditData === 'function') ? deepCloneAuditData(incoming[k]) : incoming[k];
+                });
+                const savedOk = await persistUnitBasket(basket);
+                updateBasketCountBadge();
+                renderBasketList();
+                renderBasketDashboard();
+                if (savedOk === false) {
+                    showToast("⚠ Bộ nhớ trình duyệt sắp đầy — một số ảnh trong tệp sao lưu có thể chưa được lưu an toàn!");
+                    return;
+                }
+                appendAuditLog(`Nạp gộp ${incomingKeys.length} phiếu từ tệp sao lưu Giỏ`);
+                showToast(`📥 Đã nạp gộp thành công ${incomingKeys.length} phiếu vào Giỏ hồ sơ!`);
+            };
+
+            if (collidingKeys.length > 0) {
+                openConfirmActionModal(
+                    "Phát hiện phiếu trùng trong Giỏ hồ sơ",
+                    `Phát hiện <b>${collidingKeys.length}</b> phiếu trùng ĐVKD &amp; ngày (trong tổng số ${incomingKeys.length} phiếu). Ghi đè các phiếu trùng này?`,
+                    applyImport,
+                    '#d97706',
+                    'Ghi đè & Nạp'
+                );
+            } else {
+                applyImport();
+            }
         } catch (err) {
             showToast("⚠ Không thể đọc tệp sao lưu Giỏ hồ sơ!");
         }
@@ -618,11 +756,25 @@ function updateA4MobileScale() {
     }
 }
 
+let _resizeRafId = null;
+let _resizeDebounceTimer = null;
 window.addEventListener('resize', function() {
-    countFail();
-    if (document.getElementById('print-section')?.style.display === 'block') {
-        updateA4MobileScale();
+    if (!_resizeRafId && typeof requestAnimationFrame === 'function') {
+        _resizeRafId = requestAnimationFrame(() => {
+            _resizeRafId = null;
+            if (document.getElementById('print-section')?.style.display === 'block') {
+                updateA4MobileScale();
+            }
+        });
     }
+    clearTimeout(_resizeDebounceTimer);
+    _resizeDebounceTimer = setTimeout(() => {
+        _resizeDebounceTimer = null;
+        countFail();
+        if (document.getElementById('print-section')?.style.display === 'block') {
+            updateA4MobileScale();
+        }
+    }, 180);
 });
 
 function togglePreviewOption(type, checked) {
@@ -856,11 +1008,15 @@ window.addEventListener('DOMContentLoaded', async function() {
 
     const aCanvas = document.getElementById('annotatorCanvas');
     if (aCanvas) {
-        const getPos = (e) => {
+        let annotMoved = false;
+        const getAnnotPos = (e) => {
             const rect = aCanvas.getBoundingClientRect();
-            const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+            const touch = (e.touches && e.touches.length > 0)
+                ? e.touches[0]
+                : ((e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches[0] : null);
             const clientX = touch ? touch.clientX : e.clientX;
             const clientY = touch ? touch.clientY : e.clientY;
+            if (!rect.width || !rect.height || typeof clientX !== 'number' || typeof clientY !== 'number') return null;
             return {
                 x: (clientX - rect.left) * (aCanvas.width / rect.width),
                 y: (clientY - rect.top) * (aCanvas.height / rect.height)
@@ -881,9 +1037,13 @@ window.addEventListener('DOMContentLoaded', async function() {
             ctx.fill();
         };
         const startDraw = (e) => {
+            if (typeof _annotImgReady !== 'undefined' && !_annotImgReady) return;
+            const pos = getAnnotPos(e);
+            if (!pos) return;
             e.preventDefault();
             isDrawingAnnot = true;
-            annotStartPos = getPos(e);
+            annotMoved = false;
+            annotStartPos = pos;
             const ctx = aCanvas.getContext('2d');
             annotSnapshotBeforeDrag = ctx.getImageData(0, 0, aCanvas.width, aCanvas.height);
             ctx.strokeStyle = annotatorColor;
@@ -897,8 +1057,12 @@ window.addEventListener('DOMContentLoaded', async function() {
         };
         const moveDraw = (e) => {
             if (!isDrawingAnnot) return;
+            const pos = getAnnotPos(e);
+            if (!pos) return;
             e.preventDefault();
-            const pos = getPos(e);
+            annotMoved = true;
+            if (typeof annotatorDirty !== 'undefined') annotatorDirty = true;
+            else window.annotatorDirty = true;
             const ctx = aCanvas.getContext('2d');
             if (annotatorTool === 'pen') {
                 ctx.lineTo(pos.x, pos.y);
@@ -926,10 +1090,26 @@ window.addEventListener('DOMContentLoaded', async function() {
         const endDraw = () => {
             if (!isDrawingAnnot) return;
             isDrawingAnnot = false;
+            if (!annotMoved) return;
+            if (typeof annotatorDirty !== 'undefined') annotatorDirty = true;
+            else window.annotatorDirty = true;
             const ctx = aCanvas.getContext('2d');
             annotatorHistory.push(ctx.getImageData(0, 0, aCanvas.width, aCanvas.height));
             if (annotatorHistory.length > 12) {
                 annotatorHistory.shift();
+            }
+        };
+        const cancelDraw = () => {
+            if (!isDrawingAnnot) return;
+            isDrawingAnnot = false;
+            annotMoved = false;
+            if (annotSnapshotBeforeDrag) {
+                const ctx = aCanvas.getContext('2d');
+                try { ctx.putImageData(annotSnapshotBeforeDrag, 0, 0); } catch (err) {}
+            }
+            if (!Array.isArray(annotatorHistory) || annotatorHistory.length <= 1) {
+                if (typeof annotatorDirty !== 'undefined') annotatorDirty = false;
+                else window.annotatorDirty = false;
             }
         };
 
@@ -939,25 +1119,32 @@ window.addEventListener('DOMContentLoaded', async function() {
         aCanvas.addEventListener('touchstart', startDraw, { passive: false });
         aCanvas.addEventListener('touchmove', moveDraw, { passive: false });
         aCanvas.addEventListener('touchend', endDraw);
+        aCanvas.addEventListener('touchcancel', cancelDraw);
     }
 
     const sCanvas = document.getElementById('signaturePadCanvas');
     if (sCanvas) {
         let isSigning = false;
+        let sigStartPos = null;
         const getSigPos = (e) => {
             const rect = sCanvas.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const touch = (e.touches && e.touches.length > 0)
+                ? e.touches[0]
+                : ((e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches[0] : null);
+            const clientX = touch ? touch.clientX : e.clientX;
+            const clientY = touch ? touch.clientY : e.clientY;
+            if (!rect.width || !rect.height || typeof clientX !== 'number' || typeof clientY !== 'number') return null;
             return {
                 x: (clientX - rect.left) * (sCanvas.width / rect.width),
                 y: (clientY - rect.top) * (sCanvas.height / rect.height)
             };
         };
         const startSig = (e) => {
+            const pos = getSigPos(e);
+            if (!pos) return;
             e.preventDefault();
             isSigning = true;
-            hasSignatureStroke = true;
-            const pos = getSigPos(e);
+            sigStartPos = pos;
             const ctx = sCanvas.getContext('2d');
             const dprScale = Math.min(window.devicePixelRatio || 1, 2);
             ctx.beginPath();
@@ -967,22 +1154,30 @@ window.addEventListener('DOMContentLoaded', async function() {
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
         };
-        const moveSig = (e) => {
+        const drawSig = (e) => {
             if (!isSigning) return;
-            e.preventDefault();
             const pos = getSigPos(e);
+            if (!pos) return;
+            e.preventDefault();
+            if (sigStartPos && Math.hypot(pos.x - sigStartPos.x, pos.y - sigStartPos.y) >= 2) {
+                hasSignatureStroke = true;
+            }
             const ctx = sCanvas.getContext('2d');
             ctx.lineTo(pos.x, pos.y);
             ctx.stroke();
         };
-        const endSig = () => { isSigning = false; };
+        const endSig = () => {
+            isSigning = false;
+            sigStartPos = null;
+        };
 
         sCanvas.addEventListener('mousedown', startSig);
-        sCanvas.addEventListener('mousemove', moveSig);
+        sCanvas.addEventListener('mousemove', drawSig);
         window.addEventListener('mouseup', endSig);
         sCanvas.addEventListener('touchstart', startSig, { passive: false });
-        sCanvas.addEventListener('touchmove', moveSig, { passive: false });
+        sCanvas.addEventListener('touchmove', drawSig, { passive: false });
         sCanvas.addEventListener('touchend', endSig);
+        sCanvas.addEventListener('touchcancel', endSig);
     }
 
     const inputScreenEl = document.getElementById('inputScreen');
@@ -998,6 +1193,24 @@ window.addEventListener('DOMContentLoaded', async function() {
         });
     }
 
+    const flushPendingDraftImmediately = () => {
+        if (typeof isRestoringDraft !== 'undefined' && isRestoringDraft) return;
+        if (typeof currentUser === 'undefined' || !currentUser || typeof isAuditSessionActive === 'undefined' || !isAuditSessionActive) return;
+        if (_draftDebounceTimer) {
+            saveDraft();
+        } else {
+            saveDraft();
+        }
+    };
+
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') {
+            flushPendingDraftImmediately();
+        }
+    });
+    window.addEventListener('pagehide', function() {
+        flushPendingDraftImmediately();
+    });
     window.addEventListener('beforeunload', function() {
         if (_draftDebounceTimer) {
             saveDraft();
@@ -1449,6 +1662,21 @@ function openPreview(skipUnitCheck = false, options = {}) {
         }
     }
 
+    // Hiển thị nút Chia sẻ PDF (Zalo) chỉ khi trình duyệt hỗ trợ chia sẻ tệp PDF qua Web Share API
+    const shareBtn = document.getElementById('btn_share_pdf_native');
+    if (shareBtn) {
+        let canSharePdf = false;
+        try {
+            if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && typeof File === 'function') {
+                const probeFile = new File(['%PDF-1.4'], 'probe.pdf', { type: 'application/pdf' });
+                canSharePdf = !!navigator.canShare({ files: [probeFile] });
+            }
+        } catch (e) {
+            canSharePdf = false;
+        }
+        shareBtn.style.display = canSharePdf ? '' : 'none';
+    }
+
     // Đóng popover Tùy chọn nếu đang mở
     if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
 
@@ -1594,8 +1822,8 @@ function ensureUnifiedPdfEngineLoaded() {
     }
     if (_pdfEngineLoadPromise) return _pdfEngineLoadPromise;
 
-    _pdfEngineLoadPromise = loadExternalScriptOnce('./vendor/pdfmake.min.js?v=3.5')
-        .then(() => loadExternalScriptOnce('./vendor/vfs_fonts_serif.js?v=3.5'))
+    _pdfEngineLoadPromise = loadExternalScriptOnce('./vendor/pdfmake.min.js?v=3.6')
+        .then(() => loadExternalScriptOnce('./vendor/vfs_fonts_serif.js?v=3.6'))
         .then(() => {
             if (typeof window.pdfMake === 'undefined' || !window.CLDV_SERIF_VFS) {
                 throw new Error('PDF engine unavailable');
@@ -1673,9 +1901,13 @@ function sanitizePdfText(val) {
     return String(val == null ? '' : val)
         .replace(/\r\n/g, '\n')
         .replace(/\r/g, '\n')
-        .replace(/[✔✓]/g, '')
-        .replace(/[⚠🔴⏳📷📌✏️]/g, '')
+        .replace(/→/g, '->')
+        .replace(/←/g, '<-')
+        .replace(/[\uFE0E\uFE0F\u200D]/g, '')
+        .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '')
+        .replace(/[\u2190-\u21FF\u2300-\u23FF\u2460-\u27BF\u2900-\u2BFF]/g, '')
         .replace(/[ \t]+/g, ' ')
+        .replace(/ *\n */g, '\n')
         .trim();
 }
 
@@ -1695,15 +1927,15 @@ async function buildCldvPdfDocDefinition() {
 
     const rawDvkd = (document.getElementById('inp_dvkd')?.value || '').trim();
     const rawDate = document.getElementById('inp_date')?.value || '';
-    const displayDvkd = readDomOrInput('p_dvkd', 'inp_dvkd', '....................................................');
-    const displayDate = readDomOrInput('p_date', null, rawDate ? rawDate.split('-').reverse().join('/') : '...../...../2026');
-    const displayUser = readDomOrInput('p_user', 'inp_user', '....................................................');
+    const displayDvkd = sanitizePdfText(readDomOrInput('p_dvkd', 'inp_dvkd', '....................................................'));
+    const displayDate = sanitizePdfText(readDomOrInput('p_date', null, rawDate ? rawDate.split('-').reverse().join('/') : '...../...../2026'));
+    const displayUser = sanitizePdfText(readDomOrInput('p_user', 'inp_user', '....................................................'));
     const scoreMetrics = calculateScoreMetrics();
-    const displayRank = readDomOrInput('p_rank_label', null, scoreMetrics.rankLabel || '');
-    const displayEvalNote = readDomOrInput('p_evaluator', 'inp_evaluator', '');
-    const displayMgrNote = readDomOrInput('p_manager', 'inp_manager', '');
-    const displayMgrSigner = readDomOrInput('manager_signer_name', 'exp_mgr_signer_name', '');
-    const displayEvalSigner = (readDomOrInput('signer_name', 'inp_user', '') || displayUser).toUpperCase();
+    const displayRank = sanitizePdfText(readDomOrInput('p_rank_label', null, scoreMetrics.rankLabel || ''));
+    const displayEvalNote = sanitizePdfText(readDomOrInput('p_evaluator', 'inp_evaluator', ''));
+    const displayMgrNote = sanitizePdfText(readDomOrInput('p_manager', 'inp_manager', ''));
+    const displayMgrSigner = sanitizePdfText(readDomOrInput('manager_signer_name', 'exp_mgr_signer_name', ''));
+    const displayEvalSigner = sanitizePdfText((readDomOrInput('signer_name', 'inp_user', '') || displayUser).toUpperCase());
 
     const showSecOverview = document.getElementById('chk_show_sec_overview')?.checked !== false;
     const showStdQuote = document.getElementById('chk_show_std_quote')?.checked !== false;
@@ -1722,7 +1954,12 @@ async function buildCldvPdfDocDefinition() {
     const activeErrList = isCsvcEval ? getActiveErrorList() : [];
     const shouldEvalStaff = staffList.length > 0 || checkEval('staff_eval_status');
 
-    // Chuẩn hóa toàn bộ ảnh sang JPEG/PNG để nhúng mượt 100% trên mọi thiết bị
+    // Từ điển ảnh dùng chung (docDef.images) để mỗi ảnh minh chứng chỉ nhúng 1 lần trong file PDF (tái sử dụng cho cả Bảng I/II và Phụ lục)
+    const pdfImages = {};
+    if (headerImg && headerImg.dataUrl) {
+        pdfImages.hdr_banner = headerImg.dataUrl;
+    }
+
     const normalizedErrImgs = [];
     const appendixItems = [];
 
@@ -1739,13 +1976,15 @@ async function buildCldvPdfDocDefinition() {
             for (let j = 0; j < rawImgs.length; j++) {
                 const norm = await normalizeImageToPdfDataUrl(rawImgs[j], 1100, 1100, false);
                 if (norm && norm.dataUrl) {
-                    const tag = tagsArr[j] || '';
-                    conv.push({ dataUrl: norm.dataUrl, tag });
+                    const imgKey = `img_e_${i}_${j}`;
+                    pdfImages[imgKey] = norm.dataUrl;
+                    const tag = sanitizePdfText(tagsArr[j] || '');
+                    conv.push({ imgKey, tag });
                     if (showAppendix) {
                         appendixItems.push({
                             header: `Mục I.${i + 1} — Ảnh ${j + 1}${tag ? ` (${tag})` : ''}: ${sanitizePdfText(titleText)}`,
                             note: noteText ? `Ghi nhận: ${sanitizePdfText(noteText)}` : '',
-                            dataUrl: norm.dataUrl
+                            imgKey
                         });
                     }
                 }
@@ -1760,13 +1999,19 @@ async function buildCldvPdfDocDefinition() {
             const st = staffList[i];
             if (st && st.img) {
                 const norm = await normalizeImageToPdfDataUrl(st.img, 1100, 1100, false);
-                normalizedStaffImgs.push(norm ? norm.dataUrl : null);
-                if (norm && norm.dataUrl && showAppendix) {
-                    appendixItems.push({
-                        header: `Mục II.${i + 1} (Nhân sự): ${sanitizePdfText(st.name || '')} (${sanitizePdfText(st.title || 'CBNV')})`,
-                        note: st.fault ? `Nội dung: ${sanitizePdfText(st.fault)}` : '',
-                        dataUrl: norm.dataUrl
-                    });
+                if (norm && norm.dataUrl) {
+                    const imgKey = `img_s_${i}`;
+                    pdfImages[imgKey] = norm.dataUrl;
+                    normalizedStaffImgs.push(imgKey);
+                    if (showAppendix) {
+                        appendixItems.push({
+                            header: `Mục II.${i + 1} (Nhân sự): ${sanitizePdfText(st.name || '')} (${sanitizePdfText(st.title || 'CBNV')})`,
+                            note: st.fault ? `Nội dung: ${sanitizePdfText(st.fault)}` : '',
+                            imgKey
+                        });
+                    }
+                } else {
+                    normalizedStaffImgs.push(null);
                 }
             } else {
                 normalizedStaffImgs.push(null);
@@ -1777,9 +2022,15 @@ async function buildCldvPdfDocDefinition() {
     const sigMgrImg = signaturesData && signaturesData.manager
         ? await normalizeImageToPdfDataUrl(signaturesData.manager, 500, 220, true)
         : null;
+    if (sigMgrImg && sigMgrImg.dataUrl) {
+        pdfImages.sig_mgr = sigMgrImg.dataUrl;
+    }
     const sigEvalImg = signaturesData && signaturesData.evaluator
         ? await normalizeImageToPdfDataUrl(signaturesData.evaluator, 500, 220, true)
         : null;
+    if (sigEvalImg && sigEvalImg.dataUrl) {
+        pdfImages.sig_eval = sigEvalImg.dataUrl;
+    }
 
     const borderedLayout = {
         hLineWidth: () => 0.65,
@@ -1952,7 +2203,7 @@ async function buildCldvPdfDocDefinition() {
     content.push(makeSectionHeading('I. GHI NHẬN CHI TIẾT VỀ CƠ SỞ VẬT CHẤT, NHẬN DIỆN THƯƠNG HIỆU & 5S'));
 
     if (!isCsvcEval) {
-        const csvcReason = (document.getElementById('csvc_reason')?.value || '').trim();
+        const csvcReason = sanitizePdfText((document.getElementById('csvc_reason')?.value || '').trim());
         content.push({
             text: `(Không có phát sinh / Không thực hiện đánh giá)${csvcReason ? ' - Lý do: ' + csvcReason : ''}`,
             italics: true,
@@ -2074,7 +2325,7 @@ async function buildCldvPdfDocDefinition() {
                                 });
                             }
                             blk.push({
-                                image: im.dataUrl,
+                                image: im.imgKey,
                                 fit: cellImgFit,
                                 alignment: 'center',
                                 margin: [0, imIdx > 0 && !im.tag ? 4 : 0, 0, 0]
@@ -2105,7 +2356,7 @@ async function buildCldvPdfDocDefinition() {
     content.push(makeSectionHeading('II. GHI NHẬN VỀ DIỆN MẠO, TÁC PHONG & NGHIỆP VỤ NHÂN SỰ'));
 
     if (!shouldEvalStaff) {
-        const stReason = (document.getElementById('staff_reason')?.value || '').trim();
+        const stReason = sanitizePdfText((document.getElementById('staff_reason')?.value || '').trim());
         content.push({
             text: `(Không có phát sinh / Không thực hiện đánh giá)${stReason ? ' - Lý do: ' + stReason : ''}`,
             italics: true,
@@ -2157,9 +2408,9 @@ async function buildCldvPdfDocDefinition() {
                     lvNode
                 ];
                 if (showImages) {
-                    const stImgUrl = normalizedStaffImgs[idx];
-                    row.push(stImgUrl
-                        ? { image: stImgUrl, fit: [Math.min(cellImgFit[0], 94), 78], alignment: 'center' }
+                    const stImgKey = normalizedStaffImgs[idx];
+                    row.push(stImgKey
+                        ? { image: stImgKey, fit: [Math.min(cellImgFit[0], 94), 78], alignment: 'center' }
                         : { text: '-', alignment: 'center' });
                 }
                 stBody.push(row);
@@ -2223,10 +2474,10 @@ async function buildCldvPdfDocDefinition() {
                             stack: [
                                 { text: 'TRƯỞNG ĐƠN VỊ / PHỤ TRÁCH ĐVKD', bold: true, fontSize: 10 },
                                 { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 9.5, margin: [0, 2, 0, 4] },
-                                sigMgrImg
-                                    ? { image: sigMgrImg.dataUrl, fit: [150, 62], alignment: 'center', margin: [0, 4, 0, 4] }
+                                pdfImages.sig_mgr
+                                    ? { image: 'sig_mgr', fit: [150, 62], alignment: 'center', margin: [0, 4, 0, 4] }
                                     : { text: ' ', margin: [0, 32, 0, 32] },
-                                { text: sanitizePdfText(displayMgrSigner), bold: true, fontSize: 10 }
+                                { text: displayMgrSigner, bold: true, fontSize: 10 }
                             ]
                         },
                         {
@@ -2234,10 +2485,10 @@ async function buildCldvPdfDocDefinition() {
                             stack: [
                                 { text: 'CÁN BỘ ĐÁNH GIÁ', bold: true, fontSize: 10 },
                                 { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 9.5, margin: [0, 2, 0, 4] },
-                                sigEvalImg
-                                    ? { image: sigEvalImg.dataUrl, fit: [150, 62], alignment: 'center', margin: [0, 4, 0, 4] }
+                                pdfImages.sig_eval
+                                    ? { image: 'sig_eval', fit: [150, 62], alignment: 'center', margin: [0, 4, 0, 4] }
                                     : { text: ' ', margin: [0, 32, 0, 32] },
-                                { text: sanitizePdfText(displayEvalSigner), bold: true, fontSize: 10 }
+                                { text: displayEvalSigner, bold: true, fontSize: 10 }
                             ]
                         }
                     ]]
@@ -2276,7 +2527,7 @@ async function buildCldvPdfDocDefinition() {
                 if (item.note) {
                     cardStack.push({ text: item.note, italics: true, fontSize: 8.3, color: '#334155', margin: [0, 0, 0, 5] });
                 }
-                cardStack.push({ image: item.dataUrl, fit: [232, 185], alignment: 'center' });
+                cardStack.push({ image: item.imgKey, fit: [232, 185], alignment: 'center' });
                 return { stack: cardStack, margin: [4, 4, 4, 4] };
             };
             appRows.push([makeCardCell(appendixItems[i]), makeCardCell(appendixItems[i + 1])]);
@@ -2309,6 +2560,7 @@ async function buildCldvPdfDocDefinition() {
             author: displayUser,
             subject: 'Biên bản Đánh giá Chất lượng Dịch vụ tại ĐVKD — VietABank'
         },
+        images: pdfImages,
         pageSize: 'A4',
         pageOrientation: 'portrait',
         pageMargins: [46, 84, 40, 40],
@@ -2319,12 +2571,12 @@ async function buildCldvPdfDocDefinition() {
             color: '#000000'
         },
         header: function() {
-            if (headerImg && headerImg.dataUrl) {
+            if (pdfImages.hdr_banner) {
                 return {
                     margin: [46, 20, 40, 0],
                     stack: [
                         {
-                            image: headerImg.dataUrl,
+                            image: 'hdr_banner',
                             width: 509.28
                         }
                     ]
@@ -2378,8 +2630,25 @@ function executeBrowserNativePrintFallback() {
     }
 }
 
-async function executePrint() {
+async function executePrint(opts) {
     if (_isGeneratingPdf) return;
+    const options = (opts && typeof opts === 'object') ? opts : {};
+
+    if (systemSettings && systemSettings.requireSignatureOnPrint && !options._skipSigCheck) {
+        const hasAnySig = !!(signaturesData && (signaturesData.manager || signaturesData.evaluator));
+        if (!hasAnySig) {
+            if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
+            openConfirmActionModal(
+                'Chưa có chữ ký điện tử',
+                'Hệ thống đang bật tùy chọn yêu cầu ký xác nhận trước khi xuất biên bản, nhưng hiện <b>cả Trưởng ĐVKD và Cán bộ đánh giá đều chưa ký</b>.<br><br>Bạn vẫn muốn tiếp tục xuất PDF không?',
+                () => executePrint(Object.assign({}, options, { _skipSigCheck: true })),
+                '#d97706',
+                'Vẫn xuất PDF'
+            );
+            return;
+        }
+    }
+
     if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
 
     const inputDvkd = document.getElementById('inp_dvkd')?.value.trim() || "Chua_co_don_vi";
@@ -2393,7 +2662,7 @@ async function executePrint() {
     }
 
     _isGeneratingPdf = true;
-    const printBtns = document.querySelectorAll('#btn_topbar_export_pdf, #btn_confirm_export_pdf, #a4_bottom_cta_bar .a4-bottom-btn.primary');
+    const printBtns = document.querySelectorAll('#btn_topbar_export_pdf, #btn_confirm_export_pdf, #btn_share_pdf_native, #a4_bottom_cta_bar .a4-bottom-btn.primary');
     printBtns.forEach(b => { b.disabled = true; b.style.opacity = '0.7'; });
     showToast("Đang tạo file PDF chuẩn A4...");
 
@@ -2402,28 +2671,64 @@ async function executePrint() {
         const docDef = await buildCldvPdfDocDefinition();
 
         const blob = await new Promise((resolve, reject) => {
+            let settled = false;
+            const timeoutId = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    reject(new Error('PDF generation timed out after 25s'));
+                }
+            }, 25000);
             try {
                 pdfLib.createPdf(docDef).getBlob((b) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timeoutId);
                     if (b) resolve(b);
                     else reject(new Error('Empty PDF blob'));
                 });
             } catch (e) {
-                reject(e);
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timeoutId);
+                    reject(e);
+                }
             }
         });
 
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = filename;
-        a.rel = 'noopener';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
+        let handledByShare = false;
+        if (options.preferShare && typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File === 'function') {
+            try {
+                const pdfFile = new File([blob], filename, { type: 'application/pdf' });
+                if (!navigator.canShare || navigator.canShare({ files: [pdfFile] })) {
+                    await navigator.share({ files: [pdfFile], title: baseName });
+                    handledByShare = true;
+                    appendAuditLog(`Chia sẻ file PDF chuẩn A4 [${inputDvkd}] (${filename})`);
+                    showToast(`Đã mở chia sẻ file PDF: ${filename}`);
+                }
+            } catch (shareErr) {
+                if (shareErr && shareErr.name === 'AbortError') {
+                    handledByShare = true;
+                    showToast("Đã hủy chia sẻ file PDF.");
+                } else {
+                    console.warn('Native PDF share fallback to download:', shareErr);
+                }
+            }
+        }
 
-        appendAuditLog(`Xuất file PDF chuẩn A4 [${inputDvkd}] (${filename})`);
-        showToast(`Đã tải xuống file PDF: ${filename}`);
+        if (!handledByShare) {
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = filename;
+            a.rel = 'noopener';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
+
+            appendAuditLog(`Xuất file PDF chuẩn A4 [${inputDvkd}] (${filename})`);
+            showToast(`Đã tải xuống file PDF: ${filename}`);
+        }
     } catch (err) {
         console.warn('Unified PDF export fallback to native print:', err);
         appendAuditLog(`Xuất PDF (chế độ dự phòng trình duyệt) [${inputDvkd}]`);
@@ -2439,7 +2744,7 @@ async function executePrint() {
 document.addEventListener('click', function(ev) {
     const pop = document.getElementById('preview_options_bar');
     if (!pop || !pop.classList.contains('open')) return;
-    if (!ev.target.closest('.a4-popover-anchor, #btn_topbar_export_pdf, #btn_fab_finish_export, #btn_stage_complete_next, #btn_stage_skip_next')) {
+    if (!ev.target.closest('#preview_options_bar, .a4-popover-anchor, #btn_topbar_export_pdf, #btn_fab_finish_export, #btn_stage_complete_next, #btn_stage_skip_next')) {
         if (typeof toggleMobilePreviewOptions === 'function') toggleMobilePreviewOptions(false);
     }
 });

@@ -3,8 +3,13 @@
 // =========================================================================
 
 let _sheetInitialNote = '';
+let _sheetInitialSnapshot = null;
 let _sheetIsQuickCapture = false;
 let _sheetVoiceRec = null;
+
+function isNAStatusValue(val) {
+    return val === 'K.Áp dụng' || val === 'Không có' || val === 'Không áp dụng';
+}
 
 function stopSheetVoiceInput() {
     if (_sheetVoiceRec) {
@@ -52,7 +57,9 @@ function startSheetVoiceInput() {
                 if (noteEl) {
                     const cur = noteEl.value.trim();
                     noteEl.value = cur ? `${cur}, ${transcript}` : transcript;
-                    noteEl.focus();
+                    if (isNAStatusValue(sheetStatusValue)) {
+                        sheetSetStatus('Không đạt');
+                    }
                 }
                 showToast("Đã chuyển giọng nói thành ghi chú lỗi.");
             }
@@ -140,25 +147,38 @@ function onQuickSheetCritChange(newId) {
     const hadTypedNewNote = !!(typedNote && typedNote !== _sheetInitialNote);
 
     // Giữ lại ảnh vừa chụp trong phiên Chụp lỗi nhanh nếu tiêu chí cũ chưa bị chấm lỗi và tiêu chí mới chưa có ảnh
+    let transferredImgs = null;
     if (oldId) {
         const oldVal = document.getElementById('s_' + oldId)?.value || 'Đạt';
         const oldImgs = inlineCriteriaImages[oldId] || [];
         const newImgs = inlineCriteriaImages[newId] || [];
         if (oldVal === 'Đạt' && oldImgs.length > 0 && newImgs.length === 0) {
-            inlineCriteriaImages[newId] = [...oldImgs];
-            inlineCriteriaOrigImages[newId] = [...(inlineCriteriaOrigImages[oldId] || oldImgs)];
-            inlineCriteriaImgTags[newId] = [...(inlineCriteriaImgTags[oldId] || oldImgs.map(() => 'Trước KP'))];
+            transferredImgs = {
+                imgs: [...oldImgs],
+                origImgs: [...(inlineCriteriaOrigImages[oldId] || oldImgs)],
+                tags: [...(inlineCriteriaImgTags[oldId] || oldImgs.map(() => 'Trước KP'))]
+            };
             inlineCriteriaImages[oldId] = [];
             inlineCriteriaOrigImages[oldId] = [];
             inlineCriteriaImgTags[oldId] = [];
             if (typeof renderInlineThumbs === 'function') {
                 renderInlineThumbs(oldId);
-                renderInlineThumbs(newId);
             }
         }
     }
 
     openIssueBottomSheet(newId, null, false, true);
+
+    if (transferredImgs) {
+        inlineCriteriaImages[newId] = transferredImgs.imgs;
+        inlineCriteriaOrigImages[newId] = transferredImgs.origImgs;
+        inlineCriteriaImgTags[newId] = transferredImgs.tags;
+        if (typeof renderInlineThumbs === 'function') {
+            renderInlineThumbs(newId);
+        } else {
+            sheetRenderThumbs();
+        }
+    }
 
     if (hadTypedNewNote) {
         const noteEl = document.getElementById('sheet_note');
@@ -189,8 +209,15 @@ function openIssueBottomSheet(id, initialStatus = null, advanceFocusOnSave = fal
         }
     }
 
-    const curStatus = initialStatus || document.getElementById('s_' + id)?.value || 'Không đạt';
-    sheetStatusValue = (curStatus === 'Đang khắc phục') ? 'Đang khắc phục' : 'Không đạt';
+    const existingVal = document.getElementById('s_' + id)?.value || 'Đạt';
+    const curStatus = initialStatus || existingVal;
+    if (isNAStatusValue(curStatus)) {
+        sheetStatusValue = 'K.Áp dụng';
+    } else if (curStatus === 'Đang khắc phục') {
+        sheetStatusValue = 'Đang khắc phục';
+    } else {
+        sheetStatusValue = 'Không đạt';
+    }
 
     const shortTitle = document.getElementById('short_lbl_' + id)?.innerText || extractCriteriaItemName(id, document.getElementById('lbl_' + id), false);
     const fullLabel = document.getElementById('lbl_' + id)?.innerText || shortTitle;
@@ -208,12 +235,14 @@ function openIssueBottomSheet(id, initialStatus = null, advanceFocusOnSave = fal
         }).join('');
     }
 
-    // Special 13-position picker for 3_1_6
+    // Special 13-position picker for 3_1_6 (staged trong sheet, chỉ áp dụng khi Lưu)
     const sub316Wrap = document.getElementById('sheet_sub316_wrap');
     const sub316Chips = document.getElementById('sheet_sub316_chips');
+    let initialSub316 = [];
     if (sub316Wrap && sub316Chips) {
         if (id === '3_1_6') {
             const origBoxes = Array.from(document.querySelectorAll('.sub-check-3_1_6'));
+            initialSub316 = origBoxes.map(cb => !!cb.checked);
             sub316Chips.innerHTML = origBoxes.map((cb, idx) => `
                 <label>
                     <input type="checkbox" class="sub-chip-check sheet-sub-316" data-orig-idx="${idx}" ${cb.checked ? 'checked' : ''} onchange="sheetSyncSub316(${idx}, this.checked)">
@@ -237,12 +266,28 @@ function openIssueBottomSheet(id, initialStatus = null, advanceFocusOnSave = fal
     const solEl = document.getElementById('sheet_sol');
 
     const loadedNote = document.getElementById('inote_' + id)?.value || '';
-    if (noteEl) noteEl.value = loadedNote;
+    if (noteEl) {
+        noteEl.value = loadedNote;
+        if (!noteEl._sheetAutoFailBound) {
+            noteEl.addEventListener('input', function() {
+                if (isNAStatusValue(sheetStatusValue) && this.value.trim().length > 0) {
+                    sheetSetStatus('Không đạt');
+                }
+            });
+            noteEl._sheetAutoFailBound = true;
+        }
+    }
     _sheetInitialNote = loadedNote.trim();
 
     if (typeEl) {
         const storedType = document.getElementById('itype_' + id)?.value || 'Ghi nhận trừ điểm tuân thủ';
-        typeEl.value = (sheetStatusValue === 'Đang khắc phục') ? 'Theo dõi' : storedType;
+        if (existingVal === 'Đang khắc phục' && sheetStatusValue === 'Đang khắc phục') {
+            typeEl.value = storedType;
+        } else if (sheetStatusValue === 'Đang khắc phục') {
+            typeEl.value = 'Theo dõi';
+        } else {
+            typeEl.value = storedType;
+        }
     }
     if (ptEl) {
         ptEl.value = document.getElementById('ipt_' + id)?.value || 'Trừ 1 điểm';
@@ -252,17 +297,50 @@ function openIssueBottomSheet(id, initialStatus = null, advanceFocusOnSave = fal
     }
     if (rmdEl) rmdEl.value = document.getElementById('irmd_' + id)?.value || 'Lần 1';
     if (dtypeEl) dtypeEl.value = document.getElementById('idtype_' + id)?.value || 'date';
-    if (dateEl) dateEl.value = document.getElementById('idate_' + id)?.value || getOffsetDateISO(systemSettings.defaultDeadlineDays ?? 7);
-    if (solEl) solEl.value = document.getElementById('isol_' + id)?.value || DEFAULT_SOL_FAIL;
+    if (dateEl) {
+        dateEl.value = document.getElementById('idate_' + id)?.value || getOffsetDateISO(systemSettings.defaultDeadlineDays ?? 7);
+        if (!dateEl._sheetSummaryBound) {
+            dateEl.addEventListener('change', updateSheetAdvSummaryLabel);
+            dateEl._sheetSummaryBound = true;
+        }
+    }
+    if (solEl) {
+        const defaultSolForStatus = (sheetStatusValue === 'Đang khắc phục') ? DEFAULT_SOL_PENDING : DEFAULT_SOL_FAIL;
+        solEl.value = document.getElementById('isol_' + id)?.value || defaultSolForStatus;
+    }
+
+    // Snapshot toàn bộ trạng thái ban đầu để phát hiện dirty chính xác & rollback sạch khi Hủy
+    const snapImgs = Array.isArray(inlineCriteriaImages[id]) ? [...inlineCriteriaImages[id]] : [];
+    const snapOrigImgs = Array.isArray(inlineCriteriaOrigImages[id]) ? [...inlineCriteriaOrigImages[id]] : [...snapImgs];
+    const snapImgTags = Array.isArray(inlineCriteriaImgTags[id]) ? [...inlineCriteriaImgTags[id]] : snapImgs.map(() => 'Trước KP');
+    _sheetInitialSnapshot = {
+        id,
+        note: _sheetInitialNote,
+        imgs: snapImgs,
+        origImgs: snapOrigImgs,
+        imgTags: snapImgTags,
+        status: sheetStatusValue,
+        type: typeEl ? typeEl.value : 'Ghi nhận trừ điểm tuân thủ',
+        pt: ptEl ? ptEl.value : 'Trừ 1 điểm',
+        rmd: rmdEl ? rmdEl.value : 'Lần 1',
+        dtype: dtypeEl ? dtypeEl.value : 'date',
+        date: dateEl ? dateEl.value : '',
+        sol: solEl ? solEl.value.trim() : '',
+        sub316: initialSub316
+    };
 
     // Reset advanced panel to collapsed for clean look
     document.getElementById('sheet_adv_panel')?.classList.remove('open');
 
-    // Chỉ hiện nút "Xóa lỗi này (đưa về Đạt)" khi đang sửa 1 lỗi đã có
-    const existingVal = document.getElementById('s_' + id)?.value || 'Đạt';
+    // Hiện nút đưa về Đạt khi đang mở 1 mục Lỗi / Đang xử lý / K.Áp dụng
     const revertWrap = document.getElementById('sheet_revert_wrap');
     if (revertWrap) {
-        revertWrap.style.display = (existingVal === 'Không đạt' || existingVal === 'Đang khắc phục') ? 'block' : 'none';
+        const showRevert = (existingVal === 'Không đạt' || existingVal === 'Đang khắc phục' || isNAStatusValue(existingVal));
+        revertWrap.style.display = showRevert ? 'block' : 'none';
+        const revertBtn = revertWrap.querySelector('button');
+        if (revertBtn) {
+            revertBtn.innerText = isNAStatusValue(existingVal) ? 'Bỏ K/A (đưa về Đạt)' : 'Xóa lỗi này (đưa về Đạt)';
+        }
     }
 
     sheetRefreshStatusUI();
@@ -270,11 +348,6 @@ function openIssueBottomSheet(id, initialStatus = null, advanceFocusOnSave = fal
     sheetOnDateTypeChange();
     sheetRenderThumbs();
     updateSheetAdvSummaryLabel();
-
-    const saveBtn = document.getElementById('btn_sheet_save');
-    if (saveBtn) {
-        saveBtn.innerText = sheetAdvanceAfterSave ? '✓ Lưu & Sang câu tiếp ➔' : (sheetStatusValue === 'Đang khắc phục' ? '✓ Lưu Đang xử lý' : '✓ Lưu lỗi');
-    }
 
     const overlay = document.getElementById('issueBottomSheet');
     if (overlay) overlay.classList.add('open');
@@ -289,28 +362,71 @@ function updateSheetAdvSummaryLabel() {
         btn.innerText = '▾ Thu gọn tùy chọn khác';
         return;
     }
+    const isNA = isNAStatusValue(sheetStatusValue);
     const isPending = (sheetStatusValue === 'Đang khắc phục');
     const typeVal = document.getElementById('sheet_type')?.value || 'Ghi nhận trừ điểm tuân thủ';
     const ptVal = document.getElementById('sheet_pt')?.value || 'Trừ 1 điểm';
     const shortPt = ptVal.replace(' điểm', 'đ');
-    const statusText = isPending ? 'Đang xử lý (0đ)' : (typeVal === 'Ghi nhận trừ điểm tuân thủ' ? shortPt : (typeVal.includes('Nhắc') ? 'Nhắc nhở' : 'Theo dõi'));
-    const dlDays = systemSettings.defaultDeadlineDays ?? 7;
-    btn.innerText = `▸ Khác: ${statusText} • Hạn +${dlDays} ngày • Đổi trạng thái / Xóa`;
+    const statusText = isNA
+        ? 'Không áp dụng'
+        : (isPending ? 'Đang xử lý (0đ)' : (typeVal === 'Ghi nhận trừ điểm tuân thủ' ? shortPt : (typeVal.includes('Nhắc') ? 'Nhắc nhở' : 'Theo dõi')));
+
+    const dtVal = document.getElementById('sheet_dtype')?.value || 'date';
+    const dateVal = document.getElementById('sheet_date')?.value || '';
+    let dlLabel = `Hạn +${systemSettings.defaultDeadlineDays ?? 7} ngày`;
+    if (dtVal === 'Khắc phục ngay trong ngày') {
+        dlLabel = 'Khắc phục ngay';
+    } else if (dtVal === 'Đang trình xin ý kiến Lãnh đạo') {
+        dlLabel = 'Trình Lãnh đạo';
+    } else if (dtVal === 'Cần phối hợp Phòng ban liên quan') {
+        dlLabel = 'Phối hợp PB';
+    } else if (dateVal) {
+        const dp = dateVal.split('-');
+        dlLabel = (dp.length === 3) ? `Hạn ${dp[2]}/${dp[1]}/${dp[0]}` : `Hạn ${dateVal}`;
+    }
+
+    btn.innerText = isNA
+        ? `▸ Khác: ${statusText} · Đổi trạng thái / Đưa về Đạt`
+        : `▸ Khác: ${statusText} · ${dlLabel} · Đổi trạng thái / Xóa`;
 }
 
 function sheetRefreshStatusUI() {
     const isPending = (sheetStatusValue === 'Đang khắc phục');
-    document.getElementById('sheet_st_fail')?.classList.toggle('active', !isPending);
+    const isNA = isNAStatusValue(sheetStatusValue);
+    const isFail = !isPending && !isNA;
+    document.getElementById('sheet_st_fail')?.classList.toggle('active', isFail);
     document.getElementById('sheet_st_pending')?.classList.toggle('active', isPending);
+    document.getElementById('sheet_st_na')?.classList.toggle('active', isNA);
+
+    const quickNaBtn = document.getElementById('btn_sheet_quick_na');
+    if (quickNaBtn) {
+        quickNaBtn.style.display = 'inline-flex';
+        quickNaBtn.classList.toggle('active', isNA);
+        quickNaBtn.classList.toggle('is-na', isNA);
+        quickNaBtn.innerText = isNA ? '✓ K.Áp dụng' : 'K.Áp dụng';
+    }
+
     const kicker = document.getElementById('sheet_kicker');
     if (kicker) {
-        kicker.innerText = isPending ? '⏳ Đang theo dõi / Khắc phục' : '🔴 Ghi nhận lỗi';
-        kicker.style.color = isPending ? '#d97706' : '#dc2626';
+        if (isNA) {
+            kicker.innerText = '— Không áp dụng (K/A)';
+            kicker.style.color = '#64748b';
+        } else if (isPending) {
+            kicker.innerText = '⏳ Đang theo dõi / Khắc phục';
+            kicker.style.color = '#d97706';
+        } else {
+            kicker.innerText = '🔴 Ghi nhận lỗi';
+            kicker.style.color = '#dc2626';
+        }
     }
     const saveBtn = document.getElementById('btn_sheet_save');
     if (saveBtn) {
         saveBtn.classList.toggle('pending-mode', isPending);
-        if (!sheetAdvanceAfterSave) {
+        if (sheetAdvanceAfterSave) {
+            saveBtn.innerText = '✓ Lưu & Sang câu tiếp\u00A0➔';
+        } else if (isNA) {
+            saveBtn.innerText = '✓ Giữ K.Áp dụng';
+        } else {
             saveBtn.innerText = isPending ? '✓ Lưu Đang xử lý' : '✓ Lưu lỗi';
         }
     }
@@ -318,13 +434,17 @@ function sheetRefreshStatusUI() {
 }
 
 function sheetSetStatus(val) {
-    sheetStatusValue = (val === 'Đang khắc phục') ? 'Đang khắc phục' : 'Không đạt';
+    if (isNAStatusValue(val)) {
+        sheetStatusValue = 'K.Áp dụng';
+    } else {
+        sheetStatusValue = (val === 'Đang khắc phục') ? 'Đang khắc phục' : 'Không đạt';
+    }
     const typeEl = document.getElementById('sheet_type');
     const solEl = document.getElementById('sheet_sol');
     if (sheetStatusValue === 'Đang khắc phục') {
         if (typeEl) typeEl.value = 'Theo dõi';
         if (solEl && (!solEl.value.trim() || solEl.value.trim() === DEFAULT_SOL_FAIL)) solEl.value = DEFAULT_SOL_PENDING;
-    } else {
+    } else if (sheetStatusValue === 'Không đạt') {
         if (typeEl && typeEl.value === 'Theo dõi') typeEl.value = 'Ghi nhận trừ điểm tuân thủ';
         if (solEl && (!solEl.value.trim() || solEl.value.trim() === DEFAULT_SOL_PENDING)) solEl.value = DEFAULT_SOL_FAIL;
     }
@@ -333,9 +453,9 @@ function sheetSetStatus(val) {
 }
 
 function sheetSyncSub316(origIdx, checked) {
-    const origBoxes = document.querySelectorAll('.sub-check-3_1_6');
-    if (origBoxes[origIdx]) {
-        origBoxes[origIdx].checked = !!checked;
+    // Chỉ giữ trạng thái staged trong .sheet-sub-316 để tránh làm bẩn DOM/errorList nếu người dùng bấm Hủy
+    if (checked && isNAStatusValue(sheetStatusValue)) {
+        sheetSetStatus('Không đạt');
     }
 }
 
@@ -348,7 +468,9 @@ function sheetAddQuickTag(text) {
     } else if (!cur.toLowerCase().includes(text.toLowerCase())) {
         noteEl.value = cur + ', ' + text.toLowerCase();
     }
-    noteEl.focus();
+    if (isNAStatusValue(sheetStatusValue)) {
+        sheetSetStatus('Không đạt');
+    }
 }
 
 function sheetOnTypeChange() {
@@ -367,6 +489,7 @@ function sheetOnDateTypeChange() {
     const pills = document.getElementById('sheet_dl_pills');
     if (dWrap) dWrap.style.display = isDate ? 'block' : 'none';
     if (pills) pills.style.display = isDate ? 'flex' : 'none';
+    updateSheetAdvSummaryLabel();
 }
 
 function sheetToggleAdv() {
@@ -385,9 +508,50 @@ function sheetSetQuickDeadline(days) {
     showToast(`📅 Hạn khắc phục: ${days === 0 ? 'Hôm nay' : '+' + days + ' ngày'}`);
 }
 
-function sheetHandleImgUpload(event) {
+async function sheetHandleImgUpload(event) {
     if (!activeSheetCritId) return;
-    handleInlineImgUpload(activeSheetCritId, event);
+    const id = activeSheetCritId;
+    const inputEl = event && event.target ? event.target : null;
+    const files = inputEl && inputEl.files ? Array.from(inputEl.files) : [];
+    if (files.length === 0) return;
+
+    if (isNAStatusValue(sheetStatusValue)) {
+        sheetSetStatus('Không đạt');
+    }
+
+    // Đồng bộ #sheet_dtype sang idtype_${id} TRƯỚC khi nén/tải ảnh để ảnh thứ 2 tự gắn nhãn 'Sau KP'
+    const sheetDtype = document.getElementById('sheet_dtype')?.value || '';
+    const hiddenDtype = document.getElementById('idtype_' + id);
+    if (hiddenDtype && sheetDtype) {
+        hiddenDtype.value = sheetDtype;
+    }
+
+    if (!inlineCriteriaImages[id]) inlineCriteriaImages[id] = [];
+    if (!inlineCriteriaOrigImages[id]) inlineCriteriaOrigImages[id] = [];
+    if (!inlineCriteriaImgTags[id]) inlineCriteriaImgTags[id] = [];
+
+    showToast(files.length > 1 ? `⏳ Đang nén ${files.length} ảnh...` : "⏳ Đang nén ảnh...");
+
+    let addedCount = 0;
+    for (const f of files) {
+        const compressed = await new Promise(res => compressImage(f, 1000, 0.72, res, true));
+        if (!compressed) continue;
+        // Nếu người dùng đã đóng sheet giữa chừng khi đang nén, không nhồi thêm ảnh mồ côi
+        if (activeSheetCritId !== id) break;
+        const dtTypeNow = document.getElementById('idtype_' + id)?.value || sheetDtype || '';
+        const tag = (dtTypeNow === 'Khắc phục ngay trong ngày' && inlineCriteriaImages[id].length > 0) ? 'Sau KP' : 'Trước KP';
+        inlineCriteriaImages[id].push(compressed);
+        inlineCriteriaOrigImages[id].push(compressed);
+        inlineCriteriaImgTags[id].push(tag);
+        addedCount++;
+        sheetRenderThumbs();
+    }
+
+    if (inputEl) inputEl.value = "";
+    if (addedCount > 0 && activeSheetCritId === id) {
+        sheetRenderThumbs();
+        showToast(`📷 Đã đính kèm ${addedCount} ảnh (chạm nhãn để đổi Trước/Sau KP, chạm ảnh để vẽ)`);
+    }
 }
 
 function sheetRenderThumbs() {
@@ -413,21 +577,81 @@ function sheetRenderThumbs() {
     }).join('');
 }
 
-function closeIssueBottomSheet(askIfDirty = false) {
-    stopSheetVoiceInput();
-    if (askIfDirty && activeSheetCritId) {
-        const curNote = (document.getElementById('sheet_note')?.value || '').trim();
-        if (curNote !== _sheetInitialNote) {
-            openConfirmActionModal(
-                "Chưa lưu ghi chú lỗi",
-                "Bạn đã nhập hoặc chỉnh sửa ghi chú nhưng chưa bấm <b>💾 Lưu ghi nhận</b>.<br><br>Bạn có chắc muốn <b>đóng và bỏ thay đổi</b> này không?",
-                () => closeIssueBottomSheet(false),
-                '#d97706',
-                'Đóng & bỏ thay đổi'
-            );
-            return;
+function isIssueSheetDirty() {
+    if (!activeSheetCritId || !_sheetInitialSnapshot || _sheetInitialSnapshot.id !== activeSheetCritId) return false;
+    const snap = _sheetInitialSnapshot;
+    const id = activeSheetCritId;
+
+    const curNote = (document.getElementById('sheet_note')?.value || '').trim();
+    if (curNote !== snap.note) return true;
+    if (sheetStatusValue !== snap.status) return true;
+
+    const curType = document.getElementById('sheet_type')?.value || 'Ghi nhận trừ điểm tuân thủ';
+    if (curType !== snap.type) return true;
+    const curPt = document.getElementById('sheet_pt')?.value || 'Trừ 1 điểm';
+    if (curPt !== snap.pt) return true;
+    const curRmd = document.getElementById('sheet_rmd')?.value || 'Lần 1';
+    if (curRmd !== snap.rmd) return true;
+    const curDtype = document.getElementById('sheet_dtype')?.value || 'date';
+    if (curDtype !== snap.dtype) return true;
+    const curDate = document.getElementById('sheet_date')?.value || '';
+    if (curDate !== snap.date) return true;
+    const curSol = (document.getElementById('sheet_sol')?.value || '').trim();
+    if (curSol !== snap.sol) return true;
+
+    const curImgs = inlineCriteriaImages[id] || [];
+    const curTags = inlineCriteriaImgTags[id] || [];
+    if (curImgs.length !== snap.imgs.length) return true;
+    for (let i = 0; i < curImgs.length; i++) {
+        if (curImgs[i] !== snap.imgs[i] || (curTags[i] || 'Trước KP') !== (snap.imgTags[i] || 'Trước KP')) {
+            return true;
         }
     }
+
+    if (id === '3_1_6') {
+        const sheetBoxes = Array.from(document.querySelectorAll('.sheet-sub-316'));
+        if (sheetBoxes.length === snap.sub316.length) {
+            for (let i = 0; i < sheetBoxes.length; i++) {
+                if (!!sheetBoxes[i].checked !== !!snap.sub316[i]) return true;
+            }
+        }
+    }
+    return false;
+}
+
+function closeIssueBottomSheet(askIfDirty = false, skipRollback = false) {
+    stopSheetVoiceInput();
+    if (askIfDirty && activeSheetCritId && isIssueSheetDirty()) {
+        openConfirmActionModal(
+            "Chưa lưu ghi nhận lỗi",
+            "Bạn đã chỉnh sửa nội dung hoặc đính kèm ảnh nhưng chưa bấm <b>Lưu</b>.<br><br>Bạn có chắc muốn <b>đóng và bỏ thay đổi</b> này không?",
+            () => closeIssueBottomSheet(false, false),
+            '#d97706',
+            'Đóng & bỏ thay đổi'
+        );
+        return;
+    }
+
+    // Rollback sạch ảnh mới thêm / thay đổi 3_1_6 nếu người dùng Hủy không Lưu
+    if (!skipRollback && activeSheetCritId && _sheetInitialSnapshot && _sheetInitialSnapshot.id === activeSheetCritId) {
+        const id = activeSheetCritId;
+        const snap = _sheetInitialSnapshot;
+        inlineCriteriaImages[id] = [...snap.imgs];
+        inlineCriteriaOrigImages[id] = [...snap.origImgs];
+        inlineCriteriaImgTags[id] = [...snap.imgTags];
+        if (id === '3_1_6') {
+            const origBoxes = document.querySelectorAll('.sub-check-3_1_6');
+            origBoxes.forEach((cb, i) => { cb.checked = !!snap.sub316[i]; });
+        }
+        if (typeof renderInlineThumbs === 'function') renderInlineThumbs(id);
+        const curSavedVal = document.getElementById('s_' + id)?.value || 'Đạt';
+        if (curSavedVal === 'Không đạt' || curSavedVal === 'Đang khắc phục') {
+            if (typeof syncInlineRowToErrorList === 'function') syncInlineRowToErrorList(id);
+            if (typeof syncRowIssueSummaryPill === 'function') syncRowIssueSummaryPill(id);
+            if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200);
+        }
+    }
+
     const overlay = document.getElementById('issueBottomSheet');
     if (overlay) overlay.classList.remove('open');
     const quickWrap = document.getElementById('sheet_quick_crit_wrap');
@@ -436,16 +660,17 @@ function closeIssueBottomSheet(askIfDirty = false) {
     sheetAdvanceAfterSave = false;
     _sheetIsQuickCapture = false;
     _sheetInitialNote = '';
+    _sheetInitialSnapshot = null;
 }
 
 function sheetRevertToPass() {
     const id = activeSheetCritId;
-    if (!id) { closeIssueBottomSheet(false); return; }
+    if (!id) { closeIssueBottomSheet(false, true); return; }
     const rowBox = document.getElementById('row_box_' + id);
     const passBtn = rowBox ? rowBox.querySelector('.btn-eval.pass') : null;
     setRate(id, 'Đạt', passBtn, true);
     if (typeof syncRowUncheckedVisual === 'function') syncRowUncheckedVisual(id);
-    closeIssueBottomSheet(false);
+    closeIssueBottomSheet(false, true);
     if (auditSubView === 'stage' && stageViewMode === 'focus') renderFocusCard();
     showToast("✔ Đã đổi tiêu chí về trạng thái Đạt!");
 }
@@ -454,35 +679,67 @@ function saveIssueBottomSheet() {
     const id = activeSheetCritId;
     const shouldAdvance = sheetAdvanceAfterSave;
     const wasQuick = _sheetIsQuickCapture;
-    if (!id) { closeIssueBottomSheet(false); return; }
+    if (!id) { closeIssueBottomSheet(false, true); return; }
 
-    // Đồng bộ trạng thái (Không đạt / Đang khắc phục) trước, sau đó ghi đè bằng giá trị người dùng đã chọn trên Bottom Sheet
-    const curVal = document.getElementById('s_' + id)?.value || '';
-    if (curVal !== sheetStatusValue) {
-        const rowBox = document.getElementById('row_box_' + id);
-        const targetBtn = rowBox ? rowBox.querySelector(sheetStatusValue === 'Đang khắc phục' ? '.btn-eval.pending' : '.btn-eval.fail') : null;
-        setRate(id, sheetStatusValue, targetBtn, true);
-    } else {
-        verifiedCriteriaMap[id] = true;
+    // Nếu người dùng giữ trạng thái Không áp dụng
+    if (isNAStatusValue(sheetStatusValue)) {
+        sheetMarkNA();
+        return;
     }
 
-    // Ghi ngược toàn bộ dữ liệu từ Bottom Sheet vào DOM chuẩn của tiêu chí
+    // Đồng bộ 13 vị trí mặt quầy (3_1_6) từ trạng thái staged trong sheet sang DOM thật
+    if (id === '3_1_6') {
+        const sheetBoxes = Array.from(document.querySelectorAll('.sheet-sub-316'));
+        const origBoxes = document.querySelectorAll('.sub-check-3_1_6');
+        sheetBoxes.forEach(sb => {
+            const idx = parseInt(sb.getAttribute('data-orig-idx'), 10);
+            if (!isNaN(idx) && origBoxes[idx]) {
+                origBoxes[idx].checked = !!sb.checked;
+            }
+        });
+    }
+
+    // Ghi ngược toàn bộ dữ liệu từ Bottom Sheet vào DOM chuẩn của tiêu chí TRƯỚC khi đồng bộ 1 lần duy nhất
     const setVal = (domId, val) => { const el = document.getElementById(domId); if (el) el.value = val; };
+    const defaultSol = (sheetStatusValue === 'Đang khắc phục') ? DEFAULT_SOL_PENDING : DEFAULT_SOL_FAIL;
     setVal('inote_' + id, (document.getElementById('sheet_note')?.value || '').trim());
     setVal('itype_' + id, document.getElementById('sheet_type')?.value || 'Ghi nhận trừ điểm tuân thủ');
     setVal('ipt_' + id, document.getElementById('sheet_pt')?.value || 'Trừ 1 điểm');
     setVal('irmd_' + id, document.getElementById('sheet_rmd')?.value || 'Lần 1');
     setVal('idtype_' + id, document.getElementById('sheet_dtype')?.value || 'date');
     setVal('idate_' + id, document.getElementById('sheet_date')?.value || '');
-    setVal('isol_' + id, (document.getElementById('sheet_sol')?.value || '').trim() || DEFAULT_SOL_FAIL);
+    setVal('isol_' + id, (document.getElementById('sheet_sol')?.value || '').trim() || defaultSol);
+
+    // Cập nhật trạng thái tiêu chí & DOM trực tiếp để tránh gọi trùng lặp renderErrors + countFail 2 lần
+    const sEl = document.getElementById('s_' + id);
+    if (sEl) sEl.value = sheetStatusValue;
+    verifiedCriteriaMap[id] = true;
+
+    const rowBox = document.getElementById('row_box_' + id);
+    if (rowBox) {
+        rowBox.classList.add('is-verified-row', 'is-issue-row');
+        rowBox.classList.remove('is-unchecked-row');
+        rowBox.querySelectorAll('.btn-eval').forEach(b => b.classList.remove('active'));
+        const targetBtn = rowBox.querySelector(sheetStatusValue === 'Đang khắc phục' ? '.btn-eval.pending' : '.btn-eval.fail');
+        if (targetBtn) targetBtn.classList.add('active');
+    }
+    const failSub = document.getElementById('fail_sub_' + id);
+    if (failSub) {
+        failSub.style.display = 'flex';
+        failSub.classList.toggle('pending-mode', sheetStatusValue === 'Đang khắc phục');
+    }
+    const subPicker = document.getElementById('sub_picker_' + id);
+    if (subPicker) subPicker.style.display = 'block';
 
     onInlineTypeChange(id, true);
     onInlineDateTypeChange(id, true);
+    if (typeof renderInlineThumbs === 'function') renderInlineThumbs(id);
     onInlineIssueChange(id, false);
-    if (typeof syncRowUncheckedVisual === 'function') syncRowUncheckedVisual(id);
-    syncRowIssueSummaryPill(id);
+    if ((isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery) && typeof applyFilterIssuesView === 'function') {
+        applyFilterIssuesView();
+    }
 
-    closeIssueBottomSheet(false);
+    closeIssueBottomSheet(false, true);
     showToast(wasQuick ? `💾 Đã lưu lỗi nhanh cho mục ${id.replace(/_/g, '.')}!` : "💾 Đã lưu ghi nhận tồn tại!");
 
     if (shouldAdvance && auditSubView === 'stage' && stageViewMode === 'focus') {
@@ -645,7 +902,12 @@ function compressImage(file, maxWidth, quality, callback, applyWatermark = true)
                     if (typeof callback === 'function') callback(null);
                     return;
                 }
-                if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+                const maxDim = Math.max(w, h);
+                if (maxDim > maxWidth) {
+                    const scale = maxWidth / maxDim;
+                    w = Math.max(1, Math.round(w * scale));
+                    h = Math.max(1, Math.round(h * scale));
+                }
                 const canvas = document.createElement('canvas');
                 canvas.width = w; canvas.height = h;
                 const ctx = canvas.getContext('2d');
@@ -656,15 +918,25 @@ function compressImage(file, maxWidth, quality, callback, applyWatermark = true)
                     const dvkd = document.getElementById('inp_dvkd')?.value.trim() || 'VAB-CLDV';
                     const nowStr = new Date().toLocaleString('vi-VN', { hour12: false });
                     const wmText = `${dvkd} • ${nowStr}`;
-                    const fontSize = Math.max(12, Math.round(w * 0.022));
-                    ctx.font = `bold ${fontSize}px Inter, sans-serif`;
-                    const textWidth = ctx.measureText(wmText).width;
                     const padX = 8, padY = 5;
+                    const maxBoxW = Math.max(40, w - 16);
+                    let fontSize = Math.max(12, Math.round(Math.min(w, h) * 0.024));
+                    ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+                    let textWidth = ctx.measureText(wmText).width;
+                    while (textWidth + padX * 2 > maxBoxW && fontSize > 9) {
+                        fontSize--;
+                        ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+                        textWidth = ctx.measureText(wmText).width;
+                    }
+                    const boxW = Math.min(maxBoxW, Math.ceil(textWidth + padX * 2));
                     const boxH = fontSize + padY * 2;
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.68)';
-                    ctx.fillRect(w - textWidth - padX * 2 - 8, h - boxH - 8, textWidth + padX * 2, boxH);
+                    const x = Math.max(8, w - boxW - 8);
+                    const y = Math.max(8, h - boxH - 8);
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+                    ctx.fillRect(x, y, boxW, boxH);
                     ctx.fillStyle = '#ffffff';
-                    ctx.fillText(wmText, w - textWidth - padX - 8, h - padY - 10);
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(wmText, x + padX, y + boxH / 2, Math.max(20, boxW - padX * 2));
                 }
                 if (typeof callback === 'function') callback(canvas.toDataURL('image/jpeg', quality));
             } catch (err) {
@@ -690,6 +962,8 @@ let annotatorHistory = [];
 let annotStartPos = null;
 let annotSnapshotBeforeDrag = null;
 let isDrawingAnnot = false;
+let annotatorDirty = false;
+let _annotImgReady = false;
 
 function setAnnotatorTool(tool) {
     annotatorTool = tool;
@@ -717,6 +991,9 @@ function openAnnotatorModal(mode, id, idx) {
     if (!src) return;
     annotatorTarget = { mode, id, idx, originalSrc: origSrc };
     annotatorHistory = [];
+    annotSnapshotBeforeDrag = null;
+    annotatorDirty = false;
+    _annotImgReady = false;
     setAnnotatorTool('pen');
     setAnnotatorColor(annotatorColor || '#ef4444');
     loadImgToAnnotatorCanvas(src, true);
@@ -725,15 +1002,24 @@ function openAnnotatorModal(mode, id, idx) {
 
 function loadImgToAnnotatorCanvas(src, pushHistory = false) {
     const canvas = document.getElementById('annotatorCanvas');
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    _annotImgReady = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     const img = new Image();
     img.onload = function() {
+        if (!annotatorTarget) return;
         canvas.width = img.width;
         canvas.height = img.height;
         ctx.drawImage(img, 0, 0);
+        _annotImgReady = true;
         if (pushHistory) {
             annotatorHistory = [ctx.getImageData(0, 0, canvas.width, canvas.height)];
         }
+    };
+    img.onerror = function() {
+        _annotImgReady = false;
+        showToast("⚠ Không thể tải ảnh lên khung đánh dấu!");
     };
     img.src = src;
 }
@@ -763,22 +1049,53 @@ function undoAnnotatorStep() {
     const canvas = document.getElementById('annotatorCanvas');
     const ctx = canvas.getContext('2d');
     ctx.putImageData(annotatorHistory[annotatorHistory.length - 1], 0, 0);
+    if (annotatorHistory.length <= 1) {
+        annotatorDirty = false;
+    }
 }
 
 function resetAnnotatorCanvas() {
     if (annotatorTarget && annotatorTarget.originalSrc) {
         loadImgToAnnotatorCanvas(annotatorTarget.originalSrc, true);
+        annotatorDirty = true;
         showToast("🔄 Đã khôi phục lại ảnh chụp gốc 100%!");
     }
 }
 
-function closeAnnotatorModal() {
-    document.getElementById('annotatorModal').style.display = 'none';
+function closeAnnotatorModal(confirmIfDirty = false) {
+    const isDirty = !!(annotatorDirty || annotatorHistory.length > 1);
+    if (confirmIfDirty && annotatorTarget && isDirty) {
+        openConfirmActionModal(
+            "Chưa lưu nét khoanh đỏ",
+            "Bạn có nét khoanh đỏ chưa lưu. Bỏ các thay đổi này?",
+            () => closeAnnotatorModal(false),
+            '#d97706',
+            'Bỏ thay đổi'
+        );
+        return;
+    }
+    const modal = document.getElementById('annotatorModal');
+    if (modal) modal.style.display = 'none';
     annotatorTarget = null;
+    annotatorHistory = [];
+    annotSnapshotBeforeDrag = null;
+    annotStartPos = null;
+    isDrawingAnnot = false;
+    annotatorDirty = false;
+    _annotImgReady = false;
+    const canvas = document.getElementById('annotatorCanvas');
+    if (canvas) {
+        canvas.width = 1;
+        canvas.height = 1;
+    }
 }
 
 function saveAnnotatedImage() {
     if (!annotatorTarget) return;
+    if (!_annotImgReady) {
+        showToast("⏳ Ảnh đang tải, vui lòng đợi trong giây lát...");
+        return;
+    }
     const canvas = document.getElementById('annotatorCanvas');
     const newDataUrl = canvas.toDataURL('image/jpeg', 0.82);
     const { mode, id, idx } = annotatorTarget;
@@ -786,7 +1103,10 @@ function saveAnnotatedImage() {
     if (mode === 'inline' && inlineCriteriaImages[id]) {
         inlineCriteriaImages[id][idx] = newDataUrl;
         renderInlineThumbs(id);
-        onInlineIssueChange(id);
+        const curSavedVal = document.getElementById('s_' + id)?.value || 'Đạt';
+        if (curSavedVal === 'Không đạt' || curSavedVal === 'Đang khắc phục') {
+            onInlineIssueChange(id);
+        }
     } else if (mode === 'errorList' && errorList[id] && errorList[id].imgs) {
         errorList[id].imgs[idx] = newDataUrl;
         const linkedId = errorList[id].linkedCriteriaId;
@@ -797,18 +1117,33 @@ function saveAnnotatedImage() {
         renderErrors();
         saveDraft();
     }
-    closeAnnotatorModal();
+    closeAnnotatorModal(false);
     showToast("🖍️ Đã lưu hình ảnh kèm nét khoanh đánh dấu lỗi!");
 }
 
 // === CHỮ KÝ ĐIỆN TỬ TRÊN BIÊN BẢN ===
 let currentSigRole = 'manager';
+let _sigExplicitlyCleared = false;
+
 function openSignatureModal(role) {
     currentSigRole = role;
-    document.getElementById('sigModalTitle').innerText = role === 'manager'
-        ? '✍️ Chữ ký Trưởng Đơn vị / Phụ trách ĐVKD'
-        : '✍️ Chữ ký Cán bộ Đánh giá';
-    document.getElementById('signatureModal').style.display = 'flex';
+    _sigExplicitlyCleared = false;
+    const titleEl = document.getElementById('sigModalTitle');
+    if (titleEl) {
+        titleEl.innerText = role === 'manager'
+            ? '✍️ Chữ ký Trưởng Đơn vị / Phụ trách ĐVKD'
+            : '✍️ Chữ ký Cán bộ Đánh giá';
+    }
+    const modal = document.getElementById('signatureModal');
+    if (modal) {
+        const hintP = modal.querySelector('.sample-modal-body > p');
+        if (hintP) {
+            hintP.innerText = signaturesData[role]
+                ? 'Đã có chữ ký. Ký mới để thay thế, hoặc bấm "Ký lại" rồi "Chèn chữ ký" để xóa chữ ký cũ:'
+                : 'Ký trực tiếp vào khung bên dưới:';
+        }
+        modal.style.display = 'flex';
+    }
     const c = document.getElementById('signaturePadCanvas');
     if (c) {
         const rect = c.getBoundingClientRect();
@@ -817,30 +1152,41 @@ function openSignatureModal(role) {
             c.width = Math.round(rect.width * dpr);
             c.height = Math.round(rect.height * dpr);
         }
+        c.getContext('2d').clearRect(0, 0, c.width, c.height);
     }
-    clearSignaturePad();
+    hasSignatureStroke = false;
 }
 
 function clearSignaturePad() {
     const c = document.getElementById('signaturePadCanvas');
     if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
     hasSignatureStroke = false;
+    if (signaturesData[currentSigRole]) {
+        _sigExplicitlyCleared = true;
+        showToast("Đã xóa khung ký — ký mới hoặc bấm 'Chèn chữ ký' để xóa chữ ký cũ.");
+    }
 }
 
 function closeSignatureModal() {
-    document.getElementById('signatureModal').style.display = 'none';
+    const modal = document.getElementById('signatureModal');
+    if (modal) modal.style.display = 'none';
+    _sigExplicitlyCleared = false;
 }
 
 function saveSignaturePad() {
     const c = document.getElementById('signaturePadCanvas');
     if (!c) return;
     if (!hasSignatureStroke) {
-        signaturesData[currentSigRole] = null;
-        renderSignatureBoxesOnPreview();
-        if (currentActiveTab === 9 || auditSubView === 'export') refreshExportHubPanel();
-        if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200); else saveDraft();
-        closeSignatureModal();
-        showToast("🗑 Đã xóa chữ ký điện tử!");
+        if (_sigExplicitlyCleared && signaturesData[currentSigRole]) {
+            signaturesData[currentSigRole] = null;
+            renderSignatureBoxesOnPreview();
+            if (currentActiveTab === 9 || auditSubView === 'export') refreshExportHubPanel();
+            if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(200); else saveDraft();
+            closeSignatureModal();
+            showToast("🗑 Đã xóa chữ ký điện tử!");
+            return;
+        }
+        showToast("✍️ Vui lòng ký vào khung trước khi chèn!");
         return;
     }
     const dataUrl = c.toDataURL('image/png');
@@ -893,16 +1239,25 @@ function renderSignatureBoxesOnPreview() {
 function sheetMarkNA() {
     if (!activeSheetCritId) return;
     const id = activeSheetCritId;
-    if (typeof toggleCriterionNA === 'function') {
-        const curVal = document.getElementById('s_' + id)?.value || 'Đạt';
-        if (curVal !== 'K.Áp dụng' && curVal !== 'Không có') {
+    const curVal = document.getElementById('s_' + id)?.value || 'Đạt';
+    // Dọn ảnh tạm chưa lưu nếu chuyển sang K/A
+    inlineCriteriaImages[id] = [];
+    inlineCriteriaOrigImages[id] = [];
+    inlineCriteriaImgTags[id] = [];
+    if (typeof renderInlineThumbs === 'function') renderInlineThumbs(id);
+
+    if (!isNAStatusValue(curVal)) {
+        if (typeof toggleCriterionNA === 'function') {
             toggleCriterionNA(id);
+        } else if (typeof setRate === 'function') {
+            setRate(id, 'K.Áp dụng', null, true);
         }
-    } else if (typeof setRate === 'function') {
-        setRate(id, 'K.Áp dụng', null, true);
+    } else {
+        verifiedCriteriaMap[id] = true;
+        if (typeof syncRowUncheckedVisual === 'function') syncRowUncheckedVisual(id);
     }
     verifiedCriteriaMap[id] = true;
-    closeIssueBottomSheet(false);
+    closeIssueBottomSheet(false, true);
     showToast("Đã đánh dấu tiêu chí là Không áp dụng (K/A).");
 }
 
@@ -920,7 +1275,23 @@ function openStaffSheetModal() {
     modal.style.display = 'flex';
 }
 
-function closeStaffSheetModal() {
+function closeStaffSheetModal(confirmIfDirty = false) {
+    if (confirmIfDirty) {
+        const stName = (document.getElementById('st_name')?.value || '').trim();
+        const stGroup = (document.getElementById('st_group_name')?.value || '').trim();
+        const stNote = (document.getElementById('st_note')?.value || '').trim();
+        const hasStagedPhoto = !!(typeof stagedStaffImage !== 'undefined' && stagedStaffImage);
+        if (stName || stGroup || stNote || hasStagedPhoto) {
+            openConfirmActionModal(
+                "Chưa lưu vi phạm nhân sự",
+                "Bạn đã nhập thông tin hoặc đính kèm ảnh nhân sự nhưng chưa bấm <b>Lưu vi phạm nhân sự</b>.<br><br>Bạn có chắc muốn <b>đóng khung này</b> không?",
+                () => closeStaffSheetModal(false),
+                '#d97706',
+                'Đóng khung'
+            );
+            return;
+        }
+    }
     const modal = document.getElementById('staffSheetModal');
     if (modal) modal.style.display = 'none';
     const badge = document.getElementById('ws_staff_count_badge');

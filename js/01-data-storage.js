@@ -174,32 +174,60 @@ let staffList = [];
 // === HỆ THỐNG LƯU TRỮ INDEXEDDB DUNG LƯỢNG LỚN ===
 const IDB_NAME = 'VAB_CLDV_AuditDB_2026';
 const IDB_STORE = 'kv_store';
+let _auditIDBPromise = null;
 
 function openAuditIDB() {
-    return new Promise((resolve, reject) => {
-        if (!window.indexedDB) return reject('No IndexedDB');
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains(IDB_STORE)) {
-                db.createObjectStore(IDB_STORE);
-            }
-        };
-        req.onsuccess = (e) => resolve(e.target.result);
-        req.onerror = (e) => reject(e.target.error);
+    if (_auditIDBPromise) return _auditIDBPromise;
+    _auditIDBPromise = new Promise((resolve, reject) => {
+        if (typeof window === 'undefined' || !window.indexedDB) {
+            _auditIDBPromise = null;
+            return reject(new Error('No IndexedDB'));
+        }
+        try {
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(IDB_STORE)) {
+                    db.createObjectStore(IDB_STORE);
+                }
+            };
+            req.onsuccess = (e) => {
+                const db = e.target.result;
+                db.onclose = () => { _auditIDBPromise = null; };
+                db.onversionchange = () => {
+                    try { db.close(); } catch (err) {}
+                    _auditIDBPromise = null;
+                };
+                resolve(db);
+            };
+            req.onerror = (e) => {
+                _auditIDBPromise = null;
+                reject((e && e.target && e.target.error) || new Error('IndexedDB open error'));
+            };
+            req.onblocked = () => {
+                _auditIDBPromise = null;
+                reject(new Error('IndexedDB blocked'));
+            };
+        } catch (err) {
+            _auditIDBPromise = null;
+            reject(err);
+        }
     });
+    return _auditIDBPromise;
 }
 
 async function idbSetItem(key, val) {
     try {
         const db = await openAuditIDB();
-        return new Promise((resolve, reject) => {
+        return await new Promise((resolve, reject) => {
             const tx = db.transaction(IDB_STORE, 'readwrite');
             tx.objectStore(IDB_STORE).put(val, key);
             tx.oncomplete = () => resolve(true);
-            tx.onerror = (e) => reject(e.target.error);
+            tx.onerror = (e) => reject((e && e.target && e.target.error) || new Error('IDB set error'));
+            tx.onabort = (e) => reject((e && e.target && e.target.error) || new Error('IDB set aborted'));
         });
     } catch (err) {
+        if (err && err.name === 'InvalidStateError') _auditIDBPromise = null;
         return false;
     }
 }
@@ -207,13 +235,15 @@ async function idbSetItem(key, val) {
 async function idbGetItem(key) {
     try {
         const db = await openAuditIDB();
-        return new Promise((resolve, reject) => {
+        return await new Promise((resolve, reject) => {
             const tx = db.transaction(IDB_STORE, 'readonly');
             const req = tx.objectStore(IDB_STORE).get(key);
             req.onsuccess = () => resolve(req.result);
-            req.onerror = (e) => reject(e.target.error);
+            req.onerror = (e) => reject((e && e.target && e.target.error) || new Error('IDB get error'));
+            tx.onabort = (e) => reject((e && e.target && e.target.error) || new Error('IDB get aborted'));
         });
     } catch (err) {
+        if (err && err.name === 'InvalidStateError') _auditIDBPromise = null;
         return null;
     }
 }
@@ -221,9 +251,17 @@ async function idbGetItem(key) {
 async function idbRemoveItem(key) {
     try {
         const db = await openAuditIDB();
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).delete(key);
-    } catch (err) {}
+        return await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).delete(key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = (e) => reject((e && e.target && e.target.error) || new Error('IDB delete error'));
+            tx.onabort = (e) => reject((e && e.target && e.target.error) || new Error('IDB delete aborted'));
+        });
+    } catch (err) {
+        if (err && err.name === 'InvalidStateError') _auditIDBPromise = null;
+        return false;
+    }
 }
 
 // === TIỆN ÍCH BẢO MẬT SHA-256 (CHẠY MỌI MÔI TRƯỜNG HTTP/HTTPS/FILE), NGÀY GIỜ ĐỊA PHƯƠNG & AN TOÀN DỮ LIỆU ===
@@ -439,15 +477,23 @@ function getSampleImageForId(id) {
     return null;
 }
 
-async function saveSampleImageForId(id, base64) {
+async function saveSampleImageForId(id, dataUrl) {
     const key = 'cldv_sample_' + id;
-    sampleImagesCache[key] = base64;
+    sampleImagesCache[key] = dataUrl;
     const okIdb = await idbSetItem(SAMPLE_IDB_KEY, sampleImagesCache);
     let okLs = false;
-    try {
-        localStorage.setItem(key, base64);
-        okLs = true;
-    } catch (e) {}
+    if (typeof dataUrl === 'string' && dataUrl.length < 180000) {
+        try {
+            localStorage.setItem(key, dataUrl);
+            okLs = true;
+        } catch (e) {
+            // Bỏ qua QuotaExceededError an toàn để không ảnh hưởng các khóa khác
+        }
+    } else if (okIdb) {
+        try {
+            localStorage.removeItem(key);
+        } catch (e) {}
+    }
     return okIdb || okLs;
 }
 
@@ -531,11 +577,19 @@ function syncPrintFieldBack(field, rawText) {
     } else if (field === 'user') {
         const el = document.getElementById('inp_user');
         if (el) {
-            const optMatch = Array.from(el.options || []).find(o => o.value.toLowerCase() === clean.toLowerCase());
-            if (optMatch) {
+            if (clean) {
+                let optMatch = Array.from(el.options || []).find(o => o.value.toLowerCase() === clean.toLowerCase());
+                if (!optMatch) {
+                    optMatch = document.createElement('option');
+                    optMatch.value = clean;
+                    optMatch.textContent = clean;
+                    el.appendChild(optMatch);
+                }
                 el.value = optMatch.value;
-                if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
+            } else {
+                el.value = '';
             }
+            if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
         }
         const signerEl = document.getElementById('signer_name');
         if (signerEl && document.activeElement !== signerEl) {
@@ -544,11 +598,19 @@ function syncPrintFieldBack(field, rawText) {
     } else if (field === 'signer') {
         const el = document.getElementById('inp_user');
         if (el) {
-            const optMatch = Array.from(el.options || []).find(o => o.value.toLowerCase() === clean.toLowerCase());
-            if (optMatch) {
+            if (clean) {
+                let optMatch = Array.from(el.options || []).find(o => o.value.toLowerCase() === clean.toLowerCase());
+                if (!optMatch) {
+                    optMatch = document.createElement('option');
+                    optMatch.value = clean;
+                    optMatch.textContent = clean;
+                    el.appendChild(optMatch);
+                }
                 el.value = optMatch.value;
-                if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
+            } else {
+                el.value = '';
             }
+            if (typeof updateUnitSummaryBar === 'function') updateUnitSummaryBar();
         }
         const pUserEl = document.getElementById('p_user');
         if (pUserEl && document.activeElement !== pUserEl && clean) {
@@ -564,7 +626,7 @@ function syncPrintFieldBack(field, rawText) {
         const el = document.getElementById('inp_manager');
         if (el) el.value = clean;
     }
-    if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(350);
+    if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(300);
 }
 
 // === DANH BẠ TRƯỞNG ĐVKD & LỊCH SỬ NHÂN SỰ THEO TỪNG ĐƠN VỊ ===
@@ -572,7 +634,13 @@ const DIRECTORY_STORAGE_KEY = 'cldv_unit_directory_v2026';
 function getUnitDirectory() {
     try {
         const raw = localStorage.getItem(DIRECTORY_STORAGE_KEY);
-        return raw ? JSON.parse(raw) : { managers: {}, staffByUnit: {} };
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === 'object') {
+            if (!parsed.managers || typeof parsed.managers !== 'object') parsed.managers = {};
+            if (!parsed.staffByUnit || typeof parsed.staffByUnit !== 'object') parsed.staffByUnit = {};
+            return parsed;
+        }
+        return { managers: {}, staffByUnit: {} };
     } catch (e) {
         return { managers: {}, staffByUnit: {} };
     }
@@ -580,8 +648,8 @@ function getUnitDirectory() {
 function saveUnitDirectory(dir) {
     try { localStorage.setItem(DIRECTORY_STORAGE_KEY, JSON.stringify(dir)); } catch (e) {}
 }
-function saveManagerNameForCurrentUnit(nameStr) {
-    const cleanName = (nameStr || '').trim();
+function saveManagerNameForCurrentUnit(rawName) {
+    const cleanName = (rawName || '').trim();
     const expEl = document.getElementById('exp_mgr_signer_name');
     if (expEl && document.activeElement !== expEl && expEl.value !== cleanName) {
         expEl.value = cleanName;
@@ -591,16 +659,23 @@ function saveManagerNameForCurrentUnit(nameStr) {
         mgrEl.innerText = cleanName;
     }
     const dvkd = document.getElementById('inp_dvkd')?.value.trim();
-    if (!dvkd || !cleanName) return;
-    const dir = getUnitDirectory();
-    if (!dir.managers) dir.managers = {};
-    dir.managers[dvkd] = cleanName;
-    saveUnitDirectory(dir);
+    if (dvkd) {
+        const dir = getUnitDirectory();
+        if (!dir.managers || typeof dir.managers !== 'object') dir.managers = {};
+        if (cleanName === '') {
+            delete dir.managers[dvkd];
+        } else {
+            dir.managers[dvkd] = cleanName;
+        }
+        saveUnitDirectory(dir);
+    }
+    if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(300);
 }
 function rememberStaffForCurrentUnit(staffObj) {
     const dvkd = document.getElementById('inp_dvkd')?.value.trim();
     if (!dvkd || !staffObj || !staffObj.name || staffObj.name.startsWith('[TẬP THỂ]')) return;
     const dir = getUnitDirectory();
+    if (!dir.staffByUnit) dir.staffByUnit = {};
     if (!dir.staffByUnit[dvkd]) dir.staffByUnit[dvkd] = [];
     const existingIdx = dir.staffByUnit[dvkd].findIndex(s => s.name.toLowerCase() === staffObj.name.toLowerCase());
     const record = { name: staffObj.name, code: staffObj.code, title: staffObj.title };
@@ -614,6 +689,7 @@ function refreshStaffDatalistForUnit() {
     const dl = document.getElementById('staff_history_datalist');
     if (!dl) return;
     const dir = getUnitDirectory();
+    if (!dir.staffByUnit) dir.staffByUnit = {};
     const list = (dvkd && dir.staffByUnit[dvkd]) ? dir.staffByUnit[dvkd] : [];
     dl.innerHTML = list.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.code || '')} - ${escapeHtml(s.title || '')}</option>`).join('');
 }
@@ -621,6 +697,7 @@ function onStaffNameInput(val) {
     const dvkd = document.getElementById('inp_dvkd')?.value.trim();
     if (!dvkd || !val) return;
     const dir = getUnitDirectory();
+    if (!dir.staffByUnit) dir.staffByUnit = {};
     const list = dir.staffByUnit[dvkd] || [];
     const match = list.find(s => s.name.toLowerCase() === val.trim().toLowerCase());
     if (match) {

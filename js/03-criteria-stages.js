@@ -23,8 +23,29 @@ function splitLabelSpec(rawHtml) {
 
 function getContextQuickTags(id, label) {
     const lower = (label || '').toLowerCase();
-    if (lower.includes('bảo vệ') || id.startsWith('3_2_')) {
-        return ["Chưa đúng đồng phục", "Thiếu thẻ tên", "Tác phong chưa chuẩn", "Không mở cửa/hỗ trợ KH", "Nói chuyện riêng"];
+    if (id === '3_2_1') {
+        return ["Chưa đúng đồng phục", "Thiếu bảng tên/thẻ tên", "Thiếu kẹp tóc/búi lưới", "Trang phục chưa chỉnh tề", "Đeo thẻ tên sai vị trí"];
+    }
+    if (id === '3_2_2' || lower.includes('giày')) {
+        return ["Mang dép tại KV quầy/KH", "Giày sai màu/kiểu quy định", "Giày bẩn/chưa sạch sẽ", "Mang giày hở mũi sai chuẩn", "Không đi giày đúng quy định"];
+    }
+    if (id === '3_2_3' || lower.includes('móng tay') || lower.includes('trang điểm')) {
+        return ["Tóc chưa gọn/nhuộm màu nổi", "Móng tay dài/sơn màu nổi", "Chưa trang điểm nhẹ nhàng", "Trang sức rườm rà/sai quy định", "Râu chưa cạo gọn gàng"];
+    }
+    if (id === '3_2_4' || lower.includes('tư thế')) {
+        return ["Ngồi tựa lưng/gác chân", "Chống cằm/tựa quầy", "Tư thế đứng chưa ngay ngắn", "Dùng ĐT cá nhân tại quầy", "Tác phong chưa chuyên nghiệp"];
+    }
+    if (id === '3_2_5' || lower.includes('tác phong giao dịch')) {
+        return ["Chưa chào đón KH đúng chuẩn", "Giọng nói/âm lượng chưa phù hợp", "Rời quầy không xin phép KH", "Chưa dùng từ vui lòng/cảm ơn", "Chưa xác nhận lại giao dịch"];
+    }
+    if (id === '3_2_6' || lower.includes('văn hóa công sở')) {
+        return ["Trao đổi lớn tiếng nội bộ khi có KH", "Nói chuyện riêng tại quầy", "Ăn uống tại khu vực giao dịch", "Dùng ĐT cá nhân trước mặt KH", "Thái độ chưa niềm nở, lịch sự"];
+    }
+    if (lower.includes('bảo vệ')) {
+        return ["Chưa đúng đồng phục BV", "Thiếu công cụ/ghế BV sai chuẩn", "Không mở cửa/hỗ trợ KH", "Không hỗ trợ dắt xe cho KH", "Tụ tập nói chuyện/dùng ĐT"];
+    }
+    if (id.startsWith('3_2_')) {
+        return ["Chưa đúng đồng phục", "Thiếu thẻ tên", "Tác phong chưa chuẩn", "Diện mạo chưa đúng quy định", "Nói chuyện riêng khi có KH"];
     }
     if (lower.includes('lãi suất') || lower.includes('tờ rơi') || lower.includes('poster') || lower.includes('thông báo')) {
         return ["Sai thông tin/mức LS", "Hết tờ rơi trên kệ", "Ấn phẩm hết hiệu lực", "Cong vênh / bạc màu", "Sai vị trí quy chuẩn"];
@@ -145,39 +166,69 @@ function hasCustomOrDefaultSampleImg(id) {
     return !!(savedImg || (sampleImages[id] && sampleImages[id].trim() !== ''));
 }
 
-function createRow(id, label) {
+function escapeRowHtmlSafe(str) {
+    if (typeof escapeHtml === 'function') return escapeHtml(str);
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function createRow(id, label, customSpec) {
     if (customCriteriaConfig && Array.isArray(customCriteriaConfig.deletedIds) && customCriteriaConfig.deletedIds.includes(id)) {
         return '';
     }
     const ov = (customCriteriaConfig && customCriteriaConfig.overrides && customCriteriaConfig.overrides[id]) ? customCriteriaConfig.overrides[id] : null;
-    const finalLabel = ov ? (ov.spec ? `${ov.shortTitle}: ${ov.spec}` : ov.shortTitle) : label;
-    const parts = splitLabelSpec(finalLabel);
+    let parts;
+    let finalLabel;
+    if (ov) {
+        const escShort = escapeRowHtmlSafe(ov.shortTitle || '');
+        const escSpec = escapeRowHtmlSafe(ov.spec || '');
+        parts = { shortTitle: escShort, specDetail: escSpec };
+        finalLabel = escSpec ? `${escShort}: ${escSpec}` : escShort;
+    } else if (customSpec !== undefined) {
+        const escShort = escapeRowHtmlSafe(label || '');
+        const escSpec = escapeRowHtmlSafe(customSpec || '');
+        parts = { shortTitle: escShort, specDetail: escSpec };
+        finalLabel = escSpec ? `${escShort}: ${escSpec}` : escShort;
+    } else {
+        finalLabel = label;
+        parts = splitLabelSpec(finalLabel);
+    }
+    const safeIdAttr = escapeRowHtmlSafe(id);
+    const safeIdJs = String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const isConditionalNA = /\(\s*nếu\s+có\s*\)/i.test(`${parts.shortTitle} ${parts.specDetail}`);
     const showSample = isSampleVisibleForCriterion(id);
     const sampleVisibleNow = showSample && hasCustomOrDefaultSampleImg(id);
     return `
-    <div class="row-item v21-row is-unchecked-row" id="row_box_${id}">
+    <div class="row-item v21-row is-unchecked-row" id="row_box_${safeIdAttr}">
         <div class="row-top">
-            <button type="button" class="btn-v21-check" id="vchk_${id}" onclick="toggleVerifiedCriterion('${id}')" title="Tick Đã kiểm (Đạt)" aria-label="Tick Đã kiểm">✓</button>
-            <button type="button" class="v21-title-btn ${sampleVisibleNow ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${id}" onclick="toggleSpecDetail('${id}')">
-                <span id="lbl_${id}" style="display:none;">${finalLabel}</span>
-                <span class="v21-title-text item-short-title" id="short_lbl_${id}">${parts.shortTitle}</span>
+            <button type="button" class="btn-v21-check" id="vchk_${safeIdAttr}" onclick="toggleVerifiedCriterion('${safeIdJs}')" title="Tick Đã kiểm (Đạt)" aria-label="Tick Đã kiểm">✓</button>
+            <button type="button" class="v21-title-btn ${sampleVisibleNow ? 'has-sample-visible' : ''}" id="row_lbl_wrap_${safeIdAttr}" onclick="toggleSpecDetail('${safeIdJs}')">
+                <span id="lbl_${safeIdAttr}" style="display:none;">${finalLabel}</span>
+                <span class="v21-title-text item-short-title" id="short_lbl_${safeIdAttr}">${parts.shortTitle}</span>
                 <div class="v21-meta-line">
-                    <span id="vstatus_${id}" class="v21-status-txt">Chưa kiểm</span>
-                    <span id="prev_badge_wrap_${id}"></span>
-                    <span class="v21-sample-link" id="btn_sample_${id}" style="${sampleVisibleNow ? '' : 'display:none;'}" onclick="event.stopPropagation(); openSampleModal('${id}')">· Ảnh mẫu</span>
+                    <span id="vstatus_${safeIdAttr}" class="v21-status-txt">Chưa kiểm</span>
+                    <span id="prev_badge_wrap_${safeIdAttr}"></span>
+                    <span class="v21-sample-link" id="btn_sample_${safeIdAttr}" style="${sampleVisibleNow ? '' : 'display:none;'}" onclick="event.stopPropagation(); openSampleModal('${safeIdJs}')">· Ảnh mẫu</span>
                     <span class="admin-inline-ctrl" onclick="event.stopPropagation();">
-                        <span role="button" tabindex="0" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${id}" onclick="adminToggleCriterionSampleQuick('${id}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu">${showSample ? 'Mẫu' : 'Ẩn mẫu'}</span>
-                        <span role="button" tabindex="0" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${id}')" title="Admin: Sửa nội dung &amp; ảnh mẫu">Sửa</span>
-                        <span role="button" tabindex="0" class="btn-admin-mini del" onclick="adminDeleteCriterionQuick('${id}')" title="Admin: Ẩn/Xóa tiêu chí">Xóa</span>
+                        <span role="button" tabindex="0" class="btn-admin-mini ${showSample ? 'sample-on' : 'sample-off'}" id="adm_tgl_smp_${safeIdAttr}" onclick="adminToggleCriterionSampleQuick('${safeIdJs}')" title="Admin: Bật / Tắt hiển thị nút Ảnh mẫu">${showSample ? 'Mẫu' : 'Ẩn mẫu'}</span>
+                        <span role="button" tabindex="0" class="btn-admin-mini" onclick="openAdminEditCriterionQuick('${safeIdJs}')" title="Admin: Sửa nội dung &amp; ảnh mẫu">Sửa</span>
+                        <span role="button" tabindex="0" class="btn-admin-mini del" onclick="adminDeleteCriterionQuick('${safeIdJs}')" title="Admin: Ẩn/Xóa tiêu chí">Xóa</span>
                     </span>
                 </div>
             </button>
-            <button type="button" class="btn-v21-err" id="btn_err_${id}" onclick="openIssueBottomSheet('${id}')">Báo lỗi</button>
+            <div class="v21-actions">
+                ${isConditionalNA ? `<button type="button" class="btn-v21-na" id="btn_na_${safeIdAttr}" onclick="toggleQuickNA('${safeIdJs}')" title="Không áp dụng tại ĐVKD này">K/A</button>` : ''}
+                <button type="button" class="btn-v21-err" id="btn_err_${safeIdAttr}" onclick="openIssueBottomSheet('${safeIdJs}')">Báo lỗi</button>
+            </div>
         </div>
-        ${parts.specDetail ? `<div class="spec-detail-collapse" id="spec_box_${id}">${parts.specDetail}</div>` : ''}
-        <div class="row-issue-pill" id="isum_${id}" onclick="openIssueBottomSheet('${id}')"></div>
+        ${parts.specDetail ? `<div class="spec-detail-collapse" id="spec_box_${safeIdAttr}">${parts.specDetail}</div>` : ''}
+        <div class="row-issue-pill" id="isum_${safeIdAttr}" onclick="openIssueBottomSheet('${safeIdJs}')"></div>
         ${createInlineIssueDrawer(id, finalLabel)}
-        <input type="hidden" id="s_${id}" class="val-storage" data-id="${id}" value="Đạt">
+        <input type="hidden" id="s_${safeIdAttr}" class="val-storage" data-id="${safeIdAttr}" value="Đạt">
     </div>`;
 }
 
@@ -186,8 +237,8 @@ function createDeskRow(id) {
         return '';
     }
     const ov = (customCriteriaConfig && customCriteriaConfig.overrides && customCriteriaConfig.overrides[id]) ? customCriteriaConfig.overrides[id] : null;
-    const shortTitle = ov?.shortTitle || "6. Sắp xếp mặt bàn quầy giao dịch";
-    const fullTitle = ov ? (ov.spec ? `${ov.shortTitle}: ${ov.spec}` : ov.shortTitle) : "6. Sắp xếp mặt bàn quầy giao dịch: Biển số quầy, thiết bị, vật dụng trên mặt bàn & máy in bố trí đúng sơ đồ vị trí quy chuẩn, sạch sẽ, không dán giấy stick/note.";
+    const shortTitle = ov ? escapeRowHtmlSafe(ov.shortTitle || "6. Sắp xếp mặt bàn quầy giao dịch") : "6. Sắp xếp mặt bàn quầy giao dịch";
+    const fullTitle = ov ? (ov.spec ? `${shortTitle}: ${escapeRowHtmlSafe(ov.spec)}` : shortTitle) : "6. Sắp xếp mặt bàn quầy giao dịch: Biển số quầy, thiết bị, vật dụng trên mặt bàn & máy in bố trí đúng sơ đồ vị trí quy chuẩn, sạch sẽ, không dán giấy stick/note.";
     const showSample = isSampleVisibleForCriterion(id);
     const sampleVisibleNow = showSample && hasCustomOrDefaultSampleImg(id);
     const subItems = [
@@ -231,7 +282,9 @@ function createDeskRow(id) {
                     </span>
                 </div>
             </button>
-            <button type="button" class="btn-v21-err" id="btn_err_${id}" onclick="openIssueBottomSheet('${id}')">Báo lỗi</button>
+            <div class="v21-actions">
+                <button type="button" class="btn-v21-err" id="btn_err_${id}" onclick="openIssueBottomSheet('${id}')">Báo lỗi</button>
+            </div>
         </div>
 
         <div class="detail-checklist-box" id="desk_detail_${id}">
@@ -441,8 +494,7 @@ function renderAllSectionsOnce() {
             if (customCriteriaConfig.deletedIds && customCriteriaConfig.deletedIds.includes(item.id)) return;
             const targetContainer = document.getElementById(`${item.secKey}_container`);
             if (targetContainer) {
-                const combinedLabel = item.spec ? `${item.shortTitle}: ${item.spec}` : item.shortTitle;
-                targetContainer.insertAdjacentHTML('beforeend', createRow(item.id, combinedLabel));
+                targetContainer.insertAdjacentHTML('beforeend', createRow(item.id, item.shortTitle || '', item.spec || ''));
             }
         });
     }
@@ -624,7 +676,7 @@ function applyBatchDeadlineToAllErrors() {
     showToast(`Đã đồng bộ hạn xử lý (${formatted}) cho toàn bộ ${errorList.length} mục lỗi.`);
 }
 
-// === ĐỒNG BỘ HIỂN THỊ THẺ TIÊU CHÍ V3.0 (vchk_, vstatus_, btn_err_) ===
+// === ĐỒNG BỘ HIỂN THỊ THẺ TIÊU CHÍ V3.0 (vchk_, vstatus_, btn_na_, btn_err_) ===
 function syncV21RowVisual(id) {
     const rowBox = document.getElementById('row_box_' + id);
     const sInput = document.getElementById('s_' + id);
@@ -633,7 +685,7 @@ function syncV21RowVisual(id) {
     const val = sInput.value || 'Đạt';
     const isFail = (val === 'Không đạt');
     const isPending = (val === 'Đang khắc phục');
-    const isNA = (val === 'K.Áp dụng' || val === 'Không có');
+    const isNA = (val === 'K.Áp dụng' || val === 'Không có' || val === 'Không áp dụng');
     const isVer = !!verifiedCriteriaMap[id];
     const isPassVerified = (!isFail && !isPending && !isNA && isVer);
     const isUnchecked = (!isVer && val === 'Đạt');
@@ -691,7 +743,15 @@ function syncV21RowVisual(id) {
         }
     }
 
-    // 3. Nút hành động duy nhất bên phải (btn_err_${id})
+    // 3. Nút 1-chạm K/A trên dòng "(nếu có)" (btn_na_${id})
+    const btnNa = document.getElementById('btn_na_' + id);
+    if (btnNa) {
+        btnNa.classList.toggle('is-na', isNA);
+        btnNa.setAttribute('aria-pressed', isNA ? 'true' : 'false');
+        btnNa.title = isNA ? 'Đang đặt Không áp dụng (chạm để chuyển lại Đạt)' : 'Không áp dụng tại ĐVKD này';
+    }
+
+    // 4. Nút hành động bên phải (btn_err_${id})
     const btnErr = document.getElementById('btn_err_' + id);
     if (btnErr) {
         btnErr.classList.remove('active-fail', 'active-pending', 'active-na', 'is-fail', 'is-pending', 'active');
@@ -711,7 +771,7 @@ function syncV21RowVisual(id) {
         } else if (isPending) {
             btnErr.classList.add('active-pending');
             btnErr.innerText = 'Đang XL';
-        } else if (isNA) {
+        } else if (isNA && !btnNa) {
             btnErr.classList.add('active-na');
             btnErr.innerText = 'K/A';
         } else {
@@ -743,7 +803,7 @@ function toggleVerifiedCriterion(id, forceState) {
             if (typeof openIssueBottomSheet === 'function') openIssueBottomSheet(id);
             return;
         }
-        if (curVal === 'K.Áp dụng' || curVal === 'Không có') {
+        if (curVal === 'K.Áp dụng' || curVal === 'Không có' || curVal === 'Không áp dụng') {
             setRate(id, 'Đạt', null, true);
             return;
         }
@@ -764,14 +824,14 @@ function toggleCriterionNA(id) {
     }
     const sInput = document.getElementById('s_' + id);
     if (!sInput) return;
-    const isCurrentlyNA = (sInput.value === 'K.Áp dụng' || sInput.value === 'Không có');
+    const isCurrentlyNA = (sInput.value === 'K.Áp dụng' || sInput.value === 'Không có' || sInput.value === 'Không áp dụng');
     const nextVal = isCurrentlyNA ? 'Đạt' : 'K.Áp dụng';
 
+    verifiedCriteriaMap[id] = true;
     if (typeof setRate === 'function') {
         setRate(id, nextVal, null, true);
     } else {
         sInput.value = nextVal;
-        verifiedCriteriaMap[id] = true;
         if (!isCurrentlyNA && typeof removeInlineRowFromErrorList === 'function') {
             removeInlineRowFromErrorList(id);
         }
@@ -780,6 +840,32 @@ function toggleCriterionNA(id) {
         countFail();
         if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(350); else saveDraft();
     }
+}
+
+function toggleQuickNA(id) {
+    if (currentUser && currentUser.role !== 'admin' && currentUser.perms && currentUser.perms.eval === false) {
+        showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền chấm điểm!");
+        return;
+    }
+    const sInput = document.getElementById('s_' + id);
+    if (!sInput) return;
+    const isCurrentlyNA = (sInput.value === 'K.Áp dụng' || sInput.value === 'Không có' || sInput.value === 'Không áp dụng');
+    const nextVal = isCurrentlyNA ? 'Đạt' : 'K.Áp dụng';
+    verifiedCriteriaMap[id] = true;
+
+    if (typeof setRate === 'function') {
+        setRate(id, nextVal, null, true);
+    } else {
+        sInput.value = nextVal;
+        if (!isCurrentlyNA && typeof removeInlineRowFromErrorList === 'function') {
+            removeInlineRowFromErrorList(id);
+        }
+        syncRowUncheckedVisual(id);
+        syncRowIssueSummaryPill(id);
+        countFail();
+        if (typeof scheduleSaveDraft === 'function') scheduleSaveDraft(350); else saveDraft();
+    }
+    showToast(isCurrentlyNA ? '✔ Đã bỏ K/A — chuyển lại trạng thái Đạt' : '— Đã đánh dấu Không áp dụng (K/A)');
 }
 
 function toggleV2SearchBar(forceState) {
@@ -796,7 +882,14 @@ function toggleV2SearchBar(forceState) {
             if (inp) inp.focus();
         }, 50);
     } else {
-        clearSearchCriteria();
+        if (isFilterIssuesOnly || isFilterUnverifiedOnly || currentSearchQuery) {
+            clearActiveCriteriaFiltersState();
+            if (typeof syncFilterPillsActiveState === 'function') syncFilterPillsActiveState();
+            if (typeof updateMobileSearchToggleUI === 'function') updateMobileSearchToggleUI();
+            if (typeof applyFilterIssuesView === 'function') applyFilterIssuesView();
+        } else {
+            clearSearchCriteria();
+        }
     }
 }
 
@@ -848,6 +941,17 @@ function clearSearchCriteria() {
 }
 
 function markAllSectionPass(secKey) {
+    const isAdmin = (typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) || (currentUser && currentUser.role === 'admin');
+    if (!isAdmin && currentUser && currentUser.perms) {
+        if (currentUser.perms.eval === false) {
+            showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền chấm điểm!");
+            return;
+        }
+        if (currentUser.perms.batchPass === false) {
+            showToast("⛔ Tài khoản của bạn chưa được phân quyền Đặt Đạt hàng loạt!");
+            return;
+        }
+    }
     const container = document.getElementById(`${secKey}_container`);
     if (!container) return;
     const targetRows = Array.from(container.querySelectorAll('.row-item'));
@@ -860,7 +964,7 @@ function markAllSectionPass(secKey) {
             const el = r.querySelector('.val-storage');
             if (!el) return;
             const id = el.getAttribute('data-id') || el.id.replace('s_', '');
-            if (el.value !== 'K.Áp dụng' && el.value !== 'Không có') {
+            if (el.value !== 'K.Áp dụng' && el.value !== 'Không có' && el.value !== 'Không áp dụng') {
                 setRate(id, 'Đạt', null, true);
             }
         });
@@ -993,7 +1097,10 @@ function clearActiveCriteriaFiltersState() {
     const clr = document.getElementById('btn_clear_search');
     if (clr) clr.style.display = 'none';
     const filterBanner = document.getElementById('map_filter_active_banner');
-    if (filterBanner) filterBanner.classList.remove('show');
+    if (filterBanner) {
+        filterBanner.classList.remove('show');
+        filterBanner.style.display = 'none';
+    }
     document.body.classList.remove('is-filtering-active');
     document.querySelectorAll('.filtered-hidden').forEach(el => el.classList.remove('filtered-hidden'));
 }
@@ -1123,6 +1230,18 @@ function promptConfirmRemainingZonePass() {
     if (uncheckedIds.length === 0) {
         goNext();
         return;
+    }
+
+    const isAdmin = (typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) || (currentUser && currentUser.role === 'admin');
+    if (!isAdmin && currentUser && currentUser.perms) {
+        if (currentUser.perms.eval === false) {
+            showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền chấm điểm!");
+            return;
+        }
+        if (currentUser.perms.batchPass === false) {
+            showToast("⛔ Tài khoản của bạn chưa được phân quyền Đặt Đạt hàng loạt!");
+            return;
+        }
     }
 
     const nextTargetLabel = nextZoneObj
@@ -1258,25 +1377,25 @@ function updateV2ZoneTabsAndProgress() {
     if (primaryBtn) {
         if (!isSecEval || remaining === 0) {
             primaryBtn.classList.add('blue-cta');
-            primaryBtn.innerText = `Sang ${nextLabel} →`;
+            primaryBtn.innerText = `Sang ${nextLabel}\u00A0→`;
         } else {
             primaryBtn.classList.remove('blue-cta');
-            primaryBtn.innerText = `Xác nhận ${remaining} mục còn lại Đạt & Sang ${nextLabel} →`;
+            primaryBtn.innerText = `Xác nhận ${remaining} mục còn lại Đạt & Sang ${nextLabel}\u00A0→`;
         }
     }
 
     const prevBtn = document.getElementById('btn_stage_prev');
     if (prevBtn) {
         prevBtn.style.display = prevZoneObj ? 'inline-flex' : 'none';
-        if (prevZoneObj) prevBtn.innerText = `← ${prevZoneObj.short}`;
+        if (prevZoneObj) prevBtn.innerText = `←\u00A0${prevZoneObj.short}`;
     }
 
     const skipBtn = document.getElementById('btn_stage_skip_next');
     if (skipBtn) {
         skipBtn.style.display = (isSecEval && remaining > 0) ? 'inline-flex' : 'none';
         skipBtn.innerText = nextZoneObj
-            ? `Sang ${nextZoneObj.short} →`
-            : 'Sang Biên bản A4 →';
+            ? `Sang ${nextZoneObj.short}\u00A0→`
+            : 'Sang Biên bản A4\u00A0→';
     }
 }
 
@@ -1342,12 +1461,25 @@ function jumpToFirstUncheckedCriterion() {
 }
 
 function markAllRemainingPassGlobal() {
+    const isAdmin = (typeof isAdminUnlocked !== 'undefined' && isAdminUnlocked) || (currentUser && currentUser.role === 'admin');
+    if (!isAdmin && currentUser && currentUser.perms) {
+        if (currentUser.perms.eval === false) {
+            showToast("⛔ Tài khoản của bạn chỉ có quyền Xem, không có quyền chấm điểm!");
+            return;
+        }
+        if (currentUser.perms.batchPass === false) {
+            showToast("⛔ Tài khoản của bạn chưa được phân quyền Đặt Đạt hàng loạt!");
+            return;
+        }
+    }
     openConfirmActionModal(
         "Xác nhận Đạt toàn bộ mục chưa kiểm",
         "Tất cả các tiêu chí đang ở trạng thái <b>Chưa kiểm</b> (chưa ghi lỗi) sẽ được xác nhận là <b>✔ Đạt</b>. Các mục bạn đã đánh dấu Lỗi / Đang xử lý / K/A sẽ được giữ nguyên.",
         () => {
             let cnt = 0;
-            ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach(secKey => {
+            ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach((secKey, idx) => {
+                const zNum = idx + 1;
+                if (typeof isZoneActiveForCurrentUser === 'function' && !isZoneActiveForCurrentUser(zNum)) return;
                 if (document.getElementById(`${secKey}_eval_status`)?.value !== 'Yes') return;
                 const c = document.getElementById(`${secKey}_container`);
                 if (!c) return;
@@ -1395,7 +1527,11 @@ function updateTopbarV2(metricsOpt) {
     const m = metricsOpt || (typeof calculateScoreMetrics === 'function' ? calculateScoreMetrics() : null);
     const score = m ? m.remainingScore : 100;
     const base = m ? m.baseScore : (systemSettings.baseScore || 100);
-    const failCnt = m ? (m.totalFail + m.pendingCount) : 0;
+    const activeErrCount = (typeof getActiveErrorList === 'function')
+        ? getActiveErrorList().length
+        : (m ? (m.totalFail + m.pendingCount) : 0);
+    const activeStaffCount = Array.isArray(staffList) ? staffList.length : 0;
+    const failCnt = activeErrCount + activeStaffCount;
 
     let tot = 0, ver = 0;
     ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach((secKey, idx) => {
@@ -1562,7 +1698,10 @@ function renderAuditMapCards() {
 
     gridEl.innerHTML = cardsHtml;
 
-    const totalIssues = m.totalFail + m.pendingCount + (document.getElementById('staff_eval_status')?.value === 'Yes' ? staffList.length : 0);
+    const activeErrCount = (typeof getActiveErrorList === 'function')
+        ? getActiveErrorList().length
+        : (m.totalFail + m.pendingCount);
+    const totalIssues = activeErrCount + (Array.isArray(staffList) ? staffList.length : 0);
     const pctAll = totalActive > 0 ? Math.round((totalChecked / totalActive) * 100) : 100;
 
     const scoreEl = document.getElementById('map_hero_score');
