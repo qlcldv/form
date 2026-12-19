@@ -91,7 +91,7 @@
 
             <div class="hub-search-field">
                 <svg class="hub-search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="hub_inp_dvkd" class="hub-search-input" placeholder="Tìm không dấu (VD: ha noi, tan binh, da nang)..." oninput="onHubUnitSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleHubSearchEnter();}" autocomplete="off">
+                <input type="text" id="hub_inp_dvkd" class="hub-search-input" placeholder="Tìm theo tên hoặc mã ĐV (VD: 500, ha noi, luong tai)..." oninput="onHubUnitSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleHubSearchEnter();}" autocomplete="off">
                 <button type="button" class="hub-search-clear" id="btn_clear_hub_dvkd" onclick="clearHubUnitSearch()" style="display:none;" aria-label="Xóa tìm kiếm">
                     <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
@@ -355,9 +355,16 @@
             <button type="button" class="a4-pop-close" onclick="toggleMobilePreviewOptions(false)" aria-label="Đóng tùy chọn">×</button>
         </div>
         <label class="a4-pop-row">
-            <span>Bảng tổng hợp khu vực</span>
+            <span>Mục II: Bảng Nội dung đánh giá</span>
             <input type="checkbox" id="chk_show_sec_overview" checked onchange="togglePreviewOption('sec_overview', this.checked)">
         </label>
+        <div class="a4-pop-row" id="row_pl02_eval_mode">
+            <span>Kiểu bảng Mục II</span>
+            <select id="sel_pl02_eval_mode" class="a4-pop-select" onchange="changePl02EvalTableMode(this.value)">
+                <option value="detail" selected>Chi tiết từng tiêu chí (PL02)</option>
+                <option value="summary">Tóm tắt theo 5 Khu vực</option>
+            </select>
+        </div>
         <label class="a4-pop-row">
             <span>Trích dẫn Quy chuẩn VAB</span>
             <input type="checkbox" id="chk_show_std_quote" checked onchange="togglePreviewOption('std_quote', this.checked)">
@@ -435,7 +442,7 @@
     </div>
 
     <div id="a4_scroll_viewport">
-        <!-- TỜ BIÊN BẢN A4 CHÍNH THỨC VIETABANK (GIỮ NGUYÊN 100% HEADER/TITLE/2x2 GRID + LẶP HEADER MỌI TRANG) -->
+        <!-- TỜ BIÊN BẢN A4 CHÍNH THỨC VIETABANK — MẪU PHỤ LỤC 02 (PL02/QT.QLCL.08) -->
         <div class="paper img-size-lg a4-zoom-fit" id="a4_paper">
             <table class="a4-print-shell">
                 <thead class="a4-repeat-header">
@@ -454,40 +461,47 @@
                 <tbody class="a4-repeat-body">
                     <tr>
                         <td class="a4-repeat-body-cell">
-                            <div style="text-align: center; text-transform: uppercase; margin: 6px 0 12px 0; font-weight: bold; color: #000;">
-                                <div style="font-size: 14.5pt; line-height: 1.35;">BIÊN BẢN ĐÁNH GIÁ CHẤT LƯỢNG DỊCH VỤ<br>TẠI ĐƠN VỊ KINH DOANH</div>
+                            <!-- TIÊU ĐỀ BIÊN BẢN ĐÁNH GIÁ CLDV -->
+                            <div class="pl02-title-block">
+                                <div class="pl02-title-main">BIÊN BẢN ĐÁNH GIÁ CLDV TẠI ĐƠN VỊ KINH DOANH</div>
+                                <div id="p_decision_ref" contenteditable="true" class="pl02-subtitle editable-print-field">(Ban hành kèm theo Quy định số &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/2026/QĐ-TGĐ ngày &nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/2026<br>của Tổng Giám đốc Ngân hàng TMCP Việt Á)</div>
                             </div>
 
-                            <table style="width:100%; border:none; margin-bottom:10px; font-size: 11.2pt;">
+                            <!-- THÔNG TIN CHUNG 2x2 CHUẨN BIÊN BẢN -->
+                            <table class="pl02-meta-table">
                                 <tbody>
                                     <tr>
-                                        <td style="border:none; width: 52%; padding: 2px 6px 2px 0;">Đơn vị được đánh giá: <b id="p_dvkd" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('dvkd', this.innerText)"></b></td>
-                                        <td style="border:none; width: 48%; padding: 2px 0;">Ngày đánh giá: <b id="p_date" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('date', this.innerText)"></b></td>
+                                        <td style="width: 54%;">Đơn vị được đánh giá: <b id="p_dvkd" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('dvkd', this.innerText); syncPl02UnitCodeFromUnitName(this.innerText)"></b></td>
+                                        <td style="width: 46%;">Ngày đánh giá: <b id="p_date" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('date', this.innerText)"></b></td>
                                     </tr>
                                     <tr>
-                                        <td style="border:none; padding: 2px 6px 2px 0;">Cán bộ đánh giá: <b id="p_user" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('user', this.innerText)"></b></td>
-                                        <td style="border:none; padding: 2px 0;">Xếp loại tuân thủ: <b id="p_rank_label" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('rank', this.innerText)"></b></td>
+                                        <td>Mã Đơn vị: <b id="p_unit_code" contenteditable="true" class="editable-print-field pl02-unit-code" title="Tự điền theo danh mục ĐVKD — chạm để chỉnh sửa nếu cần"></b></td>
+                                        <td>Đánh giá viên: <b id="p_user" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('user', this.innerText)"></b></td>
                                     </tr>
                                 </tbody>
                             </table>
+                            <span id="p_rank_label" style="display:none;"></span>
 
-                            <!-- BẢNG TÓM TẮT KẾT QUẢ ĐIỂM SỐ -->
-                            <div id="print_summary_board"></div>
+                            <!-- MỤC I: TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CLDV -->
+                            <div class="pl02-section">
+                                <div class="pl02-sec-heading">I. Tổng hợp kết quả đánh giá CLDV</div>
+                                <div id="print_summary_board"></div>
+                            </div>
 
-                            <!-- BẢNG ĐÁNH GIÁ TỔNG QUAN THEO 5 KHU VỰC -->
-                            <div id="print_sec_overview_wrap"></div>
+                            <!-- MỤC II: NỘI DUNG ĐÁNH GIÁ (BẢNG 4 CỘT CHUẨN PL02) -->
+                            <div class="pl02-section" id="print_sec_overview_wrap"></div>
 
-                            <!-- MỤC I: CSVC, NHẬN DIỆN & 5S -->
-                            <div style="margin-top:14px">
-                                <h4 style="border-bottom:1px solid #000; padding-bottom:4px; text-transform: uppercase; color:#000; margin-bottom: 8px; font-size: 11.5pt;">I. GHI NHẬN CHI TIẾT VỀ CƠ SỞ VẬT CHẤT, NHẬN DIỆN THƯƠNG HIỆU &amp; 5S</h4>
-                                <table class="report-table" style="margin-top: 5px;" id="print_error_table">
+                            <!-- MỤC III: CHI TIẾT CÁC TỒN ĐỌNG CẦN XỬ LÝ/THEO DÕI (BẢNG 5 CỘT CHUẨN PL02) -->
+                            <div class="pl02-section">
+                                <div class="pl02-sec-heading">III. Chi tiết các tồn đọng cần xử lý/theo dõi</div>
+                                <table class="report-table pl02-issues-table" id="print_error_table">
                                     <thead>
                                         <tr>
-                                            <th style="width: 6%;">STT</th>
-                                            <th style="width: 37%;">Hạng mục, Thực tế ghi nhận &amp; Quy chuẩn yêu cầu</th>
-                                            <th style="width: 13%;">Hình thức</th>
-                                            <th style="width: 20%;">Yêu cầu xử lý &amp; Thời hạn</th>
-                                            <th style="width: 24%;" class="col-img-header">Hình ảnh thực tế</th>
+                                            <th style="width: 7%;">STT</th>
+                                            <th style="width: 31%;">Hạng mục tồn đọng</th>
+                                            <th style="width: 15%;">Hình thức xử lý</th>
+                                            <th style="width: 23%;">Yêu cầu xử lý và thời hạn</th>
+                                            <th style="width: 24%;" class="col-img-header">Hình ảnh ghi nhận</th>
                                         </tr>
                                     </thead>
                                     <tbody id="print_error_body"></tbody>
@@ -495,51 +509,37 @@
                                 <div id="print_error_none" class="no-eval-note" style="text-align:center; display:none;"></div>
                             </div>
 
-                            <!-- MỤC II: NHÂN SỰ / TẬP THỂ VI PHẠM -->
-                            <div style="margin-top:16px">
-                                <h4 style="border-bottom:1px solid #000; padding-bottom:4px; text-transform: uppercase; color:#000; margin-bottom: 8px; font-size: 11.5pt;">II. GHI NHẬN VỀ DIỆN MẠO, TÁC PHONG &amp; NGHIỆP VỤ NHÂN SỰ</h4>
-                                <table class="report-table" style="margin-top: 5px;" id="print_staff_table">
-                                    <thead>
-                                        <tr>
-                                            <th style="width: 6%;">STT</th>
-                                            <th style="width: 17%;">Họ tên cá nhân / Tập thể</th>
-                                            <th style="width: 9%;">MSNV</th>
-                                            <th style="width: 12%;">Chức danh / SL</th>
-                                            <th style="width: 23%;">Nội dung ghi nhận thực tế</th>
-                                            <th style="width: 13%;">Hình thức</th>
-                                            <th style="width: 20%;" class="col-img-header">Hình ảnh</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="print_staff_body"></tbody>
-                                </table>
-                                <div id="print_staff_none" class="no-eval-note" style="text-align: center; display: none;"></div>
+                            <!-- KHỐI ẨN TƯƠNG THÍCH NGƯỢC CHO BẢNG NHÂN SỰ (GỘP HIỂN THỊ TRONG MỤC III CHUẨN PL02) -->
+                            <div style="display:none;" aria-hidden="true">
+                                <table id="print_staff_table"><tbody id="print_staff_body"></tbody></table>
+                                <div id="print_staff_none"></div>
                             </div>
 
-                            <!-- Ý KIẾN & CHỮ KÝ -->
-                            <div class="signature-container" style="margin-top: 14px;">
+                            <!-- MỤC IV, MỤC V: Ý KIẾN HAI BÊN & CHỮ KÝ CHUẨN PL02 -->
+                            <div class="signature-container pl02-opinions-wrap">
                                 <div class="signature-block">
-                                    <b>Ý KIẾN CỦA CÁN BỘ ĐÁNH GIÁ:</b><br>
-                                    <div id="p_evaluator" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('evaluator', this.innerText)" style="font-style:italic; margin:4px 0 12px 0; min-height: 34px; border-bottom:1px dotted #000; padding:4px;"></div>
+                                    <div class="pl02-sec-heading">IV. Ý kiến của Đánh giá viên:</div>
+                                    <div id="p_evaluator" contenteditable="true" class="editable-print-field pl02-opinion-box" oninput="syncPrintFieldBack('evaluator', this.innerText)"></div>
                                 </div>
 
                                 <div class="signature-block">
-                                    <b>Ý KIẾN CỦA TRƯỞNG ĐƠN VỊ / PHỤ TRÁCH ĐVKD:</b><br>
-                                    <div id="p_manager" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('manager', this.innerText)" style="font-style:italic; margin:4px 0; min-height: 34px; border-bottom:1px dotted #000; padding:4px;"></div>
+                                    <div class="pl02-sec-heading">V. Ý kiến của Đơn vị:</div>
+                                    <div id="p_manager" contenteditable="true" class="editable-print-field pl02-opinion-box" oninput="syncPrintFieldBack('manager', this.innerText)"></div>
                                 </div>
 
-                                <table class="signature-block" style="width:100%; border:none; margin-top:20px; page-break-inside:avoid;">
+                                <table class="signature-block pl02-sig-table">
                                     <tbody>
                                         <tr>
-                                            <td style="border:none; text-align:center; width:50%; vertical-align:top;">
-                                                <b>TRƯỞNG ĐƠN VỊ / PHỤ TRÁCH ĐVKD</b><br>
+                                            <td>
+                                                <b>Trưởng Đơn vị</b><br>
                                                 <i id="sig_sub_manager">(Ký, ghi rõ họ tên)</i>
                                                 <div class="sig-box-interactive" id="sig_box_manager" onclick="handlePreviewSigBoxClick('manager')">
                                                     <span class="sig-placeholder-hint">Chạm để ký (hoặc để trống)</span>
                                                 </div>
                                                 <div id="manager_signer_name" contenteditable="true" class="editable-print-field" oninput="saveManagerNameForCurrentUnit(this.innerText)" style="font-weight:bold; min-height:20px;" title="Chạm để nhập họ tên Trưởng ĐVKD"></div>
                                             </td>
-                                            <td style="border:none; text-align:center; width:50%; vertical-align:top;">
-                                                <b>CÁN BỘ ĐÁNH GIÁ</b><br>
+                                            <td>
+                                                <b>Đánh giá viên</b><br>
                                                 <i id="sig_sub_evaluator">(Ký, ghi rõ họ tên)</i>
                                                 <div class="sig-box-interactive" id="sig_box_evaluator" onclick="handlePreviewSigBoxClick('evaluator')">
                                                     <span class="sig-placeholder-hint">Chạm để ký (hoặc để trống)</span>
@@ -551,6 +551,9 @@
                                 </table>
                             </div>
 
+                            <!-- QUY TẮC TÍNH ĐIỂM & XỬ LÝ VI PHẠM CHUẨN PL02 -->
+                            <div class="pl02-rules-block" id="print_pl02_rules_wrap"></div>
+
                             <!-- PHỤ LỤC HÌNH ẢNH MINH CHỨNG PHÓNG TO -->
                             <div id="print_photo_appendix_wrap"></div>
                         </td>
@@ -558,7 +561,20 @@
                 </tbody>
                 <tfoot class="a4-repeat-footer">
                     <tr>
-                        <td class="a4-repeat-footer-cell"><div class="a4-print-footer-space"></div></td>
+                        <td class="a4-repeat-footer-cell">
+                            <div class="a4-print-footer-space">
+                                <table class="pl02-footer-table">
+                                    <tbody>
+                                        <tr>
+                                            <td style="width: 28%;">Mã số: PL02/QT.QLCL.08</td>
+                                            <td style="width: 27%;">Lần ban hành/sửa đổi: 05/00</td>
+                                            <td style="width: 29%;">Ngày hiệu lực: … / … / …</td>
+                                            <td style="width: 16%; text-align: right;">Biên bản CLDV</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </td>
                     </tr>
                 </tfoot>
             </table>
@@ -999,9 +1015,14 @@
 
             <div class="admin-pane" id="adm_pane_units">
                 <div class="admin-card">
-                    <div style="display:flex; gap:8px; margin-bottom:10px;">
-                        <input type="text" id="adm_new_unit_inp" class="field-ctl" placeholder="Nhập tên Chi nhánh / PGD mới...">
+                    <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                        <input type="text" id="adm_new_unit_code_inp" class="field-ctl" style="width:100px; flex:0 0 100px;" placeholder="Mã ĐV...">
+                        <input type="text" id="adm_new_unit_inp" class="field-ctl" style="flex:1; min-width:170px;" placeholder="Nhập tên Chi nhánh / PGD mới...">
                         <button type="button" class="btn-primary-exec" style="white-space:nowrap; padding:8px 14px;" onclick="addAdminUnit()">Thêm ĐVKD</button>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                        <span style="font-size:11.5px; color:#64748b;">Gợi ý: Nhập trùng tên ĐVKD kèm Mã mới để cập nhật nhanh Mã Đơn vị.</span>
+                        <button type="button" class="btn-outline" style="font-size:11.5px; padding:4px 10px; white-space:nowrap;" onclick="resetAdminUnitsToDefaultCatalog()">Nạp DS chuẩn (97 ĐVKD)</button>
                     </div>
                     <div id="adm_units_list_wrap" style="display:flex; flex-wrap:wrap; gap:6px; max-height:45vh; overflow-y:auto;"></div>
                 </div>

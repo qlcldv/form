@@ -2,8 +2,179 @@
 // 01-data-storage.js: Dữ liệu gốc, State toàn cục, IndexedDB, SHA-256, Ảnh mẫu, Danh bạ ĐVKD
 // =========================================================================
 
-// === DỮ LIỆU ĐƠN VỊ & CẤU TRÚC TIÊU CHÍ CHUẨN ===
-const defaultUnitList = ["CN Hà Nội", "PGD Đông Đô", "PGD Tràng An", "PGD Vạn Xuân", "PGD ĐT Long Biên", "PGD Tây Hồ", "PGD Trung Tâm", "PGD Cầu Giấy", "CN Hoàng Mai", "PGD Văn Quán", "PGD ĐT Tây Hà Nội", "CN Hà Đông", "PGD ĐT Phan Đình Phùng", "CN Thăng Long", "CN Bắc Ninh", "PGD Từ Sơn", "CN Quảng Ninh", "CN Hải Phòng", "PGD Lê Chân", "PGD Thủy Nguyên", "CN Đà Nẵng", "PGD Trung Tâm Thương Mại", "PGD Sơn Trà", "PGD An Hải", "PGD Trưng Nữ Vương", "PGD Trần Cao Vân", "PGD Thanh Khê", "PGD Hải Châu", "CN Hội An", "PGD Điện Bàn", "PGD Thăng Bình", "PGD Núi Thành", "PGD Duy Xuyên", "PGD Tam Kỳ", "CN Quảng Ngãi", "PGD Bình Sơn", "PGD Đức Phổ", "PGD Thạch Trụ", "PGD Lê Trung Đình", "PGD Sơn Tịnh", "CN Quy Nhơn", "PGD An Nhơn", "CN Buôn Ma Thuột", "CN TP Hồ Chí Minh", "PGD Quận 7", "PGD Khánh Hội", "PGD Quận 9", "PGD Thủ Thiêm", "PGD ĐT Nam Sài Gòn", "CN Chợ Lớn", "PGD Hòa Bình-Chợ Lớn", "PGD Phùng Hưng", "PGD Hồng Bàng", "PGD Phú Lâm", "PGD Quận 8", "CN Tân Bình", "PGD Tân Phú", "PGD Trường Chinh", "PGD Tân Sơn Nhất", "PGD Gò Vấp", "CN Lạc Long Quân", "PGD Bình Tân", "PGD Lý Thường Kiệt", "PGD Quận 10", "PGD Chợ Thiếc", "CN Sài Gòn", "PGD Bình Thạnh", "PGD Bà Chiểu", "PGD Hoàng Việt", "PGD Lê Thị Riêng", "CN Bắc Sài Gòn", "PGD Hóc Môn", "PGD Tân Quy", "PGD Tây Bắc Củ Chi", "CN Cần Thơ", "PGD An Nghiệp", "PGD Bình Thủy", "PGD Ninh Kiều", "PGD Thốt Nốt", "PGD Ô môn", "CN An Giang", "PGD Châu Phú", "PGD Châu Đốc", "PGD Tân Châu", "PGD Long Xuyên", "CN Bạc Liêu", "PGD Hoàng Văn Thụ", "PGD Hộ Phòng", "PGD Hòa Bình-Bạc Liêu", "CN Đồng Nai", "PGD Hố Nai", "PGD Biên Hòa", "PGD Trảng Dài", "CN Bình Dương", "PGD Lái Thiêu", "CN Phan Thiết", "PGD Bắc Phan Thiết", "Trụ Sở chính"];
+// === DỮ LIỆU ĐƠN VỊ & CẤU TRÚC TIÊU CHÍ CHUẨN (ĐỒNG BỘ THEO BẢNG THÔNG TIN ĐVKD) ===
+const defaultUnitList = ["CN Hà Đông", "PGD Văn Quán", "PGD Tây Hà Nội", "CN Hải Phòng", "PGD Lê Chân", "PGD Thủy Nguyên", "CN Bắc Ninh", "PGD Từ Sơn", "PGD Lương Tài", "CN Quảng Ninh", "CN Quảng Ngãi", "PGD Bình Sơn", "PGD Đức Phổ", "PGD Thạch Trụ", "PGD Lê Trung Đình", "PGD Sơn Tịnh", "CN Hà Nội", "PGD Đông Đô", "PGD Tràng An", "PGD Long Biên", "PGD Tây Hồ", "PGD Trung Tâm", "CN Hoàng Mai", "PGD Vạn Xuân", "CN Cần Thơ", "PGD An Nghiệp", "PGD Bình Thủy", "PGD Ninh Kiều", "PGD Thốt Nốt", "PGD Ô Môn", "CN TP. HCM", "PGD Thủ Thiêm", "PGD Khánh Hội", "PGD Quận 7", "PGD Quận 9", "PGD Nam Sài Gòn", "CN Sài Gòn", "PGD Bình Thạnh", "PGD Bà Chiểu", "PGD Hoàng Việt", "PGD Lê Thị Riêng", "CN Phan Thiết", "PGD Bắc Phan Thiết", "CN Đồng Nai", "PGD Hố Nai", "PGD Biên Hòa", "PGD Trảng Dài", "CN Chợ Lớn", "PGD Hòa Bình", "PGD Phùng Hưng", "PGD Hồng Bàng", "PGD Phú Lâm", "PGD Quận 8", "CN Bắc Sài Gòn", "PGD Hóc Môn", "PGD Tân Quy", "PGD Tây Bắc Củ Chi", "CN Bình Dương", "PGD Lái Thiêu", "CN An Giang", "PGD Châu Phú", "PGD Châu Đốc", "PGD Tân Châu", "PGD Long Xuyên", "PGD Cầu Giấy", "CN Thăng Long", "PGD Phan Đình Phùng", "CN Hội An", "PGD Điện Bàn", "PGD Thăng Bình", "PGD Tam Kỳ", "PGD Núi Thành", "PGD Duy Xuyên", "CN Đà Nẵng", "PGD TT Thương Nghiệp", "PGD Sơn Trà", "PGD An Hải", "PGD Trưng Nữ Vương", "PGD Trần Cao Vân", "PGD Thanh Khê", "PGD Hải Châu", "CN Quy Nhơn", "PGD An Nhơn", "CN Buôn Ma Thuột", "CN Tân Bình", "PGD Tân Phú", "PGD Trường Chinh", "PGD Tân Sơn Nhất", "PGD Gò Vấp", "CN Lạc Long Quân", "PGD Chợ Thiếc", "PGD Bình Tân", "PGD Lý Thường Kiệt", "PGD Quận 10", "CN Bạc Liêu", "PGD Hoàng Văn Thụ", "PGD Hộ Phòng", "Trụ Sở chính"];
+
+const defaultUnitMetaMap = {
+    "CN Hà Đông": { code: "520", parentCode: "520", parentName: "CN Hà Đông" },
+    "PGD Văn Quán": { code: "506", parentCode: "520", parentName: "CN Hà Đông" },
+    "PGD Tây Hà Nội": { code: "507", parentCode: "520", parentName: "CN Hà Đông" },
+    "CN Hải Phòng": { code: "720", parentCode: "720", parentName: "CN Hải Phòng" },
+    "PGD Lê Chân": { code: "721", parentCode: "720", parentName: "CN Hải Phòng" },
+    "PGD Thủy Nguyên": { code: "722", parentCode: "720", parentName: "CN Hải Phòng" },
+    "CN Bắc Ninh": { code: "710", parentCode: "710", parentName: "CN Bắc Ninh" },
+    "PGD Từ Sơn": { code: "711", parentCode: "710", parentName: "CN Bắc Ninh" },
+    "PGD Lương Tài": { code: "712", parentCode: "710", parentName: "CN Bắc Ninh" },
+    "CN Quảng Ninh": { code: "700", parentCode: "700", parentName: "CN Quảng Ninh" },
+    "CN Quảng Ngãi": { code: "180", parentCode: "180", parentName: "CN Quảng Ngãi" },
+    "PGD Bình Sơn": { code: "181", parentCode: "180", parentName: "CN Quảng Ngãi" },
+    "PGD Đức Phổ": { code: "182", parentCode: "180", parentName: "CN Quảng Ngãi" },
+    "PGD Thạch Trụ": { code: "183", parentCode: "180", parentName: "CN Quảng Ngãi" },
+    "PGD Lê Trung Đình": { code: "184", parentCode: "180", parentName: "CN Quảng Ngãi" },
+    "PGD Sơn Tịnh": { code: "185", parentCode: "180", parentName: "CN Quảng Ngãi" },
+    "CN Hà Nội": { code: "500", parentCode: "500", parentName: "CN Hà Nội" },
+    "PGD Đông Đô": { code: "501", parentCode: "500", parentName: "CN Hà Nội" },
+    "PGD Tràng An": { code: "502", parentCode: "500", parentName: "CN Hà Nội" },
+    "PGD Long Biên": { code: "505", parentCode: "500", parentName: "CN Hà Nội" },
+    "PGD Tây Hồ": { code: "508", parentCode: "500", parentName: "CN Hà Nội" },
+    "PGD Trung Tâm": { code: "509", parentCode: "500", parentName: "CN Hà Nội" },
+    "CN Hoàng Mai": { code: "540", parentCode: "540", parentName: "CN Hoàng Mai" },
+    "PGD Vạn Xuân": { code: "504", parentCode: "540", parentName: "CN Hoàng Mai" },
+    "CN Cần Thơ": { code: "400", parentCode: "400", parentName: "CN Cần Thơ" },
+    "PGD An Nghiệp": { code: "401", parentCode: "400", parentName: "CN Cần Thơ" },
+    "PGD Bình Thủy": { code: "402", parentCode: "400", parentName: "CN Cần Thơ" },
+    "PGD Ninh Kiều": { code: "404", parentCode: "400", parentName: "CN Cần Thơ" },
+    "PGD Thốt Nốt": { code: "405", parentCode: "400", parentName: "CN Cần Thơ" },
+    "PGD Ô Môn": { code: "407", parentCode: "400", parentName: "CN Cần Thơ" },
+    "CN TP. HCM": { code: "20", parentCode: "20", parentName: "CN TP. HCM" },
+    "PGD Thủ Thiêm": { code: "337", parentCode: "20", parentName: "CN TP. HCM" },
+    "PGD Khánh Hội": { code: "312", parentCode: "20", parentName: "CN TP. HCM" },
+    "PGD Quận 7": { code: "303", parentCode: "20", parentName: "CN TP. HCM" },
+    "PGD Quận 9": { code: "304", parentCode: "20", parentName: "CN TP. HCM" },
+    "PGD Nam Sài Gòn": { code: "335", parentCode: "20", parentName: "CN TP. HCM" },
+    "CN Sài Gòn": { code: "330", parentCode: "330", parentName: "CN Sài Gòn" },
+    "PGD Bình Thạnh": { code: "333", parentCode: "330", parentName: "CN Sài Gòn" },
+    "PGD Bà Chiểu": { code: "331", parentCode: "330", parentName: "CN Sài Gòn" },
+    "PGD Hoàng Việt": { code: "332", parentCode: "330", parentName: "CN Sài Gòn" },
+    "PGD Lê Thị Riêng": { code: "336", parentCode: "330", parentName: "CN Sài Gòn" },
+    "CN Phan Thiết": { code: "220", parentCode: "220", parentName: "CN Phan Thiết" },
+    "PGD Bắc Phan Thiết": { code: "221", parentCode: "220", parentName: "CN Phan Thiết" },
+    "CN Đồng Nai": { code: "200", parentCode: "200", parentName: "CN Đồng Nai" },
+    "PGD Hố Nai": { code: "202", parentCode: "200", parentName: "CN Đồng Nai" },
+    "PGD Biên Hòa": { code: "203", parentCode: "200", parentName: "CN Đồng Nai" },
+    "PGD Trảng Dài": { code: "204", parentCode: "200", parentName: "CN Đồng Nai" },
+    "CN Chợ Lớn": { code: "300", parentCode: "300", parentName: "CN Chợ Lớn" },
+    "PGD Hòa Bình": { code: "307", parentCode: "300", parentName: "CN Chợ Lớn" },
+    "PGD Phùng Hưng": { code: "301", parentCode: "300", parentName: "CN Chợ Lớn" },
+    "PGD Hồng Bàng": { code: "302", parentCode: "300", parentName: "CN Chợ Lớn" },
+    "PGD Phú Lâm": { code: "305", parentCode: "300", parentName: "CN Chợ Lớn" },
+    "PGD Quận 8": { code: "306", parentCode: "300", parentName: "CN Chợ Lớn" },
+    "CN Bắc Sài Gòn": { code: "340", parentCode: "340", parentName: "CN Bắc Sài Gòn" },
+    "PGD Hóc Môn": { code: "341", parentCode: "340", parentName: "CN Bắc Sài Gòn" },
+    "PGD Tân Quy": { code: "342", parentCode: "340", parentName: "CN Bắc Sài Gòn" },
+    "PGD Tây Bắc Củ Chi": { code: "343", parentCode: "340", parentName: "CN Bắc Sài Gòn" },
+    "CN Bình Dương": { code: "210", parentCode: "210", parentName: "CN Bình Dương" },
+    "PGD Lái Thiêu": { code: "211", parentCode: "210", parentName: "CN Bình Dương" },
+    "CN An Giang": { code: "410", parentCode: "410", parentName: "CN An Giang" },
+    "PGD Châu Phú": { code: "412", parentCode: "410", parentName: "CN An Giang" },
+    "PGD Châu Đốc": { code: "413", parentCode: "410", parentName: "CN An Giang" },
+    "PGD Tân Châu": { code: "414", parentCode: "410", parentName: "CN An Giang" },
+    "PGD Long Xuyên": { code: "415", parentCode: "410", parentName: "CN An Giang" },
+    "PGD Cầu Giấy": { code: "510", parentCode: "500", parentName: "CN Thăng Long" },
+    "CN Thăng Long": { code: "530", parentCode: "530", parentName: "CN Thăng Long" },
+    "PGD Phan Đình Phùng": { code: "503", parentCode: "530", parentName: "CN Thăng Long" },
+    "CN Hội An": { code: "160", parentCode: "160", parentName: "CN Hội An" },
+    "PGD Điện Bàn": { code: "161", parentCode: "160", parentName: "CN Hội An" },
+    "PGD Thăng Bình": { code: "162", parentCode: "160", parentName: "CN Hội An" },
+    "PGD Tam Kỳ": { code: "163", parentCode: "160", parentName: "CN Hội An" },
+    "PGD Núi Thành": { code: "166", parentCode: "160", parentName: "CN Hội An" },
+    "PGD Duy Xuyên": { code: "165", parentCode: "160", parentName: "CN Hội An" },
+    "CN Đà Nẵng": { code: "150", parentCode: "150", parentName: "CN Đà Nẵng" },
+    "PGD TT Thương Nghiệp": { code: "151", parentCode: "150", parentName: "CN Đà Nẵng" },
+    "PGD Sơn Trà": { code: "152", parentCode: "150", parentName: "CN Đà Nẵng" },
+    "PGD An Hải": { code: "153", parentCode: "150", parentName: "CN Đà Nẵng" },
+    "PGD Trưng Nữ Vương": { code: "154", parentCode: "150", parentName: "CN Đà Nẵng" },
+    "PGD Trần Cao Vân": { code: "155", parentCode: "150", parentName: "CN Đà Nẵng" },
+    "PGD Thanh Khê": { code: "156", parentCode: "150", parentName: "CN Đà Nẵng" },
+    "PGD Hải Châu": { code: "157", parentCode: "150", parentName: "CN Đà Nẵng" },
+    "CN Quy Nhơn": { code: "190", parentCode: "190", parentName: "CN Quy Nhơn" },
+    "PGD An Nhơn": { code: "191", parentCode: "190", parentName: "CN Quy Nhơn" },
+    "CN Buôn Ma Thuột": { code: "600", parentCode: "600", parentName: "CN Buôn Ma Thuột" },
+    "CN Tân Bình": { code: "320", parentCode: "320", parentName: "CN Tân Bình" },
+    "PGD Tân Phú": { code: "321", parentCode: "320", parentName: "CN Tân Bình" },
+    "PGD Trường Chinh": { code: "322", parentCode: "320", parentName: "CN Tân Bình" },
+    "PGD Tân Sơn Nhất": { code: "323", parentCode: "320", parentName: "CN Tân Bình" },
+    "PGD Gò Vấp": { code: "325", parentCode: "320", parentName: "CN Tân Bình" },
+    "CN Lạc Long Quân": { code: "310", parentCode: "310", parentName: "CN Lạc Long Quân" },
+    "PGD Chợ Thiếc": { code: "311", parentCode: "310", parentName: "CN Lạc Long Quân" },
+    "PGD Bình Tân": { code: "313", parentCode: "310", parentName: "CN Lạc Long Quân" },
+    "PGD Lý Thường Kiệt": { code: "324", parentCode: "310", parentName: "CN Lạc Long Quân" },
+    "PGD Quận 10": { code: "334", parentCode: "310", parentName: "CN Lạc Long Quân" },
+    "CN Bạc Liêu": { code: "420", parentCode: "420", parentName: "CN Bạc Liêu" },
+    "PGD Hoàng Văn Thụ": { code: "421", parentCode: "420", parentName: "CN Bạc Liêu" },
+    "PGD Hộ Phòng": { code: "422", parentCode: "420", parentName: "CN Bạc Liêu" }
+};
+
+// Ánh xạ tên ĐVKD kiểu cũ để các phiếu đã lưu trong Giỏ hồ sơ / Bản nháp cũ vẫn tự tra đúng Mã Đơn vị
+const legacyUnitCodeAliases = {
+    "cn tp ho chi minh": "20",
+    "pgd dt long bien": "505",
+    "pgd dt nam sai gon": "335",
+    "pgd dt phan dinh phung": "503",
+    "pgd dt tay ha noi": "507",
+    "pgd trung tam thuong mai": "151",
+    "pgd hoa binh-cho lon": "307",
+    "pgd o mon": "407"
+};
+
+let _normalizedUnitMetaLookup = null;
+function _ensureUnitMetaLookup() {
+    if (_normalizedUnitMetaLookup) return _normalizedUnitMetaLookup;
+    _normalizedUnitMetaLookup = {};
+    const normKey = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+    Object.keys(defaultUnitMetaMap).forEach(name => {
+        _normalizedUnitMetaLookup[normKey(name)] = defaultUnitMetaMap[name];
+    });
+    return _normalizedUnitMetaLookup;
+}
+
+function getUnitCodeByName(unitName) {
+    const clean = String(unitName || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return '';
+    // 1. Ưu tiên mã do Admin khai báo bổ sung (lưu trong systemSettings.unitCodeOverrides)
+    if (typeof systemSettings !== 'undefined' && systemSettings && systemSettings.unitCodeOverrides && typeof systemSettings.unitCodeOverrides === 'object') {
+        if (systemSettings.unitCodeOverrides[clean]) return String(systemSettings.unitCodeOverrides[clean]).trim();
+        const low = clean.toLowerCase();
+        const foundCustomKey = Object.keys(systemSettings.unitCodeOverrides).find(k => k.toLowerCase() === low);
+        if (foundCustomKey && systemSettings.unitCodeOverrides[foundCustomKey]) {
+            return String(systemSettings.unitCodeOverrides[foundCustomKey]).trim();
+        }
+    }
+    // 2. Tra bảng chuẩn theo đúng tên hoặc tên chuẩn hóa không dấu
+    if (defaultUnitMetaMap[clean]) return defaultUnitMetaMap[clean].code;
+    const norm = clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+    const lookup = _ensureUnitMetaLookup();
+    if (lookup[norm]) return lookup[norm].code;
+    // 3. Tra bảng ánh xạ tên ĐVKD kiểu cũ (tương thích ngược phiếu cũ)
+    if (legacyUnitCodeAliases[norm]) return legacyUnitCodeAliases[norm];
+    // 4. Trích xuất nếu người dùng tự nhập dạng [500] hoặc 500 - ...
+    const mBracket = clean.match(/\[([A-Za-z0-9._-]{2,15})\]/);
+    if (mBracket) return mBracket[1];
+    const mPrefix = clean.match(/^([0-9]{2,6})\s*[-–]/);
+    if (mPrefix) return mPrefix[1];
+    return '';
+}
+
+function getUnitMetaByName(unitName) {
+    const clean = String(unitName || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return null;
+    if (defaultUnitMetaMap[clean]) return defaultUnitMetaMap[clean];
+    const norm = clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+    const lookup = _ensureUnitMetaLookup();
+    if (lookup[norm]) return lookup[norm];
+    const code = getUnitCodeByName(clean);
+    return code ? { code, parentCode: '', parentName: '' } : null;
+}
+
+function buildUnitDatalistOptionsHtml(list) {
+    return (Array.isArray(list) ? list : []).map(u => {
+        const code = getUnitCodeByName(u);
+        const safeU = (typeof escapeAttr === 'function') ? escapeAttr(u) : String(u).replace(/"/g, '&quot;');
+        const label = code ? `Mã ${code} — ${safeU}` : safeU;
+        return `<option value="${safeU}" label="${label}"></option>`;
+    }).join('');
+}
+
 let unitList = [...defaultUnitList];
 
 // === HỆ THỐNG DỮ LIỆU USER, PHÂN QUYỀN (RBAC) & TIÊU CHUẨN ĐỘNG ===

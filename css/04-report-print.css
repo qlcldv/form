@@ -483,13 +483,141 @@
 .summary-board th { background-color: #e2e8f0 !important; color: #000; font-size: 11pt; text-transform: uppercase; font-weight: bold; }
 .val-highlight { font-size: 15pt; font-weight: bold; display: block; margin-top: 2px; color: #000 !important; }
 
-.sec-overview-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 11pt; }
-.sec-overview-table th, .sec-overview-table td { border: 1px solid #000; padding: 6px 8px; word-break: normal; overflow-wrap: break-word; }
+.sec-overview-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 10.5pt; table-layout: fixed; }
+.sec-overview-table th, .sec-overview-table td { border: 1px solid #000; padding: 5px 7px; vertical-align: middle; color: #000; word-break: normal; overflow-wrap: break-word; }
 .sec-overview-table th { background-color: #f1f5f9 !important; font-weight: bold; text-align: center; }
+.sec-overview-table tr.pl02-zone-row td { background-color: #f1f5f9 !important; font-weight: bold; text-align: left; }
 
-table.report-table { width: 100%; border-collapse: collapse; font-size: 11pt; margin-bottom: 12px; table-layout: fixed; }
+table.report-table { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin-bottom: 12px; table-layout: fixed; }
 table.report-table th, table.report-table td { border: 1px solid black; padding: 6px 7px; vertical-align: middle; color: #000; word-break: normal; overflow-wrap: break-word; hyphens: none; }
-table.report-table th { background-color: #e9ecef !important; text-align: center; font-weight: bold; }
+table.report-table th { background-color: #f1f5f9 !important; text-align: center; font-weight: bold; }
+table.report-table tr.pl02-group-row td { background-color: #f1f5f9 !important; font-weight: bold; text-align: left; font-size: 10.5pt; }
+
+/* === PHỤ LỤC 02 (PL02/QT.QLCL.08) — ĐỊNH DẠNG CHUẨN BIÊN BẢN ĐÁNH GIÁ CLDV TRỰC TIẾP === */
+.pl02-title-block {
+    text-align: center;
+    margin: 4px 0 12px 0;
+    color: #000;
+}
+.pl02-title-main {
+    font-size: 12.5pt;
+    font-weight: bold;
+    line-height: 1.38;
+    text-transform: uppercase;
+}
+.pl02-subtitle {
+    font-size: 11pt;
+    font-style: italic;
+    line-height: 1.35;
+    margin-top: 3px;
+}
+.pl02-meta-table {
+    width: 100%;
+    border: none;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+    font-size: 11.5pt;
+}
+.pl02-meta-table td {
+    border: none;
+    padding: 3px 6px 3px 0;
+    vertical-align: top;
+}
+.pl02-unit-code {
+    display: inline-block;
+    min-width: 90px;
+}
+.pl02-unit-code:empty::before {
+    content: "……………………";
+    font-weight: 400;
+    color: #475569;
+}
+.pl02-section {
+    margin-top: 10px;
+}
+.pl02-sec-heading {
+    font-size: 11.5pt;
+    font-weight: bold;
+    color: #000;
+    margin: 8px 0 5px 0;
+    line-height: 1.35;
+}
+.pl02-summary-list {
+    margin: 2px 0 10px 0;
+    padding: 0;
+    font-size: 11.5pt;
+    line-height: 1.5;
+}
+.pl02-summary-line {
+    margin: 2px 0;
+    padding-left: 14px;
+    text-indent: -10px;
+}
+.pl02-summary-sub {
+    margin: 2px 0;
+    padding-left: 28px;
+    text-indent: -12px;
+}
+.pl02-opinions-wrap {
+    margin-top: 10px;
+}
+.pl02-opinion-box {
+    font-style: italic;
+    margin: 3px 0 10px 0;
+    min-height: 30px;
+    border-bottom: 1px dotted #000;
+    padding: 3px 4px;
+    font-size: 11pt;
+}
+.pl02-sig-table {
+    width: 100%;
+    border: none;
+    border-collapse: collapse;
+    margin-top: 16px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+.pl02-sig-table td {
+    border: none;
+    width: 50%;
+    text-align: center;
+    vertical-align: top;
+    font-size: 11.5pt;
+}
+.pl02-rules-block {
+    margin-top: 18px;
+    font-style: italic;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    color: #000;
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+.pl02-rules-block p {
+    margin: 2px 0;
+    text-align: justify;
+}
+.pl02-rules-block .pl02-rule-bullet {
+    padding-left: 16px;
+    text-indent: -10px;
+}
+.pl02-rules-block .pl02-rule-sub {
+    padding-left: 30px;
+    text-indent: -12px;
+}
+.pl02-footer-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: 1px solid #000;
+    margin-top: 12px;
+    font-size: 9.5pt;
+    color: #000;
+}
+.pl02-footer-table td {
+    border: none;
+    padding: 4px 4px 0 0;
+    vertical-align: middle;
+}
 
 .text-center { text-align: center; }
 .text-left { text-align: left; }
@@ -814,7 +942,8 @@ table.report-table td:first-child {
     text-align: center;
 }
 .a4-print-footer-space {
-    height: 0;
+    height: auto;
+    padding-top: 8px;
 }
 
 @media print {
@@ -891,7 +1020,12 @@ table.report-table td:first-child {
         text-align: center !important;
     }
     .a4-print-footer-space {
-        height: 10mm !important;
+        height: auto !important;
+        padding: 3mm 0 8mm 0 !important;
+    }
+    .pl02-footer-table {
+        margin-top: 0 !important;
+        font-size: 9pt !important;
     }
     /* QUAN TRỌNG: Không khóa page-break trên hàng vỏ bọc ngoài để nội dung dàn nhiều trang mượt mà */
     .a4-print-shell > tbody > tr,
@@ -908,7 +1042,7 @@ table.report-table td:first-child {
     }
     .sec-overview-table, table.report-table {
         width: 100% !important;
-        font-size: 10pt !important;
+        font-size: 9.8pt !important;
         table-layout: fixed !important;
     }
     .paper.hide-report-images table.report-table {
@@ -917,7 +1051,7 @@ table.report-table td:first-child {
     }
     table.report-table th, table.report-table td,
     .sec-overview-table th, .sec-overview-table td {
-        padding: 5px 6px !important;
+        padding: 4.5px 6px !important;
         word-break: normal !important;
         overflow-wrap: break-word !important;
     }
@@ -981,8 +1115,8 @@ table.report-table td:first-child {
     table.report-table td, table.report-table th,
     .sec-overview-table td, .sec-overview-table th,
     .summary-board td, .summary-board th { page-break-inside: avoid !important; break-inside: avoid !important; }
-    h4 { page-break-after: avoid !important; break-after: avoid !important; margin-top: 12px; }
-    .signature-block, .signature-container { page-break-inside: avoid !important; break-inside: avoid !important; }
+    h4, .pl02-sec-heading { page-break-after: avoid !important; break-after: avoid !important; margin-top: 10px; }
+    .signature-block, .signature-container, .pl02-rules-block { page-break-inside: avoid !important; break-inside: avoid !important; }
     .editable-print-field:hover, .editable-print-field:focus { background: transparent !important; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
