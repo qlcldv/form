@@ -791,6 +791,8 @@ function togglePreviewOption(type, checked) {
     } else if (type === 'sec_overview') {
         const el = document.getElementById('print_sec_overview_wrap');
         if (el) el.style.display = checked ? 'block' : 'none';
+        const modeRow = document.getElementById('row_pl02_eval_mode');
+        if (modeRow) modeRow.style.display = checked ? '' : 'none';
         const expEl = document.getElementById('exp_opt_sec_overview');
         if (expEl) expEl.checked = checked;
     } else if (type === 'images') {
@@ -1323,6 +1325,320 @@ function syncPrintStaffFieldBack(staffIdx, field, rawText) {
     scheduleSaveDraft(350);
 }
 
+// =========================================================================
+// BỘ HÀM CHUẨN HÓA BIÊN BẢN THEO MẪU PHỤ LỤC 02 (PL02/QT.QLCL.08)
+// =========================================================================
+function syncPl02UnitTitle(rawUnit) {
+    const titleEl = document.getElementById('p_dvkd_title');
+    if (!titleEl) return;
+    const clean = String(rawUnit || '').replace(/^\.+|\.+$/g, '').trim();
+    titleEl.innerText = clean ? clean.toUpperCase() : '…………..';
+}
+
+function extractPl02UnitCodeHint(rawUnit) {
+    const s = String(rawUnit || '').trim();
+    if (!s) return '';
+    const mBracket = s.match(/\[([A-Za-z0-9._-]{2,15})\]/);
+    if (mBracket) return mBracket[1];
+    const mPrefix = s.match(/^([0-9]{2,6})\s*[-–]/);
+    if (mPrefix) return mPrefix[1];
+    return '';
+}
+
+function isPl02ImmediateFixedItem(err) {
+    if (!err) return false;
+    const dStr = String(err.date || '').trim().toLowerCase();
+    if (dStr.includes('khắc phục ngay') || dStr.includes('đã khắc phục') || dStr.includes('xử lý ngay')) {
+        return true;
+    }
+    const tagsArr = err.imgTags || (err.linkedCriteriaId && typeof inlineCriteriaImgTags !== 'undefined' && inlineCriteriaImgTags[err.linkedCriteriaId]) || [];
+    return Array.isArray(tagsArr) && tagsArr.some(t => t === 'Sau KP');
+}
+
+function computePl02ReportSummary(scoreMetrics, activeErrList, activeStaffList) {
+    const errs = Array.isArray(activeErrList) ? activeErrList : [];
+    const staffs = Array.isArray(activeStaffList) ? activeStaffList : [];
+    const fixedNow = errs.filter(isPl02ImmediateFixedItem).length;
+    const totalIssues = errs.length + staffs.length;
+    const trackingCount = Math.max(0, totalIssues - fixedNow);
+    const totalChecked = (scoreMetrics && (scoreMetrics.totalActiveRows || scoreMetrics.totalApplicable)) || 0;
+    const totalNA = (scoreMetrics && scoreMetrics.totalNA) || 0;
+    const totalDeductPoints = (scoreMetrics && scoreMetrics.totalDeductPoints) || 0;
+    const baseScore = (scoreMetrics && scoreMetrics.baseScore) || 100;
+    const remainingScore = (scoreMetrics && typeof scoreMetrics.remainingScore === 'number')
+        ? scoreMetrics.remainingScore
+        : Math.max(0, baseScore - totalDeductPoints);
+    return {
+        totalChecked,
+        totalNA,
+        totalIssues,
+        fixedNow,
+        trackingCount,
+        totalDeductPoints,
+        baseScore,
+        remainingScore
+    };
+}
+
+function formatPl02HandlingHtml(type, detail) {
+    if (type === 'Ghi nhận trừ điểm tuân thủ') {
+        const pts = detail ? escapeHtml(String(detail).replace(/^Trừ\s*/i, '')) : '1 điểm';
+        return `<b>Trừ điểm CLDV</b><br><span style="font-size:9.5pt;">(-${pts})</span>`;
+    }
+    if (type === 'Nhắc nhở (không trừ điểm)') {
+        const extra = detail ? `<br><span style="font-size:9.5pt;">(${escapeHtml(String(detail))})</span>` : '';
+        return `<b>Nhắc nhở</b>${extra}`;
+    }
+    if (type === 'Theo dõi') {
+        return `<b>Nhắc nhở</b><br><span style="font-size:9.5pt;">(Đang theo dõi)</span>`;
+    }
+    return escapeHtml(type || 'Nhắc nhở');
+}
+
+function formatPl02HandlingPdf(type, detail) {
+    if (type === 'Ghi nhận trừ điểm tuân thủ') {
+        const pts = sanitizePdfText(detail ? String(detail).replace(/^Trừ\s*/i, '') : '1 điểm');
+        return {
+            alignment: 'center',
+            stack: [
+                { text: 'Trừ điểm CLDV', bold: true },
+                { text: `(-${pts})`, fontSize: 8.6 }
+            ]
+        };
+    }
+    if (type === 'Nhắc nhở (không trừ điểm)') {
+        const stack = [{ text: 'Nhắc nhở', bold: true }];
+        if (detail) stack.push({ text: `(${sanitizePdfText(detail)})`, fontSize: 8.6 });
+        return { alignment: 'center', stack };
+    }
+    if (type === 'Theo dõi') {
+        return {
+            alignment: 'center',
+            stack: [
+                { text: 'Nhắc nhở', bold: true },
+                { text: '(Đang theo dõi)', fontSize: 8.6 }
+            ]
+        };
+    }
+    return { text: sanitizePdfText(type || 'Nhắc nhở'), alignment: 'center' };
+}
+
+function collectPl02DetailedCriteriaGroups(activeStaffList) {
+    const secNames = [
+        "1. Khu vực Tiền sảnh & Bảo vệ",
+        "2. Không gian chung & Tiếp đón Khách hàng",
+        "3. Khu vực Quầy giao dịch & Diện mạo tác phong",
+        "4. Khu vực phụ trợ (NVS, Phòng họp, Phòng máy chủ, Kho...)",
+        "5. Kiểm tra theo Chuyên đề trong kỳ"
+    ];
+    const groups = [];
+    let runningStt = 1;
+
+    ['sec1', 'sec2', 'sec3', 'sec4', 'sec5'].forEach((secId, idx) => {
+        if (typeof isZoneActiveForCurrentUser === 'function' && !isZoneActiveForCurrentUser(idx + 1)) {
+            return;
+        }
+        const stEl = document.getElementById(`${secId}_eval_status`);
+        const reasonVal = (document.getElementById(`${secId}_reason`)?.value || '').trim();
+        const zoneTitle = secNames[idx];
+
+        if (!stEl || stEl.value !== 'Yes') {
+            groups.push({
+                zoneTitle,
+                evaluated: false,
+                reason: reasonVal,
+                items: [{
+                    stt: runningStt++,
+                    name: zoneTitle,
+                    resultText: 'Không có',
+                    summaryText: reasonVal ? `Không đánh giá - Lý do: ${reasonVal}` : 'Không phát sinh đánh giá tại thời điểm kiểm tra.'
+                }]
+            });
+            return;
+        }
+
+        const container = document.getElementById(`${secId}_container`);
+        if (!container) return;
+
+        const items = [];
+        container.querySelectorAll('.val-storage').forEach(el => {
+            const val = el.value;
+            const rowId = el.getAttribute('data-id') || el.id.replace('s_', '');
+            const lblEl = document.getElementById('lbl_' + rowId);
+            const critName = (typeof extractCriteriaItemName === 'function')
+                ? extractCriteriaItemName(rowId, lblEl, true)
+                : ('Hạng mục ' + rowId.replace(/_/g, '.'));
+            const isNA = (typeof isCriterionNAValue === 'function')
+                ? isCriterionNAValue(val)
+                : (val === 'K.Áp dụng' || val === 'Không áp dụng' || val === 'Không có');
+
+            let resultText = 'Đạt';
+            let summaryText = 'Đạt quy chuẩn.';
+
+            if (isNA) {
+                resultText = 'Không có';
+                summaryText = 'Không phát sinh tại Đơn vị.';
+            } else if (val === 'Đang khắc phục') {
+                resultText = 'Đang xử lý';
+                const rawNote = (document.getElementById('inote_' + rowId)?.value || '').trim();
+                const linkedErr = Array.isArray(errorList) ? errorList.find(e => e.linkedCriteriaId === rowId) : null;
+                const noteTxt = rawNote || (linkedErr && linkedErr.actualIssue) || 'Đơn vị đang thực hiện khắc phục.';
+                const fixedTag = linkedErr && isPl02ImmediateFixedItem(linkedErr) ? ' (Đã khắc phục ngay)' : '';
+                summaryText = noteTxt + fixedTag;
+            } else if (val === 'Không đạt') {
+                resultText = 'Không đạt';
+                const rawNote = (document.getElementById('inote_' + rowId)?.value || '').trim();
+                const linkedErr = Array.isArray(errorList) ? errorList.find(e => e.linkedCriteriaId === rowId) : null;
+                const noteTxt = rawNote || (linkedErr && linkedErr.actualIssue) || 'Chưa đảm bảo quy chuẩn (chi tiết tại Mục III).';
+                const fixedTag = linkedErr && isPl02ImmediateFixedItem(linkedErr) ? ' (Đã khắc phục ngay)' : '';
+                summaryText = noteTxt + fixedTag;
+            } else {
+                const rawNote = (document.getElementById('inote_' + rowId)?.value || '').trim();
+                if (rawNote) summaryText = rawNote;
+            }
+
+            items.push({
+                stt: runningStt++,
+                id: rowId,
+                name: critName,
+                resultText,
+                summaryText
+            });
+        });
+
+        if (items.length > 0) {
+            groups.push({ zoneTitle, evaluated: true, reason: '', items });
+        }
+    });
+
+    const staffs = Array.isArray(activeStaffList) ? activeStaffList : [];
+    if (staffs.length > 0) {
+        const staffNamesSummary = staffs.map(st => `${st.name || 'CBNV'}: ${st.fault || 'Vi phạm quy chuẩn'}`).join('; ');
+        groups.push({
+            zoneTitle: '6. Diện mạo, Tác phong & Nghiệp vụ Nhân sự',
+            evaluated: true,
+            reason: '',
+            items: [{
+                stt: runningStt++,
+                name: 'Tuân thủ đồng phục, diện mạo & tác phong giao dịch của CBNV',
+                resultText: 'Không đạt',
+                summaryText: `Ghi nhận ${staffs.length} trường hợp: ${staffNamesSummary}`
+            }]
+        });
+    }
+
+    return groups;
+}
+
+function buildPl02EvalTableHtml(scoreMetrics, activeStaffList) {
+    const mode = document.getElementById('sel_pl02_eval_mode')?.value || 'detail';
+    let rowsHtml = '';
+
+    if (mode === 'summary') {
+        let stt = 1;
+        const secStats = (scoreMetrics && Array.isArray(scoreMetrics.secStats)) ? scoreMetrics.secStats : [];
+        secStats.forEach(s => {
+            if (!s.evaluated) {
+                rowsHtml += `<tr>
+                    <td class="text-center">${stt++}</td>
+                    <td><b>${escapeHtml(s.name)}</b></td>
+                    <td class="text-center"><i>Không có</i></td>
+                    <td><i>${s.reason ? 'Lý do: ' + escapeHtml(s.reason) : 'Không phát sinh đánh giá tại thời điểm kiểm tra.'}</i></td>
+                </tr>`;
+            } else if (s.fail > 0) {
+                const parts = [`${s.fail} tiêu chí chưa đạt`];
+                if (s.pending > 0) parts.push(`${s.pending} tiêu chí đang xử lý`);
+                rowsHtml += `<tr>
+                    <td class="text-center">${stt++}</td>
+                    <td><b>${escapeHtml(s.name)}</b></td>
+                    <td class="text-center"><b>Không đạt</b></td>
+                    <td>Ghi nhận ${parts.join(', ')}: <i>${escapeHtml((s.issueNames || []).join('; '))}</i> (Chi tiết tại Mục III).</td>
+                </tr>`;
+            } else if (s.pending > 0) {
+                rowsHtml += `<tr>
+                    <td class="text-center">${stt++}</td>
+                    <td><b>${escapeHtml(s.name)}</b></td>
+                    <td class="text-center"><b>Đang xử lý</b></td>
+                    <td>Ghi nhận ${s.pending} tiêu chí đang xử lý: <i>${escapeHtml((s.issueNames || []).join('; '))}</i> (Chi tiết tại Mục III).</td>
+                </tr>`;
+            } else {
+                rowsHtml += `<tr>
+                    <td class="text-center">${stt++}</td>
+                    <td><b>${escapeHtml(s.name)}</b></td>
+                    <td class="text-center"><b>Đạt</b></td>
+                    <td>Đảm bảo tốt các tiêu chuẩn về cơ sở vật chất, nhận diện thương hiệu và 5S theo quy định.</td>
+                </tr>`;
+            }
+        });
+        if (Array.isArray(activeStaffList) && activeStaffList.length > 0) {
+            rowsHtml += `<tr>
+                <td class="text-center">${stt++}</td>
+                <td><b>6. Diện mạo, Tác phong &amp; Nghiệp vụ Nhân sự</b></td>
+                <td class="text-center"><b>Không đạt</b></td>
+                <td>Ghi nhận ${activeStaffList.length} trường hợp vi phạm đồng phục/tác phong (Chi tiết tại Mục III).</td>
+            </tr>`;
+        }
+    } else {
+        const groups = collectPl02DetailedCriteriaGroups(activeStaffList);
+        groups.forEach(g => {
+            rowsHtml += `<tr class="pl02-zone-row"><td colspan="4">${escapeHtml(g.zoneTitle)}</td></tr>`;
+            g.items.forEach(it => {
+                const isBoldRes = it.resultText === 'Không đạt' || it.resultText === 'Đang xử lý';
+                rowsHtml += `<tr>
+                    <td class="text-center">${it.stt}</td>
+                    <td>${escapeHtml(it.name)}</td>
+                    <td class="text-center">${isBoldRes ? `<b>${escapeHtml(it.resultText)}</b>` : escapeHtml(it.resultText)}</td>
+                    <td>${escapeHtml(it.summaryText)}</td>
+                </tr>`;
+            });
+        });
+    }
+
+    if (!rowsHtml) {
+        rowsHtml = `<tr><td colspan="4" class="text-center" style="font-style:italic;">Không có tiêu chí nào trong phạm vi đánh giá.</td></tr>`;
+    }
+
+    return `
+        <div class="pl02-sec-heading">II. Nội dung đánh giá</div>
+        <table class="sec-overview-table">
+            <thead>
+                <tr>
+                    <th style="width: 7%;">STT</th>
+                    <th style="width: 28%;">Tiêu chí đánh giá</th>
+                    <th style="width: 25%;">Kết quả đánh giá<br><span style="font-weight:normal; font-size:9.5pt;">(Đạt/Đang xử lý/Không đạt/Không có)</span></th>
+                    <th style="width: 40%;">Tóm tắt hiện trạng ghi nhận</th>
+                </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+        </table>
+    `;
+}
+
+function changePl02EvalTableMode() {
+    const wrap = document.getElementById('print_sec_overview_wrap');
+    if (!wrap) return;
+    const scoreMetrics = calculateScoreMetrics();
+    const isStaffEval = (Array.isArray(staffList) && staffList.length > 0)
+        || (document.getElementById('staff_eval_status')?.value === 'Yes');
+    const activeStaffList = isStaffEval ? staffList : [];
+    wrap.innerHTML = buildPl02EvalTableHtml(scoreMetrics, activeStaffList);
+    updateA4MobileScale();
+}
+
+function buildPl02RulesHtml(baseScore = 100) {
+    return `
+        <p>Quy tắc:</p>
+        <p>Lỗi vi phạm được định nghĩa là những nội dung của tiêu chí không đúng với quy định của VAB trong từng thời kỳ. Tùy tình hình thực tế nội dung vi phạm, nhân sự đánh giá có thể lựa chọn một trong hai hình thức xử lý tại cột “Hình thức xử lý”:</p>
+        <p class="pl02-rule-bullet">- <b>Nhắc nhở</b>: Nhân sự đánh giá chỉ nhắc nhở đơn vị khắc phục, không trừ điểm CLDV</p>
+        <p class="pl02-rule-bullet">- <b>Trừ điểm CLDV</b>: Nhân sự thực hiện trừ điểm CLDV</p>
+        <p class="pl02-rule-bullet">- Nguyên tắc Trừ điểm CLDV:</p>
+        <p class="pl02-rule-sub">+ Mỗi lỗi vi phạm bị trừ 01 điểm CLDV, không giới hạn điểm trừ ở mỗi nội dung vi phạm.</p>
+        <p class="pl02-rule-sub">+ Đối với lỗi Cơ sở vật chất: Cùng 01 nội dung vi phạm nhưng xảy ra ở những khu vực khác nhau thì được tính là những lỗi vi phạm khác nhau (VD: Lỗi tường nhà bị ố vàng xảy ra ở sảnh giao dịch và phía trước Đơn vị thì được tính là 02 lỗi vi phạm)</p>
+        <p class="pl02-rule-sub">+ Đối với lỗi lặp lại lần thứ <b>n</b> trong kỳ đánh giá, điểm trừ lần thứ <b>n</b> được tính như sau: <b>1*n</b> (lỗi lặp lại là những lỗi cùng 01 nội dung vi phạm nhưng xảy ra tại các ngày/các khu vực/các Khách hàng khác nhau trong kỳ đánh giá).</p>
+        <p class="pl02-rule-bullet">- Điểm đánh giá CLDV = ${baseScore} – tổng điểm trừ CLDV.</p>
+    `;
+}
+
 function openPreview(skipUnitCheck = false, options = {}) {
     if (currentUser && currentUser.role !== 'admin' && currentUser.perms && currentUser.perms.printPdf === false) {
         showToast("⛔ Tài khoản của bạn chưa được cấp quyền Xuất biên bản PDF!");
@@ -1382,17 +1698,26 @@ function openPreview(skipUnitCheck = false, options = {}) {
         }
     }
 
-    document.getElementById('p_dvkd').innerText = document.getElementById('inp_dvkd').value || "....................................................";
+    const rawUnitVal = document.getElementById('inp_dvkd').value.trim();
+    document.getElementById('p_dvkd').innerText = rawUnitVal || "……………………………";
+    syncPl02UnitTitle(rawUnitVal);
+
+    const unitCodeEl = document.getElementById('p_unit_code');
+    if (unitCodeEl && unitCodeEl.getAttribute('data-unit-for') !== rawUnitVal) {
+        unitCodeEl.innerText = extractPl02UnitCodeHint(rawUnitVal);
+        unitCodeEl.setAttribute('data-unit-for', rawUnitVal);
+    }
+
     let d = document.getElementById('inp_date').value;
     document.getElementById('p_date').innerText = d ? d.split('-').reverse().join('/') : "...../...../2026";
     let user = document.getElementById('inp_user').value;
-    document.getElementById('p_user').innerText = user || "....................................................";
+    document.getElementById('p_user').innerText = user || "……………………………";
     document.getElementById('signer_name').innerText = user || "";
     
     document.getElementById('p_evaluator').innerText = document.getElementById('inp_evaluator').value || "";
     document.getElementById('p_manager').innerText = document.getElementById('inp_manager').value || "";
 
-    const curUnit = document.getElementById('inp_dvkd').value.trim();
+    const curUnit = rawUnitVal;
     const dir = getUnitDirectory();
     const expMgrVal = (document.getElementById('exp_mgr_signer_name')?.value || '').trim();
     const savedMgrName = expMgrVal || ((curUnit && dir.managers[curUnit]) ? dir.managers[curUnit] : "");
@@ -1408,181 +1733,171 @@ function openPreview(skipUnitCheck = false, options = {}) {
         renderSignatureBoxesOnPreview();
     }
 
-    const scoreMetrics = calculateScoreMetrics();
-    document.getElementById('p_rank_label').innerText = scoreMetrics.rankLabel;
-
-    let summaryBoard = `
-        <table class="summary-board">
-            <thead><tr><th colspan="4">TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CHẤT LƯỢNG DỊCH VỤ</th></tr></thead>
-            <tbody>
-                <tr>
-                    <td width="26%">Điểm CLDV Đạt Được<span class="val-highlight">${scoreMetrics.remainingScore} / ${scoreMetrics.baseScore}</span><small style="font-size:9.5pt;">(Thang điểm chuẩn: ${scoreMetrics.baseScore} điểm)</small></td>
-                    <td width="24%">Tổng Điểm Trừ Tuân Thủ<span class="val-highlight">-${scoreMetrics.totalDeductPoints} điểm</span><small style="font-size:9.5pt;">(${scoreMetrics.failDeductCount} hạng mục trừ điểm)</small></td>
-                    <td width="25%">Hạng Mục Nhắc Nhở<span class="val-highlight">${scoreMetrics.failRemindCount} mục</span><small style="font-size:9.5pt;">(Nhắc nhở khắc phục, chưa trừ điểm)</small></td>
-                    <td width="25%">Đang Xử Lý / Theo Dõi<span class="val-highlight">${scoreMetrics.followUpCount} mục</span><small style="font-size:9.5pt;">(Theo dõi tiến độ hoàn thành)</small></td>
-                </tr>
-            </tbody>
-        </table>
-    `;
-    document.getElementById('print_summary_board').innerHTML = summaryBoard;
-
-    let secOverviewHtml = `
-        <table class="sec-overview-table">
-            <thead>
-                <tr>
-                    <th width="36%" class="text-left">Khu vực / Nội dung kiểm tra</th>
-                    <th width="22%">Đánh giá chung</th>
-                    <th class="text-left">Tóm tắt hiện trạng ghi nhận tại Đơn vị</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${scoreMetrics.secStats.map(s => {
-                    if (!s.evaluated) {
-                        return `<tr>
-                            <td><b>${escapeHtml(s.name)}</b></td>
-                            <td class="text-center"><i>Không đánh giá</i></td>
-                            <td><i>${s.reason ? 'Lý do: ' + escapeHtml(s.reason) : 'Không phát sinh đánh giá tại thời điểm kiểm tra.'}</i></td>
-                        </tr>`;
-                    }
-                    const totalIssues = s.fail + s.pending;
-                    if (totalIssues === 0) {
-                        return `<tr>
-                            <td><b>${escapeHtml(s.name)}</b></td>
-                            <td class="text-center"><b>✔ Đạt quy chuẩn</b></td>
-                            <td>Đảm bảo tốt các yêu cầu về cơ sở vật chất, nhận diện thương hiệu và 5S theo quy định.</td>
-                        </tr>`;
-                    }
-                    let statusText = [];
-                    if (s.fail > 0) statusText.push(`${s.fail} mục chưa đạt`);
-                    if (s.pending > 0) statusText.push(`${s.pending} mục đang xử lý`);
-                    return `<tr>
-                        <td><b>${escapeHtml(s.name)}</b></td>
-                        <td class="text-center"><b>⚠ Cần khắc phục (${totalIssues})</b></td>
-                        <td>Ghi nhận ${statusText.join(', ')}: <i>${escapeHtml(s.issueNames.join('; '))}</i> (Chi tiết đối chiếu tại Mục I).</td>
-                    </tr>`;
-                }).join('')}
-            </tbody>
-        </table>
-    `;
-    document.getElementById('print_sec_overview_wrap').innerHTML = secOverviewHtml;
-
     const checkEval = (id) => {
         const el = document.getElementById(id);
         return el ? (el.value === 'Yes') : true;
     };
-    const setupTable = (isEval, reasonId, tableId, noneId, dataList, renderFn, colCount = 6, emptyMsg = "Không có ghi nhận tồn tại.") => {
-        const tbl = document.getElementById(tableId);
-        const noneDiv = document.getElementById(noneId);
-        const reason = document.getElementById(reasonId)?.value || '';
-        if (!isEval) {
-            tbl.style.display = 'none';
-            noneDiv.style.display = 'block';
-            noneDiv.innerHTML = `(Không có phát sinh / Không thực hiện đánh giá)${reason ? ` - Lý do: ${escapeHtml(reason)}` : ''}`;
-        } else {
-            tbl.style.display = 'table';
-            noneDiv.style.display = 'none';
-            document.getElementById(tableId.replace('table', 'body')).innerHTML = dataList.length === 0
-                ? `<tr><td colspan="${colCount}" class="text-center" style="padding:10px; font-style:italic;">${emptyMsg}</td></tr>`
-                : dataList.map(renderFn).join('');
-        }
-    };
-
-    const activeErrList = getActiveErrorList();
-
-    setupTable(checkEval('csvc_eval_status'), 'csvc_reason', 'print_error_table', 'print_error_none', activeErrList, (e, i) => {
-        const origIdx = errorList.indexOf(e);
-        let formattedType = escapeHtml(e.type || '');
-        if (e.type === 'Ghi nhận trừ điểm tuân thủ' && e.detail) {
-            let pts = escapeHtml(e.detail.replace('Trừ ', ''));
-            formattedType = `Trừ <b>${pts}</b> tuân thủ`;
-        } else if (e.type === 'Nhắc nhở (không trừ điểm)' && e.detail) {
-            formattedType = `Nhắc nhở <b>${escapeHtml(e.detail.toLowerCase())}</b>`;
-        } else if (e.type === 'Theo dõi') {
-            formattedType = `<b>Theo dõi khắc phục</b>`;
-        }
-
-        const stdReq = e.stdSpec || (e.linkedCriteriaId ? getCriteriaStandardRequirement(e.linkedCriteriaId) : '');
-        const areaName = e.areaTitle || (e.linkedCriteriaId ? getAreaTitleForCriteria(e.linkedCriteriaId) : '');
-        const itemTitle = e.itemTitle || '';
-
-        let contentCellHtml = '';
-        if (itemTitle) {
-            const rawNote = (document.getElementById('inote_' + e.linkedCriteriaId)?.value || '').trim();
-            const displayActual = rawNote || e.actualIssue || 'Chưa đảm bảo đúng quy chuẩn';
-            contentCellHtml = `
-                <div>
-                    ${areaName ? `<div style="font-size:9.5pt; color:#334155; text-transform:uppercase; font-weight:bold;">▪ ${escapeHtml(areaName)}</div>` : ''}
-                    <div style="margin-top:2px;"><b>Hạng mục: ${escapeHtml(itemTitle)}</b></div>
-                    <div style="margin-top:3px;"><b>Thực tế ghi nhận:</b> <span contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)">${escapeHtml(displayActual)}</span></div>
-                </div>
-                ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)"><b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
-            `;
-        } else {
-            contentCellHtml = `
-                <div contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'desc', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'desc', this.innerText)">${escapeHtml(e.desc || '')}</div>
-                ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)"><b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
-            `;
-        }
-
-        let solutionCell = `<div contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'solution', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'solution', this.innerText)">${escapeHtml(e.solution || '-')}</div>`;
-        if (e.date) {
-            solutionCell += `<div style="margin-top:6px; font-size:10pt; border-top:1px dashed #cbd5e1; padding-top:4px;">Thời hạn/Trạng thái: <b contenteditable="true" class="editable-print-field deadline-nowrap" oninput="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)">${escapeHtml(e.date)}</b></div>`;
-        }
-        const imgsArr = e.imgs || [];
-        const tagsArr = e.imgTags || (e.linkedCriteriaId && inlineCriteriaImgTags[e.linkedCriteriaId]) || [];
-        const hasAfterTag = tagsArr.some(t => t === 'Sau KP');
-        const gridClass = imgsArr.length === 1 ? 'print-img-grid single-img' : 'print-img-grid';
-        const safeErrImgCap = escJsInAttr(`Hình ảnh thực tế Mục ${i + 1}`);
-        const imgsHtml = imgsArr.length > 0
-            ? `<div class="${gridClass}">${imgsArr.map((img, idxImg) => {
-                const tag = tagsArr[idxImg];
-                const badgeHtml = (hasAfterTag || e.date === 'Khắc phục ngay trong ngày') && tag
-                    ? `<div style="font-size:8.5pt; font-weight:bold; color:${tag === 'Sau KP' ? '#047857' : '#b91c1c'}; margin-bottom:2px;">[${escapeHtml(tag)}]</div>`
-                    : '';
-                return `<div style="display:inline-block; text-align:center;">${badgeHtml}<img src="${img}" class="img-print" onclick="openReportImageLightbox(this.src, '${safeErrImgCap}')"></div>`;
-            }).join('')}</div>`
-            : '-';
-
-        return `<tr>
-                    <td class="text-center">${i+1}</td>
-                    <td>${contentCellHtml}</td>
-                    <td class="text-center" style="color: #000;">${formattedType}</td>
-                    <td>${solutionCell}</td>
-                    <td class="text-center col-img-cell">${imgsHtml}</td>
-                </tr>`;
-    }, 5, "Toàn bộ các hạng mục Cơ sở vật chất, Nhận diện thương hiệu & 5S tại Đơn vị đều Đạt quy chuẩn.");
-
+    const isCsvcEval = checkEval('csvc_eval_status');
+    const activeErrList = isCsvcEval ? getActiveErrorList() : [];
     const shouldEvalStaff = staffList.length > 0 || checkEval('staff_eval_status');
-    setupTable(shouldEvalStaff, 'staff_reason', 'print_staff_table', 'print_staff_none', staffList, (e, i) => {
-        let formattedStaffLevel = escapeHtml(e.levelType || 'Nhắc nhở');
-        if (e.levelType === 'Ghi nhận trừ điểm tuân thủ' && e.levelDetail) {
-            formattedStaffLevel = `Trừ <b>${escapeHtml(e.levelDetail.replace('Trừ ', ''))}</b>`;
-        } else if (e.levelType === 'Nhắc nhở (không trừ điểm)' && e.levelDetail) {
-            formattedStaffLevel = `Nhắc nhở <b>${escapeHtml(e.levelDetail.toLowerCase())}</b>`;
-        } else if (e.levelType === 'Theo dõi') {
-            formattedStaffLevel = `<b>Theo dõi</b>`;
-        }
-        const safeCaption = escJsInAttr(e.name || 'Nhân sự');
-        return `
-        <tr>
-            <td class="text-center">${i+1}</td>
-            <td contenteditable="true" class="editable-print-field" oninput="syncPrintStaffFieldBack(${i}, 'name', this.innerText)" onblur="syncPrintStaffFieldBack(${i}, 'name', this.innerText)"><b>${escapeHtml(e.name || '')}</b></td>
-            <td class="text-center">${escapeHtml(e.code || '')}</td>
-            <td class="text-center">${escapeHtml(e.title || '')}</td>
-            <td contenteditable="true" class="editable-print-field" oninput="syncPrintStaffFieldBack(${i}, 'fault', this.innerText)" onblur="syncPrintStaffFieldBack(${i}, 'fault', this.innerText)">${escapeHtml(e.fault || '')}</td>
-            <td class="text-center">${formattedStaffLevel}</td>
-            <td class="text-center col-img-cell">
-                ${e.img ? `<div class="print-img-grid single-img"><img src="${e.img}" class="img-print" onclick="openReportImageLightbox(this.src, '${safeCaption}')"></div>` : '-'}
-            </td>
-        </tr>`;
-    }, 7, "Toàn bộ CBNV tại Đơn vị tuân thủ tốt quy định về đồng phục, diện mạo và tác phong giao dịch.");
+    const activeStaffList = shouldEvalStaff ? staffList : [];
 
+    const scoreMetrics = calculateScoreMetrics();
+    const rankEl = document.getElementById('p_rank_label');
+    if (rankEl) rankEl.innerText = scoreMetrics.rankLabel;
+
+    // MỤC I: TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CLDV (CHUẨN PHỤ LỤC 02)
+    const pl02Sum = computePl02ReportSummary(scoreMetrics, activeErrList, activeStaffList);
+    const checkedLabel = pl02Sum.totalNA > 0
+        ? `${pl02Sum.totalChecked} tiêu chí (${pl02Sum.totalNA} không có)`
+        : `${pl02Sum.totalChecked} tiêu chí`;
+    const summaryBoard = `
+        <div class="pl02-summary-list">
+            <div class="pl02-summary-line">- Tổng số tiêu chí kiểm tra: <b>${escapeHtml(checkedLabel)}</b></div>
+            <div class="pl02-summary-sub">+ Tổng hạng mục ghi nhận chưa đạt: <b>${pl02Sum.totalIssues}</b></div>
+            <div class="pl02-summary-sub">+ Tổng hạng mục đã khắc phục (xử lý ngay): <b>${pl02Sum.fixedNow}</b></div>
+            <div class="pl02-summary-sub">+ Tổng hạng mục đang theo dõi/cần xử lý: <b>${pl02Sum.trackingCount}</b></div>
+            <div class="pl02-summary-line">- Tổng điểm trừ ghi nhận: <b>${pl02Sum.totalDeductPoints} điểm</b> (Điểm đánh giá CLDV: <b>${pl02Sum.remainingScore}/${pl02Sum.baseScore} điểm</b>)</div>
+        </div>
+    `;
+    document.getElementById('print_summary_board').innerHTML = summaryBoard;
+
+    // MỤC II: NỘI DUNG ĐÁNH GIÁ (BẢNG 4 CỘT CHUẨN PL02)
+    document.getElementById('print_sec_overview_wrap').innerHTML = buildPl02EvalTableHtml(scoreMetrics, activeStaffList);
+
+    // MỤC III: CHI TIẾT CÁC TỒN ĐỌNG CẦN XỬ LÝ/THEO DÕI (BẢNG 5 CỘT HỢP NHẤT CSVC + NHÂN SỰ)
+    const errTable = document.getElementById('print_error_table');
+    const errBody = document.getElementById('print_error_body');
+    const errNone = document.getElementById('print_error_none');
+    const hasAnyEval = isCsvcEval || shouldEvalStaff;
+
+    if (!hasAnyEval) {
+        if (errTable) errTable.style.display = 'none';
+        if (errNone) {
+            const reason = (document.getElementById('csvc_reason')?.value || '').trim();
+            errNone.style.display = 'block';
+            errNone.innerHTML = `(Không có phát sinh / Không thực hiện đánh giá)${reason ? ` - Lý do: ${escapeHtml(reason)}` : ''}`;
+        }
+    } else {
+        if (errTable) errTable.style.display = 'table';
+        if (errNone) errNone.style.display = 'none';
+
+        const issueRowsHtml = [];
+        let issueStt = 1;
+
+        activeErrList.forEach((e) => {
+            const origIdx = errorList.indexOf(e);
+            const curStt = issueStt++;
+            const formattedType = formatPl02HandlingHtml(e.type, e.detail);
+
+            const stdReq = e.stdSpec || (e.linkedCriteriaId ? getCriteriaStandardRequirement(e.linkedCriteriaId) : '');
+            const areaName = e.areaTitle || (e.linkedCriteriaId ? getAreaTitleForCriteria(e.linkedCriteriaId) : '');
+            const itemTitle = e.itemTitle || '';
+
+            let contentCellHtml = '';
+            if (itemTitle) {
+                const rawNote = (document.getElementById('inote_' + e.linkedCriteriaId)?.value || '').trim();
+                const displayActual = rawNote || e.actualIssue || 'Chưa đảm bảo đúng quy chuẩn';
+                contentCellHtml = `
+                    <div>
+                        ${areaName ? `<div style="font-size:9pt; color:#334155; text-transform:uppercase; font-weight:bold;">▪ ${escapeHtml(areaName)}</div>` : ''}
+                        <div style="margin-top:2px;"><b>${escapeHtml(itemTitle)}</b></div>
+                        <div style="margin-top:3px;"><b>Hiện trạng:</b> <span contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'actualIssue', this.innerText)">${escapeHtml(displayActual)}</span></div>
+                    </div>
+                    ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)"><b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
+                `;
+            } else {
+                contentCellHtml = `
+                    <div contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'desc', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'desc', this.innerText)">${escapeHtml(e.desc || '')}</div>
+                    ${stdReq ? `<div class="std-quote-box" contenteditable="true" oninput="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'stdSpec', this.innerText)"><b>Quy chuẩn VAB yêu cầu:</b> ${escapeHtml(stdReq)}</div>` : ''}
+                `;
+            }
+
+            let solutionCell = `<div contenteditable="true" class="editable-print-field" oninput="syncPrintErrorFieldBack(${origIdx}, 'solution', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'solution', this.innerText)">${escapeHtml(e.solution || '-')}</div>`;
+            if (e.date) {
+                solutionCell += `<div style="margin-top:5px; font-size:9.8pt; border-top:1px dashed #cbd5e1; padding-top:4px;">Thời hạn: <b contenteditable="true" class="editable-print-field deadline-nowrap" oninput="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)" onblur="syncPrintErrorFieldBack(${origIdx}, 'date', this.innerText)">${escapeHtml(e.date)}</b></div>`;
+            }
+
+            const imgsArr = e.imgs || [];
+            const tagsArr = e.imgTags || (e.linkedCriteriaId && inlineCriteriaImgTags[e.linkedCriteriaId]) || [];
+            const hasAfterTag = tagsArr.some(t => t === 'Sau KP');
+            const gridClass = imgsArr.length === 1 ? 'print-img-grid single-img' : 'print-img-grid';
+            const safeErrImgCap = escJsInAttr(`Hình ảnh ghi nhận Mục III.${curStt}`);
+            const imgsHtml = imgsArr.length > 0
+                ? `<div class="${gridClass}">${imgsArr.map((img, idxImg) => {
+                    const tag = tagsArr[idxImg];
+                    const badgeHtml = (hasAfterTag || e.date === 'Khắc phục ngay trong ngày') && tag
+                        ? `<div style="font-size:8.5pt; font-weight:bold; color:${tag === 'Sau KP' ? '#047857' : '#b91c1c'}; margin-bottom:2px;">[${escapeHtml(tag)}]</div>`
+                        : '';
+                    return `<div style="display:inline-block; text-align:center;">${badgeHtml}<img src="${img}" class="img-print" onclick="openReportImageLightbox(this.src, '${safeErrImgCap}')"></div>`;
+                }).join('')}</div>`
+                : '-';
+
+            issueRowsHtml.push(`<tr>
+                <td class="text-center">${curStt}</td>
+                <td>${contentCellHtml}</td>
+                <td class="text-center" style="color: #000;">${formattedType}</td>
+                <td>${solutionCell}</td>
+                <td class="text-center col-img-cell">${imgsHtml}</td>
+            </tr>`);
+        });
+
+        if (activeStaffList.length > 0) {
+            if (activeErrList.length > 0) {
+                issueRowsHtml.push(`<tr class="pl02-group-row"><td colspan="5">Tồn đọng về Diện mạo, Tác phong &amp; Nghiệp vụ Nhân sự</td></tr>`);
+            }
+            activeStaffList.forEach((st, stIdx) => {
+                const curStt = issueStt++;
+                const metaParts = [];
+                if (st.code && st.code !== 'N/A') metaParts.push(`MSNV: ${st.code}`);
+                if (st.title) metaParts.push(st.title);
+                const metaStr = metaParts.length > 0 ? ` (${escapeHtml(metaParts.join(' - '))})` : '';
+                const formattedStaffLevel = formatPl02HandlingHtml(st.levelType || 'Nhắc nhở (không trừ điểm)', st.levelDetail);
+                const safeCaption = escJsInAttr(`Nhân sự Mục III.${curStt} - ${st.name || ''}`);
+
+                const staffDescHtml = `
+                    <div>
+                        <div style="font-size:9pt; color:#334155; text-transform:uppercase; font-weight:bold;">▪ NHÂN SỰ / TÁC PHONG</div>
+                        <div style="margin-top:2px;"><b contenteditable="true" class="editable-print-field" oninput="syncPrintStaffFieldBack(${stIdx}, 'name', this.innerText)" onblur="syncPrintStaffFieldBack(${stIdx}, 'name', this.innerText)">${escapeHtml(st.name || '')}</b>${metaStr}</div>
+                        <div style="margin-top:3px;"><b>Nội dung:</b> <span contenteditable="true" class="editable-print-field" oninput="syncPrintStaffFieldBack(${stIdx}, 'fault', this.innerText)" onblur="syncPrintStaffFieldBack(${stIdx}, 'fault', this.innerText)">${escapeHtml(st.fault || '')}</span></div>
+                    </div>
+                `;
+                const staffImgHtml = st.img
+                    ? `<div class="print-img-grid single-img"><img src="${st.img}" class="img-print" onclick="openReportImageLightbox(this.src, '${safeCaption}')"></div>`
+                    : '-';
+
+                issueRowsHtml.push(`<tr>
+                    <td class="text-center">${curStt}</td>
+                    <td>${staffDescHtml}</td>
+                    <td class="text-center">${formattedStaffLevel}</td>
+                    <td>Chấn chỉnh, tuân thủ đúng quy định về đồng phục, diện mạo và tác phong giao dịch.<div style="margin-top:5px; font-size:9.8pt; border-top:1px dashed #cbd5e1; padding-top:4px;">Thời hạn: <b class="deadline-nowrap">Khắc phục ngay</b></div></td>
+                    <td class="text-center col-img-cell">${staffImgHtml}</td>
+                </tr>`);
+            });
+        }
+
+        if (errBody) {
+            errBody.innerHTML = issueRowsHtml.length === 0
+                ? `<tr><td colspan="5" class="text-center" style="padding:10px; font-style:italic;">Không ghi nhận tồn đọng cần xử lý/theo dõi. Toàn bộ các hạng mục kiểm tra đều Đạt quy chuẩn.</td></tr>`
+                : issueRowsHtml.join('');
+        }
+    }
+
+    // KHỐI QUY TẮC CHUẨN PL02 CUỐI BIÊN BẢN
+    const rulesWrap = document.getElementById('print_pl02_rules_wrap');
+    if (rulesWrap) {
+        rulesWrap.innerHTML = buildPl02RulesHtml(pl02Sum.baseScore);
+    }
+
+    // PHỤ LỤC HÌNH ẢNH MINH CHỨNG PHÓNG TO (NẾU BẬT)
     const appendixWrap = document.getElementById('print_photo_appendix_wrap');
     if (appendixWrap) {
         let appendixCards = [];
+        let appendixSeq = 0;
 
-        if (checkEval('csvc_eval_status')) {
-            activeErrList.forEach((e, idx) => {
+        if (isCsvcEval) {
+            activeErrList.forEach((e) => {
+                appendixSeq++;
                 const imgsArr = e.imgs || [];
                 if (imgsArr.length === 0) return;
                 const tagsArr = e.imgTags || (e.linkedCriteriaId && inlineCriteriaImgTags[e.linkedCriteriaId]) || [];
@@ -1592,15 +1907,15 @@ function openPreview(skipUnitCheck = false, options = {}) {
 
                 imgsArr.forEach((imgSrc, imgIdx) => {
                     const tagLabel = tagsArr[imgIdx] ? ` (${tagsArr[imgIdx]})` : '';
-                    const safeCap = escJsInAttr(`Mục I.${idx + 1} - Ảnh ${imgIdx + 1}${tagLabel}`);
+                    const safeCap = escJsInAttr(`Mục III.${appendixSeq} - Ảnh ${imgIdx + 1}${tagLabel}`);
                     appendixCards.push(`
                         <div class="appendix-card">
                             <div class="appendix-card-header">
-                                <b>Mục I.${idx + 1} — Ảnh ${imgIdx + 1}${escapeHtml(tagLabel)}:</b> ${escapeHtml(titleText)}<br>
+                                <b>Mục III.${appendixSeq} — Ảnh ${imgIdx + 1}${escapeHtml(tagLabel)}:</b> ${escapeHtml(titleText)}<br>
                                 ${noteText ? `<span style="color:#334155;"><i>Ghi nhận: ${escapeHtml(noteText)}</i></span>` : ''}
                             </div>
                             <div class="appendix-img-box">
-                                <img src="${imgSrc}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh phóng to Mục I.${idx+1}">
+                                <img src="${imgSrc}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh phóng to Mục III.${appendixSeq}">
                             </div>
                         </div>
                     `);
@@ -1609,17 +1924,18 @@ function openPreview(skipUnitCheck = false, options = {}) {
         }
 
         if (shouldEvalStaff) {
-            staffList.forEach((st, idx) => {
+            activeStaffList.forEach((st) => {
+                appendixSeq++;
                 if (!st.img) return;
-                const safeCap = escJsInAttr(`Nhân sự II.${idx + 1} - ${st.name || ''}`);
+                const safeCap = escJsInAttr(`Nhân sự Mục III.${appendixSeq} - ${st.name || ''}`);
                 appendixCards.push(`
                     <div class="appendix-card">
                         <div class="appendix-card-header">
-                            <b>Mục II.${idx + 1} (Nhân sự): ${escapeHtml(st.name || '')}</b> (${escapeHtml(st.title || 'CBNV')})<br>
+                            <b>Mục III.${appendixSeq} (Nhân sự): ${escapeHtml(st.name || '')}</b> (${escapeHtml(st.title || 'CBNV')})<br>
                             <span style="color:#334155;"><i>Nội dung: ${escapeHtml(st.fault || '')}</i></span>
                         </div>
                         <div class="appendix-img-box">
-                            <img src="${st.img}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh nhân sự II.${idx+1}">
+                            <img src="${st.img}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh nhân sự Mục III.${appendixSeq}">
                         </div>
                     </div>
                 `);
@@ -1786,6 +2102,7 @@ function openPrintExportOptions(ev) {
 // =========================================================================
 let _pdfEngineLoadPromise = null;
 let _cachedPdfHeaderDataUrl = null;
+let _cachedPdfLogoDataUrl = null;
 let _isGeneratingPdf = false;
 
 function loadExternalScriptOnce(src) {
@@ -1850,6 +2167,7 @@ function ensureUnifiedPdfEngineLoaded() {
 function prefetchUnifiedPdfEngine() {
     ensureUnifiedPdfEngineLoaded().catch(() => {});
     loadHeaderImageForPdf().catch(() => {});
+    loadLogoImageForPdf().catch(() => {});
 }
 
 function normalizeImageToPdfDataUrl(src, maxW = 1400, maxH = 1400, asPng = false) {
@@ -1897,6 +2215,16 @@ async function loadHeaderImageForPdf() {
     return null;
 }
 
+async function loadLogoImageForPdf() {
+    if (_cachedPdfLogoDataUrl) return _cachedPdfLogoDataUrl;
+    const res = await normalizeImageToPdfDataUrl('Logo.png', 520, 160, true);
+    if (res && res.dataUrl) {
+        _cachedPdfLogoDataUrl = res;
+        return res;
+    }
+    return null;
+}
+
 function sanitizePdfText(val) {
     return String(val == null ? '' : val)
         .replace(/\r\n/g, '\n')
@@ -1912,7 +2240,10 @@ function sanitizePdfText(val) {
 }
 
 async function buildCldvPdfDocDefinition() {
-    const headerImg = await loadHeaderImageForPdf();
+    const [headerImg, logoImg] = await Promise.all([
+        loadHeaderImageForPdf(),
+        loadLogoImageForPdf()
+    ]);
 
     const readDomOrInput = (domId, fallbackInputId, fallbackStr = '') => {
         const domEl = document.getElementById(domId);
@@ -1927,17 +2258,23 @@ async function buildCldvPdfDocDefinition() {
 
     const rawDvkd = (document.getElementById('inp_dvkd')?.value || '').trim();
     const rawDate = document.getElementById('inp_date')?.value || '';
-    const displayDvkd = sanitizePdfText(readDomOrInput('p_dvkd', 'inp_dvkd', '....................................................'));
+    const displayDvkd = sanitizePdfText(readDomOrInput('p_dvkd', 'inp_dvkd', '……………………………'));
+    const displayDvkdTitle = sanitizePdfText(readDomOrInput('p_dvkd_title', 'inp_dvkd', '…………..')).toUpperCase();
+    const displayUnitCode = sanitizePdfText(readDomOrInput('p_unit_code', null, '')) || '……………………';
     const displayDate = sanitizePdfText(readDomOrInput('p_date', null, rawDate ? rawDate.split('-').reverse().join('/') : '...../...../2026'));
-    const displayUser = sanitizePdfText(readDomOrInput('p_user', 'inp_user', '....................................................'));
+    const displayUser = sanitizePdfText(readDomOrInput('p_user', 'inp_user', '……………………………'));
     const scoreMetrics = calculateScoreMetrics();
-    const displayRank = sanitizePdfText(readDomOrInput('p_rank_label', null, scoreMetrics.rankLabel || ''));
     const displayEvalNote = sanitizePdfText(readDomOrInput('p_evaluator', 'inp_evaluator', ''));
     const displayMgrNote = sanitizePdfText(readDomOrInput('p_manager', 'inp_manager', ''));
     const displayMgrSigner = sanitizePdfText(readDomOrInput('manager_signer_name', 'exp_mgr_signer_name', ''));
     const displayEvalSigner = sanitizePdfText((readDomOrInput('signer_name', 'inp_user', '') || displayUser).toUpperCase());
 
+    const rawDecisionEl = document.getElementById('p_decision_ref');
+    const rawDecisionText = rawDecisionEl ? (rawDecisionEl.innerText || '').replace(/\r\n/g, '\n').trim() : '';
+    const displayDecisionRef = rawDecisionText || '(Ban hành kèm theo Quy định số         /2026/QĐ-TGĐ ngày       /      /2026\ncủa Tổng Giám đốc Ngân hàng TMCP Việt Á)';
+
     const showSecOverview = document.getElementById('chk_show_sec_overview')?.checked !== false;
+    const pl02EvalMode = document.getElementById('sel_pl02_eval_mode')?.value || 'detail';
     const showStdQuote = document.getElementById('chk_show_std_quote')?.checked !== false;
     const showImages = document.getElementById('chk_show_images')?.checked !== false;
     const showAppendix = document.getElementById('chk_show_appendix')?.checked !== false;
@@ -1953,18 +2290,25 @@ async function buildCldvPdfDocDefinition() {
     const isCsvcEval = checkEval('csvc_eval_status');
     const activeErrList = isCsvcEval ? getActiveErrorList() : [];
     const shouldEvalStaff = staffList.length > 0 || checkEval('staff_eval_status');
+    const activeStaffList = shouldEvalStaff ? staffList : [];
+    const pl02Sum = computePl02ReportSummary(scoreMetrics, activeErrList, activeStaffList);
 
-    // Từ điển ảnh dùng chung (docDef.images) để mỗi ảnh minh chứng chỉ nhúng 1 lần trong file PDF (tái sử dụng cho cả Bảng I/II và Phụ lục)
+    // Từ điển ảnh dùng chung (docDef.images) để mỗi ảnh chỉ nhúng 1 lần trong file PDF
     const pdfImages = {};
     if (headerImg && headerImg.dataUrl) {
         pdfImages.hdr_banner = headerImg.dataUrl;
     }
+    if (logoImg && logoImg.dataUrl) {
+        pdfImages.hdr_logo = logoImg.dataUrl;
+    }
 
     const normalizedErrImgs = [];
     const appendixItems = [];
+    let appendixSeq = 0;
 
     if (showImages && isCsvcEval) {
         for (let i = 0; i < activeErrList.length; i++) {
+            appendixSeq++;
             const e = activeErrList[i];
             const rawImgs = Array.isArray(e.imgs) ? e.imgs : [];
             const tagsArr = e.imgTags || (e.linkedCriteriaId && inlineCriteriaImgTags[e.linkedCriteriaId]) || [];
@@ -1982,7 +2326,7 @@ async function buildCldvPdfDocDefinition() {
                     conv.push({ imgKey, tag });
                     if (showAppendix) {
                         appendixItems.push({
-                            header: `Mục I.${i + 1} — Ảnh ${j + 1}${tag ? ` (${tag})` : ''}: ${sanitizePdfText(titleText)}`,
+                            header: `Mục III.${appendixSeq} — Ảnh ${j + 1}${tag ? ` (${tag})` : ''}: ${sanitizePdfText(titleText)}`,
                             note: noteText ? `Ghi nhận: ${sanitizePdfText(noteText)}` : '',
                             imgKey
                         });
@@ -1995,8 +2339,9 @@ async function buildCldvPdfDocDefinition() {
 
     const normalizedStaffImgs = [];
     if (showImages && shouldEvalStaff) {
-        for (let i = 0; i < staffList.length; i++) {
-            const st = staffList[i];
+        for (let i = 0; i < activeStaffList.length; i++) {
+            appendixSeq++;
+            const st = activeStaffList[i];
             if (st && st.img) {
                 const norm = await normalizeImageToPdfDataUrl(st.img, 1100, 1100, false);
                 if (norm && norm.dataUrl) {
@@ -2005,7 +2350,7 @@ async function buildCldvPdfDocDefinition() {
                     normalizedStaffImgs.push(imgKey);
                     if (showAppendix) {
                         appendixItems.push({
-                            header: `Mục II.${i + 1} (Nhân sự): ${sanitizePdfText(st.name || '')} (${sanitizePdfText(st.title || 'CBNV')})`,
+                            header: `Mục III.${appendixSeq} (Nhân sự): ${sanitizePdfText(st.name || '')} (${sanitizePdfText(st.title || 'CBNV')})`,
                             note: st.fault ? `Nội dung: ${sanitizePdfText(st.fault)}` : '',
                             imgKey
                         });
@@ -2039,34 +2384,35 @@ async function buildCldvPdfDocDefinition() {
         vLineColor: () => '#000000',
         paddingLeft: () => 5,
         paddingRight: () => 5,
-        paddingTop: () => 4.5,
-        paddingBottom: () => 4.5
+        paddingTop: () => 4,
+        paddingBottom: () => 4
     };
 
     const content = [];
 
-    // 1. TIÊU ĐỀ CHÍNH THỨC VIETABANK
+    // 1. TIÊU ĐỀ CHUẨN PHỤ LỤC 02
     content.push({
-        text: 'BIÊN BẢN ĐÁNH GIÁ CHẤT LƯỢNG DỊCH VỤ\nTẠI ĐƠN VỊ KINH DOANH',
-        alignment: 'center',
-        bold: true,
-        fontSize: 13.5,
-        lineHeight: 1.32,
+        stack: [
+            { text: 'PHỤ LỤC 02', bold: true, fontSize: 11.5, alignment: 'center' },
+            { text: 'BIÊN BẢN ĐÁNH GIÁ CLDV TRỰC TIẾP', bold: true, fontSize: 12, alignment: 'center', margin: [0, 1, 0, 1] },
+            { text: `TẠI ${displayDvkdTitle}`, bold: true, fontSize: 12, alignment: 'center', margin: [0, 0, 0, 3] },
+            { text: displayDecisionRef, italics: true, fontSize: 10.2, alignment: 'center', lineHeight: 1.28 }
+        ],
         margin: [0, 0, 0, 10]
     });
 
-    // 2. BẢNG THÔNG TIN CHUNG 2x2
+    // 2. BẢNG THÔNG TIN CHUNG 2x2 CHUẨN PL02
     content.push({
         table: {
-            widths: ['52%', '48%'],
+            widths: ['54%', '46%'],
             body: [
                 [
                     { text: [{ text: 'Đơn vị được đánh giá: ' }, { text: displayDvkd, bold: true }], margin: [0, 1.5, 6, 1.5] },
                     { text: [{ text: 'Ngày đánh giá: ' }, { text: displayDate, bold: true }], margin: [0, 1.5, 0, 1.5] }
                 ],
                 [
-                    { text: [{ text: 'Cán bộ đánh giá: ' }, { text: displayUser, bold: true }], margin: [0, 1.5, 6, 1.5] },
-                    { text: [{ text: 'Xếp loại tuân thủ: ' }, { text: displayRank, bold: true }], margin: [0, 1.5, 0, 1.5] }
+                    { text: [{ text: 'Mã Đơn vị: ' }, { text: displayUnitCode, bold: displayUnitCode !== '……………………' }], margin: [0, 1.5, 6, 1.5] },
+                    { text: [{ text: 'Đánh giá viên: ' }, { text: displayUser, bold: true }], margin: [0, 1.5, 0, 1.5] }
                 ]
             ]
         },
@@ -2075,134 +2421,160 @@ async function buildCldvPdfDocDefinition() {
         margin: [0, 0, 0, 8]
     });
 
-    // 3. BẢNG TỔNG HỢP ĐIỂM SỐ (KPI BOARD)
+    // 3. MỤC I: TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CLDV
+    const checkedLabel = pl02Sum.totalNA > 0
+        ? `${pl02Sum.totalChecked} tiêu chí (${pl02Sum.totalNA} không có)`
+        : `${pl02Sum.totalChecked} tiêu chí`;
+
     content.push({
-        table: {
-            widths: ['26%', '24%', '25%', '25%'],
-            dontBreakRows: true,
-            body: [
-                [
-                    { text: 'TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CHẤT LƯỢNG DỊCH VỤ', colSpan: 4, alignment: 'center', bold: true, fontSize: 10.2, fillColor: '#f1f5f9' },
-                    {}, {}, {}
+        text: 'I. Tổng hợp kết quả đánh giá CLDV',
+        bold: true,
+        fontSize: 10.8,
+        margin: [0, 2, 0, 4]
+    });
+    content.push({
+        stack: [
+            { text: [{ text: '- Tổng số tiêu chí kiểm tra: ' }, { text: checkedLabel, bold: true }], margin: [8, 1, 0, 1] },
+            { text: [{ text: '+ Tổng hạng mục ghi nhận chưa đạt: ' }, { text: String(pl02Sum.totalIssues), bold: true }], margin: [22, 1, 0, 1] },
+            { text: [{ text: '+ Tổng hạng mục đã khắc phục (xử lý ngay): ' }, { text: String(pl02Sum.fixedNow), bold: true }], margin: [22, 1, 0, 1] },
+            { text: [{ text: '+ Tổng hạng mục đang theo dõi/cần xử lý: ' }, { text: String(pl02Sum.trackingCount), bold: true }], margin: [22, 1, 0, 1] },
+            {
+                text: [
+                    { text: '- Tổng điểm trừ ghi nhận: ' },
+                    { text: `${pl02Sum.totalDeductPoints} điểm`, bold: true },
+                    { text: ' (Điểm đánh giá CLDV: ' },
+                    { text: `${pl02Sum.remainingScore}/${pl02Sum.baseScore} điểm`, bold: true },
+                    { text: ')' }
                 ],
-                [
-                    {
-                        alignment: 'center',
-                        stack: [
-                            { text: 'Điểm CLDV Đạt Được', fontSize: 9.8 },
-                            { text: `${scoreMetrics.remainingScore} / ${scoreMetrics.baseScore}`, bold: true, fontSize: 13, margin: [0, 3, 0, 2] },
-                            { text: `(Thang điểm chuẩn: ${scoreMetrics.baseScore} điểm)`, fontSize: 8.5 }
-                        ]
-                    },
-                    {
-                        alignment: 'center',
-                        stack: [
-                            { text: 'Tổng Điểm Trừ Tuân Thủ', fontSize: 9.8 },
-                            { text: `-${scoreMetrics.totalDeductPoints} điểm`, bold: true, fontSize: 13, margin: [0, 3, 0, 2] },
-                            { text: `(${scoreMetrics.failDeductCount} hạng mục trừ điểm)`, fontSize: 8.5 }
-                        ]
-                    },
-                    {
-                        alignment: 'center',
-                        stack: [
-                            { text: 'Hạng Mục Nhắc Nhở', fontSize: 9.8 },
-                            { text: `${scoreMetrics.failRemindCount} mục`, bold: true, fontSize: 13, margin: [0, 3, 0, 2] },
-                            { text: '(Nhắc nhở khắc phục, chưa trừ điểm)', fontSize: 8.5 }
-                        ]
-                    },
-                    {
-                        alignment: 'center',
-                        stack: [
-                            { text: 'Đang Xử Lý / Theo Dõi', fontSize: 9.8 },
-                            { text: `${scoreMetrics.followUpCount} mục`, bold: true, fontSize: 13, margin: [0, 3, 0, 2] },
-                            { text: '(Theo dõi tiến độ hoàn thành)', fontSize: 8.5 }
-                        ]
-                    }
-                ]
-            ]
-        },
-        layout: borderedLayout,
-        margin: [0, 0, 0, 10]
+                margin: [8, 1, 0, 1]
+            }
+        ],
+        fontSize: 10.3,
+        lineHeight: 1.35,
+        margin: [0, 0, 0, 8]
     });
 
-    // 4. BẢNG TỔNG HỢP KHU VỰC (NẾU ĐƯỢC CHỌN)
-    if (showSecOverview && Array.isArray(scoreMetrics.secStats) && scoreMetrics.secStats.length > 0) {
-        const secBody = [
-            [
-                { text: 'Khu vực / Nội dung kiểm tra', bold: true, fillColor: '#f1f5f9', alignment: 'left' },
-                { text: 'Đánh giá chung', bold: true, fillColor: '#f1f5f9', alignment: 'center' },
-                { text: 'Tóm tắt hiện trạng ghi nhận tại Đơn vị', bold: true, fillColor: '#f1f5f9', alignment: 'left' }
-            ]
-        ];
-        scoreMetrics.secStats.forEach(s => {
-            if (!s.evaluated) {
-                secBody.push([
-                    { text: sanitizePdfText(s.name), bold: true },
-                    { text: 'Không đánh giá', italics: true, alignment: 'center' },
-                    { text: s.reason ? `Lý do: ${sanitizePdfText(s.reason)}` : 'Không phát sinh đánh giá tại thời điểm kiểm tra.', italics: true }
-                ]);
-            } else {
-                const totalIss = (s.fail || 0) + (s.pending || 0);
-                if (totalIss === 0) {
-                    secBody.push([
+    // 4. MỤC II: NỘI DUNG ĐÁNH GIÁ (BẢNG 4 CỘT CHUẨN PL02)
+    if (showSecOverview) {
+        content.push({
+            text: 'II. Nội dung đánh giá',
+            bold: true,
+            fontSize: 10.8,
+            margin: [0, 2, 0, 5]
+        });
+
+        const evalBody = [[
+            { text: 'STT', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Tiêu chí đánh giá', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Kết quả đánh giá\n(Đạt/Đang xử lý/Không đạt/Không có)', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Tóm tắt hiện trạng ghi nhận', bold: true, alignment: 'center', fillColor: '#f1f5f9' }
+        ]];
+
+        if (pl02EvalMode === 'summary') {
+            let stt = 1;
+            const secStats = Array.isArray(scoreMetrics.secStats) ? scoreMetrics.secStats : [];
+            secStats.forEach(s => {
+                if (!s.evaluated) {
+                    evalBody.push([
+                        { text: String(stt++), alignment: 'center' },
                         { text: sanitizePdfText(s.name), bold: true },
-                        { text: 'Đạt quy chuẩn', bold: true, alignment: 'center' },
-                        { text: 'Đảm bảo tốt các yêu cầu về cơ sở vật chất, nhận diện thương hiệu và 5S theo quy định.' }
+                        { text: 'Không có', italics: true, alignment: 'center' },
+                        { text: s.reason ? `Lý do: ${sanitizePdfText(s.reason)}` : 'Không phát sinh đánh giá tại thời điểm kiểm tra.', italics: true }
                     ]);
-                } else {
-                    const stParts = [];
-                    if (s.fail > 0) stParts.push(`${s.fail} mục chưa đạt`);
-                    if (s.pending > 0) stParts.push(`${s.pending} mục đang xử lý`);
-                    secBody.push([
+                } else if (s.fail > 0) {
+                    const stParts = [`${s.fail} tiêu chí chưa đạt`];
+                    if (s.pending > 0) stParts.push(`${s.pending} tiêu chí đang xử lý`);
+                    evalBody.push([
+                        { text: String(stt++), alignment: 'center' },
                         { text: sanitizePdfText(s.name), bold: true },
-                        { text: `Cần khắc phục (${totalIss})`, bold: true, alignment: 'center' },
+                        { text: 'Không đạt', bold: true, alignment: 'center' },
                         {
                             text: [
                                 { text: `Ghi nhận ${stParts.join(', ')}: ` },
                                 { text: sanitizePdfText((s.issueNames || []).join('; ')), italics: true },
-                                { text: ' (Chi tiết đối chiếu tại Mục I).' }
+                                { text: ' (Chi tiết tại Mục III).' }
                             ]
                         }
                     ]);
+                } else if (s.pending > 0) {
+                    evalBody.push([
+                        { text: String(stt++), alignment: 'center' },
+                        { text: sanitizePdfText(s.name), bold: true },
+                        { text: 'Đang xử lý', bold: true, alignment: 'center' },
+                        {
+                            text: [
+                                { text: `Ghi nhận ${s.pending} tiêu chí đang xử lý: ` },
+                                { text: sanitizePdfText((s.issueNames || []).join('; ')), italics: true },
+                                { text: ' (Chi tiết tại Mục III).' }
+                            ]
+                        }
+                    ]);
+                } else {
+                    evalBody.push([
+                        { text: String(stt++), alignment: 'center' },
+                        { text: sanitizePdfText(s.name), bold: true },
+                        { text: 'Đạt', bold: true, alignment: 'center' },
+                        { text: 'Đảm bảo tốt các tiêu chuẩn về cơ sở vật chất, nhận diện thương hiệu và 5S theo quy định.' }
+                    ]);
                 }
+            });
+            if (activeStaffList.length > 0) {
+                evalBody.push([
+                    { text: String(stt++), alignment: 'center' },
+                    { text: '6. Diện mạo, Tác phong & Nghiệp vụ Nhân sự', bold: true },
+                    { text: 'Không đạt', bold: true, alignment: 'center' },
+                    { text: `Ghi nhận ${activeStaffList.length} trường hợp vi phạm đồng phục/tác phong (Chi tiết tại Mục III).` }
+                ]);
             }
-        });
+        } else {
+            const groups = collectPl02DetailedCriteriaGroups(activeStaffList);
+            groups.forEach(g => {
+                evalBody.push([
+                    { text: sanitizePdfText(g.zoneTitle), colSpan: 4, bold: true, fillColor: '#f1f5f9', alignment: 'left' },
+                    {}, {}, {}
+                ]);
+                g.items.forEach(it => {
+                    const isBoldRes = it.resultText === 'Không đạt' || it.resultText === 'Đang xử lý';
+                    evalBody.push([
+                        { text: String(it.stt), alignment: 'center' },
+                        { text: sanitizePdfText(it.name) },
+                        { text: sanitizePdfText(it.resultText), alignment: 'center', bold: isBoldRes },
+                        { text: sanitizePdfText(it.summaryText) }
+                    ]);
+                });
+            });
+        }
+
+        if (evalBody.length === 1) {
+            evalBody.push([
+                { text: 'Không có tiêu chí nào trong phạm vi đánh giá.', colSpan: 4, alignment: 'center', italics: true },
+                {}, {}, {}
+            ]);
+        }
 
         content.push({
             table: {
                 headerRows: 1,
                 dontBreakRows: true,
-                widths: ['35%', '21%', '44%'],
-                body: secBody
+                widths: [28, '28%', '24%', '*'],
+                body: evalBody
             },
             layout: borderedLayout,
-            fontSize: 9.5,
-            margin: [0, 0, 0, 12]
+            fontSize: 9.2,
+            margin: [0, 0, 0, 10]
         });
     }
 
-    // Helper tiêu đề Mục I / Mục II có gạch chân chuẩn hành chính
-    const makeSectionHeading = (titleText) => ({
-        table: {
-            widths: ['*'],
-            body: [[{ text: titleText, bold: true, fontSize: 10.5, margin: [0, 0, 0, 3] }]]
-        },
-        layout: {
-            hLineWidth: (i) => (i === 1 ? 0.8 : 0),
-            vLineWidth: () => 0,
-            hLineColor: () => '#000000',
-            paddingLeft: () => 0,
-            paddingRight: () => 0,
-            paddingTop: () => 0,
-            paddingBottom: () => 0
-        },
-        margin: [0, 4, 0, 6]
+    // 5. MỤC III: CHI TIẾT CÁC TỒN ĐỌNG CẦN XỬ LÝ/THEO DÕI (BẢNG 5 CỘT HỢP NHẤT CSVC + NHÂN SỰ)
+    content.push({
+        text: 'III. Chi tiết các tồn đọng cần xử lý/theo dõi',
+        bold: true,
+        fontSize: 10.8,
+        margin: [0, 2, 0, 5]
     });
 
-    // 5. MỤC I: GHI NHẬN CHI TIẾT VỀ CSVC, NHẬN DIỆN & 5S
-    content.push(makeSectionHeading('I. GHI NHẬN CHI TIẾT VỀ CƠ SỞ VẬT CHẤT, NHẬN DIỆN THƯƠNG HIỆU & 5S'));
-
-    if (!isCsvcEval) {
+    const hasAnyEval = isCsvcEval || shouldEvalStaff;
+    if (!hasAnyEval) {
         const csvcReason = sanitizePdfText((document.getElementById('csvc_reason')?.value || '').trim());
         content.push({
             text: `(Không có phát sinh / Không thực hiện đánh giá)${csvcReason ? ' - Lý do: ' + csvcReason : ''}`,
@@ -2212,131 +2584,171 @@ async function buildCldvPdfDocDefinition() {
             margin: [0, 4, 0, 10]
         });
     } else {
-        const errWidths = showImages ? [28, '*', 68, 102, imgColWidth] : [28, '*', 76, 128];
+        const errWidths = showImages ? [28, '*', 74, 106, imgColWidth] : [28, '*', 84, 134];
         const errHeaderRow = [
             { text: 'STT', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-            { text: 'Hạng mục, Thực tế ghi nhận & Quy chuẩn yêu cầu', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-            { text: 'Hình thức', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-            { text: 'Yêu cầu xử lý & Thời hạn', bold: true, alignment: 'center', fillColor: '#f1f5f9' }
+            { text: 'Hạng mục tồn đọng', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Hình thức xử lý', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+            { text: 'Yêu cầu xử lý và thời hạn', bold: true, alignment: 'center', fillColor: '#f1f5f9' }
         ];
         if (showImages) {
-            errHeaderRow.push({ text: 'Hình ảnh thực tế', bold: true, alignment: 'center', fillColor: '#f1f5f9' });
+            errHeaderRow.push({ text: 'Hình ảnh ghi nhận', bold: true, alignment: 'center', fillColor: '#f1f5f9' });
         }
 
         const errBody = [errHeaderRow];
-        if (activeErrList.length === 0) {
-            const emptyRow = [
-                {
-                    text: 'Toàn bộ các hạng mục Cơ sở vật chất, Nhận diện thương hiệu & 5S tại Đơn vị đều Đạt quy chuẩn.',
-                    colSpan: errWidths.length,
-                    alignment: 'center',
-                    italics: true,
-                    margin: [0, 4, 0, 4]
+        let issueStt = 1;
+
+        activeErrList.forEach((e, idx) => {
+            const curStt = issueStt++;
+            const areaName = sanitizePdfText(e.areaTitle || (e.linkedCriteriaId ? getAreaTitleForCriteria(e.linkedCriteriaId) : ''));
+            const itemTitle = sanitizePdfText(e.itemTitle || '');
+            const rawNote = e.linkedCriteriaId ? (document.getElementById('inote_' + e.linkedCriteriaId)?.value || '').trim() : '';
+            const displayActual = sanitizePdfText(rawNote || e.actualIssue || 'Chưa đảm bảo đúng quy chuẩn');
+            const stdReq = sanitizePdfText(e.stdSpec || (e.linkedCriteriaId ? getCriteriaStandardRequirement(e.linkedCriteriaId) : ''));
+
+            const contentStack = [];
+            if (itemTitle) {
+                if (areaName) {
+                    contentStack.push({ text: `- ${areaName.toUpperCase()}`, bold: true, fontSize: 8.4, color: '#334155', margin: [0, 0, 0, 2] });
                 }
+                contentStack.push({ text: itemTitle, bold: true, margin: [0, 0, 0, 2] });
+                contentStack.push({ text: [{ text: 'Hiện trạng: ', bold: true }, { text: displayActual }] });
+            } else {
+                contentStack.push({ text: sanitizePdfText(e.desc || '') });
+            }
+
+            if (showStdQuote && stdReq) {
+                contentStack.push({
+                    table: {
+                        widths: ['*'],
+                        body: [[{
+                            text: [{ text: 'Quy chuẩn VAB yêu cầu: ', bold: true }, { text: stdReq }],
+                            italics: true,
+                            fontSize: 8.6,
+                            fillColor: '#f8fafc',
+                            color: '#1e293b'
+                        }]]
+                    },
+                    layout: {
+                        hLineWidth: () => 0,
+                        vLineWidth: (i) => (i === 0 ? 1.8 : 0),
+                        vLineColor: () => '#64748b',
+                        paddingLeft: () => 5,
+                        paddingRight: () => 4,
+                        paddingTop: () => 3,
+                        paddingBottom: () => 3
+                    },
+                    margin: [0, 4, 0, 0]
+                });
+            }
+
+            const typeNode = formatPl02HandlingPdf(e.type, e.detail);
+            const solStack = [{ text: sanitizePdfText(e.solution || '-') }];
+            if (e.date) {
+                solStack.push({
+                    text: [{ text: 'Thời hạn: ' }, { text: sanitizePdfText(e.date), bold: true }],
+                    fontSize: 8.8,
+                    margin: [0, 4, 0, 0]
+                });
+            }
+
+            const rowCells = [
+                { text: String(curStt), alignment: 'center' },
+                { stack: contentStack },
+                typeNode,
+                { stack: solStack }
             ];
-            for (let c = 1; c < errWidths.length; c++) emptyRow.push({});
-            errBody.push(emptyRow);
-        } else {
-            activeErrList.forEach((e, idx) => {
-                const areaName = sanitizePdfText(e.areaTitle || (e.linkedCriteriaId ? getAreaTitleForCriteria(e.linkedCriteriaId) : ''));
-                const itemTitle = sanitizePdfText(e.itemTitle || '');
-                const rawNote = e.linkedCriteriaId ? (document.getElementById('inote_' + e.linkedCriteriaId)?.value || '').trim() : '';
-                const displayActual = sanitizePdfText(rawNote || e.actualIssue || 'Chưa đảm bảo đúng quy chuẩn');
-                const stdReq = sanitizePdfText(e.stdSpec || (e.linkedCriteriaId ? getCriteriaStandardRequirement(e.linkedCriteriaId) : ''));
 
-                const contentStack = [];
-                if (itemTitle) {
-                    if (areaName) {
-                        contentStack.push({ text: `- ${areaName.toUpperCase()}`, bold: true, fontSize: 8.6, color: '#334155', margin: [0, 0, 0, 2] });
-                    }
-                    contentStack.push({ text: `Hạng mục: ${itemTitle}`, bold: true, margin: [0, 0, 0, 2] });
-                    contentStack.push({ text: [{ text: 'Thực tế ghi nhận: ', bold: true }, { text: displayActual }] });
+            if (showImages) {
+                const imgs = normalizedErrImgs[idx] || [];
+                const hasAfterTag = imgs.some(x => x.tag === 'Sau KP');
+                if (imgs.length === 0) {
+                    rowCells.push({ text: '-', alignment: 'center' });
                 } else {
-                    contentStack.push({ text: sanitizePdfText(e.desc || '') });
-                }
-
-                if (showStdQuote && stdReq) {
-                    contentStack.push({
-                        table: {
-                            widths: ['*'],
-                            body: [[{
-                                text: [{ text: 'Quy chuẩn VAB yêu cầu: ', bold: true }, { text: stdReq }],
-                                italics: true,
-                                fontSize: 8.8,
-                                fillColor: '#f8fafc',
-                                color: '#1e293b'
-                            }]]
-                        },
-                        layout: {
-                            hLineWidth: () => 0,
-                            vLineWidth: (i) => (i === 0 ? 1.8 : 0),
-                            vLineColor: () => '#64748b',
-                            paddingLeft: () => 5,
-                            paddingRight: () => 4,
-                            paddingTop: () => 3,
-                            paddingBottom: () => 3
-                        },
-                        margin: [0, 4, 0, 0]
+                    const imgStack = imgs.map((im, imIdx) => {
+                        const blk = [];
+                        if ((hasAfterTag || e.date === 'Khắc phục ngay trong ngày') && im.tag) {
+                            blk.push({
+                                text: `[${im.tag}]`,
+                                bold: true,
+                                fontSize: 7.8,
+                                color: im.tag === 'Sau KP' ? '#047857' : '#b91c1c',
+                                alignment: 'center',
+                                margin: [0, imIdx > 0 ? 4 : 0, 0, 1]
+                            });
+                        }
+                        blk.push({
+                            image: im.imgKey,
+                            fit: cellImgFit,
+                            alignment: 'center',
+                            margin: [0, imIdx > 0 && !im.tag ? 4 : 0, 0, 0]
+                        });
+                        return { stack: blk };
                     });
+                    rowCells.push({ stack: imgStack, alignment: 'center' });
                 }
+            }
+            errBody.push(rowCells);
+        });
 
-                let typeNode = { text: sanitizePdfText(e.type || ''), alignment: 'center' };
-                if (e.type === 'Ghi nhận trừ điểm tuân thủ' && e.detail) {
-                    const pts = sanitizePdfText(String(e.detail).replace('Trừ ', ''));
-                    typeNode = { text: [{ text: 'Trừ ' }, { text: pts, bold: true }, { text: ' tuân thủ' }], alignment: 'center' };
-                } else if (e.type === 'Nhắc nhở (không trừ điểm)' && e.detail) {
-                    typeNode = { text: [{ text: 'Nhắc nhở ' }, { text: sanitizePdfText(String(e.detail).toLowerCase()), bold: true }], alignment: 'center' };
-                } else if (e.type === 'Theo dõi') {
-                    typeNode = { text: 'Theo dõi khắc phục', bold: true, alignment: 'center' };
-                }
+        if (activeStaffList.length > 0) {
+            if (activeErrList.length > 0) {
+                const groupRow = [{
+                    text: 'Tồn đọng về Diện mạo, Tác phong & Nghiệp vụ Nhân sự',
+                    colSpan: errWidths.length,
+                    bold: true,
+                    fillColor: '#f1f5f9',
+                    alignment: 'left'
+                }];
+                for (let c = 1; c < errWidths.length; c++) groupRow.push({});
+                errBody.push(groupRow);
+            }
 
-                const solStack = [{ text: sanitizePdfText(e.solution || '-') }];
-                if (e.date) {
-                    solStack.push({
-                        text: [{ text: 'Thời hạn: ' }, { text: sanitizePdfText(e.date), bold: true }],
-                        fontSize: 8.8,
-                        margin: [0, 4, 0, 0]
-                    });
-                }
+            activeStaffList.forEach((st, stIdx) => {
+                const curStt = issueStt++;
+                const metaParts = [];
+                if (st.code && st.code !== 'N/A') metaParts.push(`MSNV: ${sanitizePdfText(st.code)}`);
+                if (st.title) metaParts.push(sanitizePdfText(st.title));
+                const metaStr = metaParts.length > 0 ? ` (${metaParts.join(' - ')})` : '';
+
+                const staffStack = [
+                    { text: '- NHÂN SỰ / TÁC PHONG', bold: true, fontSize: 8.4, color: '#334155', margin: [0, 0, 0, 2] },
+                    { text: [{ text: sanitizePdfText(st.name || ''), bold: true }, { text: metaStr }], margin: [0, 0, 0, 2] },
+                    { text: [{ text: 'Nội dung: ', bold: true }, { text: sanitizePdfText(st.fault || '') }] }
+                ];
+
+                const stSolStack = [
+                    { text: 'Chấn chỉnh, tuân thủ đúng quy định về đồng phục, diện mạo và tác phong giao dịch.' },
+                    { text: [{ text: 'Thời hạn: ' }, { text: 'Khắc phục ngay', bold: true }], fontSize: 8.8, margin: [0, 4, 0, 0] }
+                ];
 
                 const rowCells = [
-                    { text: String(idx + 1), alignment: 'center' },
-                    { stack: contentStack },
-                    typeNode,
-                    { stack: solStack }
+                    { text: String(curStt), alignment: 'center' },
+                    { stack: staffStack },
+                    formatPl02HandlingPdf(st.levelType || 'Nhắc nhở (không trừ điểm)', st.levelDetail),
+                    { stack: stSolStack }
                 ];
 
                 if (showImages) {
-                    const imgs = normalizedErrImgs[idx] || [];
-                    const hasAfterTag = imgs.some(x => x.tag === 'Sau KP');
-                    if (imgs.length === 0) {
-                        rowCells.push({ text: '-', alignment: 'center' });
-                    } else {
-                        const imgStack = imgs.map((im, imIdx) => {
-                            const blk = [];
-                            if ((hasAfterTag || e.date === 'Khắc phục ngay trong ngày') && im.tag) {
-                                blk.push({
-                                    text: `[${im.tag}]`,
-                                    bold: true,
-                                    fontSize: 7.8,
-                                    color: im.tag === 'Sau KP' ? '#047857' : '#b91c1c',
-                                    alignment: 'center',
-                                    margin: [0, imIdx > 0 ? 4 : 0, 0, 1]
-                                });
-                            }
-                            blk.push({
-                                image: im.imgKey,
-                                fit: cellImgFit,
-                                alignment: 'center',
-                                margin: [0, imIdx > 0 && !im.tag ? 4 : 0, 0, 0]
-                            });
-                            return { stack: blk };
-                        });
-                        rowCells.push({ stack: imgStack, alignment: 'center' });
-                    }
+                    const stImgKey = normalizedStaffImgs[stIdx];
+                    rowCells.push(stImgKey
+                        ? { image: stImgKey, fit: cellImgFit, alignment: 'center' }
+                        : { text: '-', alignment: 'center' });
                 }
                 errBody.push(rowCells);
             });
+        }
+
+        if (errBody.length === 1) {
+            const emptyRow = [{
+                text: 'Không ghi nhận tồn đọng cần xử lý/theo dõi. Toàn bộ các hạng mục kiểm tra đều Đạt quy chuẩn.',
+                colSpan: errWidths.length,
+                alignment: 'center',
+                italics: true,
+                margin: [0, 4, 0, 4]
+            }];
+            for (let c = 1; c < errWidths.length; c++) emptyRow.push({});
+            errBody.push(emptyRow);
         }
 
         content.push({
@@ -2347,94 +2759,16 @@ async function buildCldvPdfDocDefinition() {
                 body: errBody
             },
             layout: borderedLayout,
-            fontSize: 9.4,
-            margin: [0, 0, 0, 10]
-        });
-    }
-
-    // 6. MỤC II: NHÂN SỰ / TẬP THỂ VI PHẠM
-    content.push(makeSectionHeading('II. GHI NHẬN VỀ DIỆN MẠO, TÁC PHONG & NGHIỆP VỤ NHÂN SỰ'));
-
-    if (!shouldEvalStaff) {
-        const stReason = sanitizePdfText((document.getElementById('staff_reason')?.value || '').trim());
-        content.push({
-            text: `(Không có phát sinh / Không thực hiện đánh giá)${stReason ? ' - Lý do: ' + stReason : ''}`,
-            italics: true,
-            alignment: 'center',
-            fontSize: 9.8,
-            margin: [0, 4, 0, 10]
-        });
-    } else {
-        const stWidths = showImages ? [26, 78, 44, 56, '*', 64, Math.min(imgColWidth, 104)] : [26, 88, 48, 66, '*', 72];
-        const stHeader = [
-            { text: 'STT', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-            { text: 'Họ tên / Tập thể', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-            { text: 'MSNV', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-            { text: 'Chức danh', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-            { text: 'Nội dung ghi nhận thực tế', bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-            { text: 'Hình thức', bold: true, alignment: 'center', fillColor: '#f1f5f9' }
-        ];
-        if (showImages) {
-            stHeader.push({ text: 'Hình ảnh', bold: true, alignment: 'center', fillColor: '#f1f5f9' });
-        }
-
-        const stBody = [stHeader];
-        if (staffList.length === 0) {
-            const emptySt = [{
-                text: 'Toàn bộ CBNV tại Đơn vị tuân thủ tốt quy định về đồng phục, diện mạo và tác phong giao dịch.',
-                colSpan: stWidths.length,
-                alignment: 'center',
-                italics: true,
-                margin: [0, 4, 0, 4]
-            }];
-            for (let c = 1; c < stWidths.length; c++) emptySt.push({});
-            stBody.push(emptySt);
-        } else {
-            staffList.forEach((st, idx) => {
-                let lvNode = { text: sanitizePdfText(st.levelType || 'Nhắc nhở'), alignment: 'center' };
-                if (st.levelType === 'Ghi nhận trừ điểm tuân thủ' && st.levelDetail) {
-                    lvNode = { text: [{ text: 'Trừ ' }, { text: sanitizePdfText(String(st.levelDetail).replace('Trừ ', '')), bold: true }], alignment: 'center' };
-                } else if (st.levelType === 'Nhắc nhở (không trừ điểm)' && st.levelDetail) {
-                    lvNode = { text: [{ text: 'Nhắc nhở ' }, { text: sanitizePdfText(String(st.levelDetail).toLowerCase()), bold: true }], alignment: 'center' };
-                } else if (st.levelType === 'Theo dõi') {
-                    lvNode = { text: 'Theo dõi', bold: true, alignment: 'center' };
-                }
-                const row = [
-                    { text: String(idx + 1), alignment: 'center' },
-                    { text: sanitizePdfText(st.name || ''), bold: true },
-                    { text: sanitizePdfText(st.code || ''), alignment: 'center' },
-                    { text: sanitizePdfText(st.title || ''), alignment: 'center' },
-                    { text: sanitizePdfText(st.fault || '') },
-                    lvNode
-                ];
-                if (showImages) {
-                    const stImgKey = normalizedStaffImgs[idx];
-                    row.push(stImgKey
-                        ? { image: stImgKey, fit: [Math.min(cellImgFit[0], 94), 78], alignment: 'center' }
-                        : { text: '-', alignment: 'center' });
-                }
-                stBody.push(row);
-            });
-        }
-
-        content.push({
-            table: {
-                headerRows: 1,
-                dontBreakRows: true,
-                widths: stWidths,
-                body: stBody
-            },
-            layout: borderedLayout,
             fontSize: 9.2,
             margin: [0, 0, 0, 10]
         });
     }
 
-    // 7. Ý KIẾN HAI BÊN & KHỐI CHỮ KÝ (GIỮ NGUYÊN KHỐI KHÔNG BỊ NGẮT TRANG / KHÔNG MỒ CÔI TIÊU ĐỀ)
+    // 6. MỤC IV, MỤC V: Ý KIẾN HAI BÊN & KHỐI CHỮ KÝ CHUẨN PL02
     const opinionBox = (label, textVal) => ({
         unbreakable: true,
         stack: [
-            { text: label, bold: true, fontSize: 10, margin: [0, 4, 0, 3] },
+            { text: label, bold: true, fontSize: 10.5, margin: [0, 4, 0, 3] },
             {
                 table: {
                     widths: ['*'],
@@ -2442,7 +2776,7 @@ async function buildCldvPdfDocDefinition() {
                         text: textVal ? sanitizePdfText(textVal) : ' ',
                         italics: true,
                         fontSize: 10,
-                        margin: [2, 3, 2, textVal ? 4 : 18]
+                        margin: [2, 3, 2, textVal ? 4 : 16]
                     }]]
                 },
                 layout: {
@@ -2459,12 +2793,12 @@ async function buildCldvPdfDocDefinition() {
         margin: [0, 0, 0, 6]
     });
 
-    content.push(opinionBox('Ý KIẾN CỦA CÁN BỘ ĐÁNH GIÁ:', displayEvalNote));
+    content.push(opinionBox('IV. Ý kiến của Đánh giá viên:', displayEvalNote));
 
     content.push({
         unbreakable: true,
         stack: [
-            opinionBox('Ý KIẾN CỦA TRƯỞNG ĐƠN VỊ / PHỤ TRÁCH ĐVKD:', displayMgrNote),
+            opinionBox('V. Ý kiến của Đơn vị:', displayMgrNote),
             {
                 table: {
                     widths: ['50%', '50%'],
@@ -2472,41 +2806,73 @@ async function buildCldvPdfDocDefinition() {
                         {
                             alignment: 'center',
                             stack: [
-                                { text: 'TRƯỞNG ĐƠN VỊ / PHỤ TRÁCH ĐVKD', bold: true, fontSize: 10 },
-                                { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 9.5, margin: [0, 2, 0, 4] },
+                                { text: 'Trưởng Đơn vị', bold: true, fontSize: 10.5 },
+                                { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 9.8, margin: [0, 2, 0, 4] },
                                 pdfImages.sig_mgr
                                     ? { image: 'sig_mgr', fit: [150, 62], alignment: 'center', margin: [0, 4, 0, 4] }
-                                    : { text: ' ', margin: [0, 32, 0, 32] },
+                                    : { text: ' ', margin: [0, 30, 0, 30] },
                                 { text: displayMgrSigner, bold: true, fontSize: 10 }
                             ]
                         },
                         {
                             alignment: 'center',
                             stack: [
-                                { text: 'CÁN BỘ ĐÁNH GIÁ', bold: true, fontSize: 10 },
-                                { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 9.5, margin: [0, 2, 0, 4] },
+                                { text: 'Đánh giá viên', bold: true, fontSize: 10.5 },
+                                { text: '(Ký, ghi rõ họ tên)', italics: true, fontSize: 9.8, margin: [0, 2, 0, 4] },
                                 pdfImages.sig_eval
                                     ? { image: 'sig_eval', fit: [150, 62], alignment: 'center', margin: [0, 4, 0, 4] }
-                                    : { text: ' ', margin: [0, 32, 0, 32] },
+                                    : { text: ' ', margin: [0, 30, 0, 30] },
                                 { text: displayEvalSigner, bold: true, fontSize: 10 }
                             ]
                         }
                     ]]
                 },
                 layout: 'noBorders',
-                margin: [0, 12, 0, 4]
+                margin: [0, 10, 0, 8]
             }
         ]
     });
 
-    // 8. PHỤ LỤC HÌNH ẢNH MINH CHỨNG PHÓNG TO (SANG TRANG MỚI VỚI HEADER LẶP LẠI)
+    // 7. QUY TẮC TÍNH ĐIỂM & XỬ LÝ VI PHẠM CHUẨN PL02
+    content.push({
+        unbreakable: true,
+        margin: [0, 10, 0, 4],
+        fontSize: 9.6,
+        italics: true,
+        lineHeight: 1.38,
+        alignment: 'justify',
+        stack: [
+            { text: 'Quy tắc:', margin: [0, 0, 0, 2] },
+            { text: 'Lỗi vi phạm được định nghĩa là những nội dung của tiêu chí không đúng với quy định của VAB trong từng thời kỳ. Tùy tình hình thực tế nội dung vi phạm, nhân sự đánh giá có thể lựa chọn một trong hai hình thức xử lý tại cột “Hình thức xử lý”:', margin: [0, 0, 0, 2] },
+            { text: [{ text: '- ' }, { text: 'Nhắc nhở', bold: true }, { text: ': Nhân sự đánh giá chỉ nhắc nhở đơn vị khắc phục, không trừ điểm CLDV' }], margin: [10, 1, 0, 1] },
+            { text: [{ text: '- ' }, { text: 'Trừ điểm CLDV', bold: true }, { text: ': Nhân sự thực hiện trừ điểm CLDV' }], margin: [10, 1, 0, 1] },
+            { text: '- Nguyên tắc Trừ điểm CLDV:', margin: [10, 1, 0, 1] },
+            { text: '+ Mỗi lỗi vi phạm bị trừ 01 điểm CLDV, không giới hạn điểm trừ ở mỗi nội dung vi phạm.', margin: [22, 1, 0, 1] },
+            { text: '+ Đối với lỗi Cơ sở vật chất: Cùng 01 nội dung vi phạm nhưng xảy ra ở những khu vực khác nhau thì được tính là những lỗi vi phạm khác nhau (VD: Lỗi tường nhà bị ố vàng xảy ra ở sảnh giao dịch và phía trước Đơn vị thì được tính là 02 lỗi vi phạm)', margin: [22, 1, 0, 1] },
+            {
+                text: [
+                    { text: '+ Đối với lỗi lặp lại lần thứ ' },
+                    { text: 'n', bold: true },
+                    { text: ' trong kỳ đánh giá, điểm trừ lần thứ ' },
+                    { text: 'n', bold: true },
+                    { text: ' được tính như sau: ' },
+                    { text: '1*n', bold: true },
+                    { text: ' (lỗi lặp lại là những lỗi cùng 01 nội dung vi phạm nhưng xảy ra tại các ngày/các khu vực/các Khách hàng khác nhau trong kỳ đánh giá).' }
+                ],
+                margin: [22, 1, 0, 1]
+            },
+            { text: `- Điểm đánh giá CLDV = ${pl02Sum.baseScore} – tổng điểm trừ CLDV.`, margin: [10, 1, 0, 0] }
+        ]
+    });
+
+    // 8. PHỤ LỤC HÌNH ẢNH MINH CHỨNG PHÓNG TO (SANG TRANG MỚI VỚI HEADER/FOOTER CHUẨN PL02)
     if (showImages && showAppendix && appendixItems.length > 0) {
         content.push({
             text: `PHỤ LỤC HÌNH ẢNH MINH CHỨNG HIỆN TRƯỜNG CHI TIẾT (${appendixItems.length} ẢNH)`,
             pageBreak: 'before',
             alignment: 'center',
             bold: true,
-            fontSize: 12,
+            fontSize: 11.5,
             margin: [0, 0, 0, 3]
         });
         content.push({
@@ -2558,46 +2924,85 @@ async function buildCldvPdfDocDefinition() {
         info: {
             title: baseFilename,
             author: displayUser,
-            subject: 'Biên bản Đánh giá Chất lượng Dịch vụ tại ĐVKD — VietABank'
+            subject: 'PL02 - Biên bản Đánh giá Chất lượng Dịch vụ trực tiếp — VietABank'
         },
         images: pdfImages,
         pageSize: 'A4',
         pageOrientation: 'portrait',
-        pageMargins: [46, 84, 40, 40],
+        pageMargins: [46, 76, 40, 46],
         defaultStyle: {
             font: 'VietSerif',
             fontSize: 10,
             lineHeight: 1.32,
             color: '#000000'
         },
-        header: function() {
-            if (pdfImages.hdr_banner) {
+        header: function(currentPage) {
+            // Trang 1: Dùng Header trụ sở chính đầy đủ (giống header2.xml mẫu PL02)
+            if (currentPage === 1) {
+                if (pdfImages.hdr_banner) {
+                    return {
+                        margin: [46, 16, 40, 0],
+                        stack: [{ image: 'hdr_banner', width: 509.28 }]
+                    };
+                }
                 return {
-                    margin: [46, 20, 40, 0],
                     stack: [
-                        {
-                            image: 'hdr_banner',
-                            width: 509.28
-                        }
-                    ]
+                        { text: 'NGÂN HÀNG TMCP VIỆT Á (VIETABANK)', bold: true, fontSize: 12, color: '#003380', alignment: 'center' },
+                        { text: 'PL02: Biên bản đánh giá Chất lượng dịch vụ trực tiếp', italics: true, fontSize: 9, color: '#334155', alignment: 'center' }
+                    ],
+                    margin: [46, 18, 40, 0]
                 };
             }
+            // Trang 2 trở đi: Tiêu đề gọn PL02 bên trái + Logo VietABank bên phải (giống header1.xml mẫu PL02)
             return {
-                stack: [
-                    { text: 'NGÂN HÀNG TMCP VIỆT Á (VIETABANK)', bold: true, fontSize: 12, color: '#003380', alignment: 'center' },
-                    { text: 'Hệ thống Kiểm tra & Đánh giá Chất lượng Dịch vụ tại ĐVKD', italics: true, fontSize: 9, color: '#334155', alignment: 'center' }
-                ],
-                margin: [46, 20, 40, 0]
+                margin: [46, 20, 40, 0],
+                table: {
+                    widths: ['*', 112],
+                    body: [[
+                        {
+                            text: 'PL02: Biên bản đánh giá Chất lượng dịch vụ trực tiếp',
+                            fontSize: 9.5,
+                            color: '#1e293b',
+                            margin: [0, 8, 0, 2]
+                        },
+                        pdfImages.hdr_logo
+                            ? { image: 'hdr_logo', width: 102, alignment: 'right', margin: [0, 0, 0, 2] }
+                            : { text: 'VIETABANK', bold: true, fontSize: 10, color: '#003380', alignment: 'right', margin: [0, 8, 0, 2] }
+                    ]]
+                },
+                layout: {
+                    hLineWidth: (i) => (i === 1 ? 0.5 : 0),
+                    vLineWidth: () => 0,
+                    hLineColor: () => '#94a3b8',
+                    paddingLeft: () => 0,
+                    paddingRight: () => 0,
+                    paddingTop: () => 0,
+                    paddingBottom: () => 3
+                }
             };
         },
         footer: function(currentPage, pageCount) {
+            // Chân trang chuẩn ISO 4 cột trên mọi trang (giống footer2.xml mẫu PL02)
             return {
-                text: `Trang ${currentPage} / ${pageCount}`,
-                alignment: 'right',
-                italics: true,
-                fontSize: 8.5,
-                color: '#475569',
-                margin: [46, 8, 40, 0]
+                margin: [46, 8, 40, 0],
+                table: {
+                    widths: ['28%', '27%', '29%', '16%'],
+                    body: [[
+                        { text: 'Mã số: PL02/QT.QLCL.08', fontSize: 8.8 },
+                        { text: 'Lần ban hành/sửa đổi: 05/00', fontSize: 8.8 },
+                        { text: 'Ngày hiệu lực: … / … / …', fontSize: 8.8 },
+                        { text: `Trang ${currentPage}/${pageCount}`, fontSize: 8.8, alignment: 'right' }
+                    ]]
+                },
+                layout: {
+                    hLineWidth: (i) => (i === 0 ? 0.6 : 0),
+                    vLineWidth: () => 0,
+                    hLineColor: () => '#000000',
+                    paddingLeft: () => 0,
+                    paddingRight: () => 0,
+                    paddingTop: () => 4,
+                    paddingBottom: () => 0
+                }
             };
         },
         content
