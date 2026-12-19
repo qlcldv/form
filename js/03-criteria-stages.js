@@ -1550,10 +1550,11 @@ function updateTopbarV2(metricsOpt) {
         });
     });
 
+    const deduct = m ? (m.totalDeductPoints || 0) : 0;
     leftBtn.innerHTML = `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>`;
     leftBtn.title = (auditSubView === 'export') ? 'Quay lại chấm tiếp' : 'Về màn hình Chọn ĐVKD';
     titleEl.innerText = rawDvkd;
-    subEl.innerText = `${score}/${base} · ${failCnt} lỗi · ${ver}/${tot}`;
+    subEl.innerText = deduct > 0 ? `Trừ ${deduct}đ · ${failCnt} lỗi · ${ver}/${tot}` : `${failCnt} lỗi · ${ver}/${tot}`;
 }
 
 function handleTopbarLeftAction() {
