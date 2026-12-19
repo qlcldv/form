@@ -541,17 +541,25 @@ function updateHubNetworkStatusUI() {
 }
 
 function findMatchingOfficialUnits(query, limit = 8) {
-    const qNorm = normalizeVN(query);
+    const rawTrim = String(query || '').trim();
+    const qNorm = normalizeVN(rawTrim);
     if (!qNorm) return [];
+    const qCodeNoZero = qNorm.replace(/^0+/, '') || qNorm;
     const exactMatches = [];
     const startsMatches = [];
     const containsMatches = [];
     unitList.forEach(u => {
         const uNorm = normalizeVN(u);
-        if (!uNorm.includes(qNorm)) return;
-        if (uNorm === qNorm) {
+        const uCode = (typeof getUnitCodeByName === 'function') ? String(getUnitCodeByName(u) || '').trim().toLowerCase() : '';
+        const uCodeNoZero = uCode.replace(/^0+/, '') || uCode;
+        const codeExact = !!(uCode && (uCode === qNorm || uCodeNoZero === qCodeNoZero));
+        const codeStarts = !!(uCode && (uCode.startsWith(qNorm) || uCodeNoZero.startsWith(qCodeNoZero)));
+        const nameMatches = uNorm.includes(qNorm);
+
+        if (!codeExact && !codeStarts && !nameMatches) return;
+        if (codeExact || uNorm === qNorm) {
             exactMatches.push(u);
-        } else if (uNorm.startsWith(qNorm) || uNorm.split(' ').some(w => w.startsWith(qNorm))) {
+        } else if (codeStarts || uNorm.startsWith(qNorm) || uNorm.split(' ').some(w => w.startsWith(qNorm))) {
             startsMatches.push(u);
         } else {
             containsMatches.push(u);
@@ -658,12 +666,17 @@ function renderHubUnitChips(query = '') {
     }
 
     const chevronSvg = `<svg class="ic-sm hub-unit-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`;
-    wrap.innerHTML = matches.map(u => `
+    wrap.innerHTML = matches.map(u => {
+        const code = (typeof getUnitCodeByName === 'function') ? getUnitCodeByName(u) : '';
+        const codeBadge = code
+            ? `<span style="margin-left:6px; padding:1px 6px; border-radius:999px; background:#eff6ff; color:#0b4ea2; border:1px solid #bfdbfe; font-size:11px; font-weight:700; flex-shrink:0;">${escapeHtml(code)}</span>`
+            : '';
+        return `
         <button type="button" class="hub-unit-row" role="option" onclick="selectAndStartHubUnit('${escapeJsInAttr(u)}')">
-            <span class="hub-unit-row-name">${escapeHtml(u)}</span>
+            <span class="hub-unit-row-name" style="display:inline-flex; align-items:center; flex-wrap:wrap;">${escapeHtml(u)}${codeBadge}</span>
             ${chevronSvg}
-        </button>
-    `).join('');
+        </button>`;
+    }).join('');
 }
 
 function startAuditForUnit(unitName) {
@@ -2730,12 +2743,15 @@ function renderAdminUnitsList() {
     const wrap = document.getElementById('adm_units_list_wrap');
     if (!wrap) return;
     updateUnitCountBadgeUI();
-    wrap.innerHTML = unitList.map((u, idx) => `
-        <span style="display:inline-flex; align-items:center; gap:4px; background:#f1f5f9; border:1px solid #cbd5e1; padding:3px 8px; border-radius:14px; font-size:11.5px;" title="${escapeAttr(u)}">
-            ${escapeHtml(u)}
+    wrap.innerHTML = unitList.map((u, idx) => {
+        const code = (typeof getUnitCodeByName === 'function') ? getUnitCodeByName(u) : '';
+        const codeTag = code ? `<b style="color:#0b4ea2; font-size:11px;">[${escapeHtml(code)}]</b> ` : '';
+        return `
+        <span style="display:inline-flex; align-items:center; gap:4px; background:#f1f5f9; border:1px solid #cbd5e1; padding:3px 8px; border-radius:14px; font-size:11.5px;" title="${escapeAttr(code ? `${code} - ${u}` : u)}">
+            <span>${codeTag}${escapeHtml(u)}</span>
             <button type="button" onclick="removeAdminUnit(${idx})" aria-label="Xóa ${escapeAttr(u)}" style="border:none; background:none; color:#dc2626; font-weight:bold; cursor:pointer; padding:0 2px;">×</button>
-        </span>
-    `).join('');
+        </span>`;
+    }).join('');
 }
 
 function addAdminUnit(silent = false) {
@@ -2743,23 +2759,81 @@ function addAdminUnit(silent = false) {
         showToast("⛔ Chỉ Admin mới có quyền thêm ĐVKD!");
         return false;
     }
-    const val = (document.getElementById('adm_new_unit_inp').value || '').trim();
+    const val = (document.getElementById('adm_new_unit_inp')?.value || '').trim();
+    const codeVal = (document.getElementById('adm_new_unit_code_inp')?.value || '').trim();
     if (!val) return false;
+
+    const saveCodeIfProvided = () => {
+        if (!codeVal) return;
+        if (!systemSettings.unitCodeOverrides || typeof systemSettings.unitCodeOverrides !== 'object') {
+            systemSettings.unitCodeOverrides = {};
+        }
+        systemSettings.unitCodeOverrides[val] = codeVal;
+        try { localStorage.setItem(SYS_SETTINGS_KEY, JSON.stringify(systemSettings)); } catch (e) {}
+    };
+
     if (!unitList.includes(val)) {
         unitList.unshift(val);
+        saveCodeIfProvided();
         try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(unitList)); } catch (e) {}
         touchLocalConfigTimestamp();
         const datalist = document.getElementById('dvkd_list');
-        if (datalist) datalist.innerHTML = unitList.map(u => `<option value="${escapeAttr(u)}"></option>`).join('');
+        if (datalist) {
+            datalist.innerHTML = (typeof buildUnitDatalistOptionsHtml === 'function')
+                ? buildUnitDatalistOptionsHtml(unitList)
+                : unitList.map(u => `<option value="${escapeAttr(u)}"></option>`).join('');
+        }
         document.getElementById('adm_new_unit_inp').value = '';
+        const codeInp = document.getElementById('adm_new_unit_code_inp');
+        if (codeInp) codeInp.value = '';
         renderAdminUnitsList();
         renderHubUnitChips(document.getElementById('hub_inp_dvkd')?.value || '');
-        if (!silent) showToast(`🏢 Đã thêm đơn vị [${val}]!`);
+        if (!silent) showToast(`🏢 Đã thêm đơn vị [${val}]${codeVal ? ` (Mã ${codeVal})` : ''}!`);
+        return true;
+    } else if (codeVal) {
+        saveCodeIfProvided();
+        touchLocalConfigTimestamp();
+        const datalist = document.getElementById('dvkd_list');
+        if (datalist && typeof buildUnitDatalistOptionsHtml === 'function') {
+            datalist.innerHTML = buildUnitDatalistOptionsHtml(unitList);
+        }
+        const codeInp = document.getElementById('adm_new_unit_code_inp');
+        if (codeInp) codeInp.value = '';
+        renderAdminUnitsList();
+        renderHubUnitChips(document.getElementById('hub_inp_dvkd')?.value || '');
+        if (!silent) showToast(`✔ Đã cập nhật Mã ĐV [${codeVal}] cho [${val}]!`);
         return true;
     } else {
         if (!silent) showToast(`ℹ Đơn vị [${val}] đã có trong danh sách!`);
         return false;
     }
+}
+
+function resetAdminUnitsToDefaultCatalog() {
+    if (!isAdminAccessGranted()) {
+        showToast("⛔ Chỉ Admin mới có quyền cập nhật danh mục ĐVKD chuẩn!");
+        return;
+    }
+    openConfirmActionModal(
+        "Cập nhật danh mục ĐVKD chuẩn",
+        `Nạp lại toàn bộ danh mục <b>${defaultUnitList.length} ĐVKD</b> chuẩn kèm Mã Đơn vị mới nhất (bao gồm 97 ĐVKD từ bảng danh mục và Trụ Sở chính)?<br><br><small style="color:#64748b;">(Các phiếu cũ đã lưu trong Giỏ hồ sơ không bị ảnh hưởng.)</small>`,
+        () => {
+            unitList = [...defaultUnitList];
+            try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(unitList)); } catch (e) {}
+            touchLocalConfigTimestamp();
+            const datalist = document.getElementById('dvkd_list');
+            if (datalist) {
+                datalist.innerHTML = (typeof buildUnitDatalistOptionsHtml === 'function')
+                    ? buildUnitDatalistOptionsHtml(unitList)
+                    : unitList.map(u => `<option value="${escapeAttr(u)}"></option>`).join('');
+            }
+            renderAdminUnitsList();
+            renderHubUnitChips(document.getElementById('hub_inp_dvkd')?.value || '');
+            showToast(`✔ Đã nạp danh mục ${unitList.length} ĐVKD chuẩn kèm Mã Đơn vị!`);
+        },
+        '#0b4ea2',
+        'Nạp danh mục chuẩn'
+    );
 }
 
 function removeAdminUnit(idx) {
@@ -2774,7 +2848,11 @@ function removeAdminUnit(idx) {
             try { localStorage.setItem(CUSTOM_UNITS_KEY, JSON.stringify(unitList)); } catch (e) {}
             touchLocalConfigTimestamp();
             const datalist = document.getElementById('dvkd_list');
-            if (datalist) datalist.innerHTML = unitList.map(u => `<option value="${escapeAttr(u)}"></option>`).join('');
+            if (datalist) {
+                datalist.innerHTML = (typeof buildUnitDatalistOptionsHtml === 'function')
+                    ? buildUnitDatalistOptionsHtml(unitList)
+                    : unitList.map(u => `<option value="${escapeAttr(u)}"></option>`).join('');
+            }
             renderAdminUnitsList();
             renderHubUnitChips(document.getElementById('hub_inp_dvkd')?.value || '');
             showToast(`🗑 Đã bỏ đơn vị [${unitName}]!`);

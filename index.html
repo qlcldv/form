@@ -91,7 +91,7 @@
 
             <div class="hub-search-field">
                 <svg class="hub-search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="hub_inp_dvkd" class="hub-search-input" placeholder="Tìm không dấu (VD: ha noi, tan binh, da nang)..." oninput="onHubUnitSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleHubSearchEnter();}" autocomplete="off">
+                <input type="text" id="hub_inp_dvkd" class="hub-search-input" placeholder="Tìm theo tên hoặc mã ĐV (VD: 500, ha noi, luong tai)..." oninput="onHubUnitSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleHubSearchEnter();}" autocomplete="off">
                 <button type="button" class="hub-search-clear" id="btn_clear_hub_dvkd" onclick="clearHubUnitSearch()" style="display:none;" aria-label="Xóa tìm kiếm">
                     <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
@@ -461,23 +461,21 @@
                 <tbody class="a4-repeat-body">
                     <tr>
                         <td class="a4-repeat-body-cell">
-                            <!-- TIÊU ĐỀ CHUẨN PHỤ LỤC 02 -->
+                            <!-- TIÊU ĐỀ BIÊN BẢN ĐÁNH GIÁ CLDV -->
                             <div class="pl02-title-block">
-                                <div class="pl02-title-main">PHỤ LỤC 02</div>
-                                <div class="pl02-title-main">BIÊN BẢN ĐÁNH GIÁ CLDV TRỰC TIẾP</div>
-                                <div class="pl02-title-main">TẠI <span id="p_dvkd_title">…………..</span></div>
+                                <div class="pl02-title-main">BIÊN BẢN ĐÁNH GIÁ CLDV TẠI ĐƠN VỊ KINH DOANH</div>
                                 <div id="p_decision_ref" contenteditable="true" class="pl02-subtitle editable-print-field">(Ban hành kèm theo Quy định số &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/2026/QĐ-TGĐ ngày &nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/2026<br>của Tổng Giám đốc Ngân hàng TMCP Việt Á)</div>
                             </div>
 
-                            <!-- THÔNG TIN CHUNG 2x2 CHUẨN PL02 -->
+                            <!-- THÔNG TIN CHUNG 2x2 CHUẨN BIÊN BẢN -->
                             <table class="pl02-meta-table">
                                 <tbody>
                                     <tr>
-                                        <td style="width: 54%;">Đơn vị được đánh giá: <b id="p_dvkd" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('dvkd', this.innerText); syncPl02UnitTitle(this.innerText)"></b></td>
+                                        <td style="width: 54%;">Đơn vị được đánh giá: <b id="p_dvkd" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('dvkd', this.innerText); syncPl02UnitCodeFromUnitName(this.innerText)"></b></td>
                                         <td style="width: 46%;">Ngày đánh giá: <b id="p_date" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('date', this.innerText)"></b></td>
                                     </tr>
                                     <tr>
-                                        <td>Mã Đơn vị: <b id="p_unit_code" contenteditable="true" class="editable-print-field pl02-unit-code" title="Chạm để nhập Mã Đơn vị"></b></td>
+                                        <td>Mã Đơn vị: <b id="p_unit_code" contenteditable="true" class="editable-print-field pl02-unit-code" title="Tự điền theo danh mục ĐVKD — chạm để chỉnh sửa nếu cần"></b></td>
                                         <td>Đánh giá viên: <b id="p_user" contenteditable="true" class="editable-print-field" oninput="syncPrintFieldBack('user', this.innerText)"></b></td>
                                     </tr>
                                 </tbody>
@@ -1017,9 +1015,14 @@
 
             <div class="admin-pane" id="adm_pane_units">
                 <div class="admin-card">
-                    <div style="display:flex; gap:8px; margin-bottom:10px;">
-                        <input type="text" id="adm_new_unit_inp" class="field-ctl" placeholder="Nhập tên Chi nhánh / PGD mới...">
+                    <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                        <input type="text" id="adm_new_unit_code_inp" class="field-ctl" style="width:100px; flex:0 0 100px;" placeholder="Mã ĐV...">
+                        <input type="text" id="adm_new_unit_inp" class="field-ctl" style="flex:1; min-width:170px;" placeholder="Nhập tên Chi nhánh / PGD mới...">
                         <button type="button" class="btn-primary-exec" style="white-space:nowrap; padding:8px 14px;" onclick="addAdminUnit()">Thêm ĐVKD</button>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                        <span style="font-size:11.5px; color:#64748b;">Gợi ý: Nhập trùng tên ĐVKD kèm Mã mới để cập nhật nhanh Mã Đơn vị.</span>
+                        <button type="button" class="btn-outline" style="font-size:11.5px; padding:4px 10px; white-space:nowrap;" onclick="resetAdminUnitsToDefaultCatalog()">Nạp DS chuẩn (97 ĐVKD)</button>
                     </div>
                     <div id="adm_units_list_wrap" style="display:flex; flex-wrap:wrap; gap:6px; max-height:45vh; overflow-y:auto;"></div>
                 </div>

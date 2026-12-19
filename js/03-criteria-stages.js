@@ -354,7 +354,9 @@ function createSectionTopBar(key, title) {
 function renderAllSectionsOnce() {
     const datalist = document.getElementById('dvkd_list');
     if (datalist) {
-        datalist.innerHTML = unitList.map(u => `<option value="${escapeHtml(u)}"></option>`).join('');
+        datalist.innerHTML = (typeof buildUnitDatalistOptionsHtml === 'function')
+            ? buildUnitDatalistOptionsHtml(unitList)
+            : unitList.map(u => `<option value="${escapeHtml(u)}"></option>`).join('');
     }
 
     // Mount Topbars
@@ -615,16 +617,18 @@ function toggleUnitInfoCard() {
 function updateUnitSummaryBar() {
     const rawDvkd = document.getElementById('inp_dvkd')?.value.trim() || '';
     const dvkd = rawDvkd || 'Chưa chọn ĐVKD';
+    const unitCode = (rawDvkd && typeof getUnitCodeByName === 'function') ? getUnitCodeByName(rawDvkd) : '';
+    const codeHtml = unitCode ? ` <span style="font-size:11px; font-weight:700; color:#0b4ea2; background:#eff6ff; border:1px solid #bfdbfe; border-radius:999px; padding:0 6px;">Mã ${escapeHtml(unitCode)}</span>` : '';
     const rawDate = document.getElementById('inp_date')?.value || '';
     const dateStr = rawDate ? rawDate.split('-').reverse().join('/') : '--/--/----';
     const user = document.getElementById('inp_user')?.value || 'Chưa chọn CB';
     const label = document.getElementById('unit_summary_label');
     if (label) {
-        label.innerHTML = `<span><b>${escapeHtml(dvkd)}</b></span> <span style="color:#94a3b8;">·</span> <span>${escapeHtml(dateStr)}</span> <span style="color:#94a3b8;">·</span> <span>${escapeHtml(user)}</span>`;
+        label.innerHTML = `<span><b>${escapeHtml(dvkd)}</b>${codeHtml}</span> <span style="color:#94a3b8;">·</span> <span>${escapeHtml(dateStr)}</span> <span style="color:#94a3b8;">·</span> <span>${escapeHtml(user)}</span>`;
     }
     const mobName = document.getElementById('mob_unit_name');
     const mobSub = document.getElementById('mob_unit_sub');
-    if (mobName) mobName.innerText = rawDvkd || 'Chọn ĐVKD...';
+    if (mobName) mobName.innerText = rawDvkd ? (unitCode ? `${rawDvkd} (${unitCode})` : rawDvkd) : 'Chọn ĐVKD...';
     if (mobSub) mobSub.innerText = `${dateStr} · ${user}`;
 
     const mapUnit = document.getElementById('map_hero_unit');

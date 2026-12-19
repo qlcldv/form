@@ -1329,13 +1329,13 @@ function syncPrintStaffFieldBack(staffIdx, field, rawText) {
 // BỘ HÀM CHUẨN HÓA BIÊN BẢN THEO MẪU PHỤ LỤC 02 (PL02/QT.QLCL.08)
 // =========================================================================
 function syncPl02UnitTitle(rawUnit) {
-    const titleEl = document.getElementById('p_dvkd_title');
-    if (!titleEl) return;
-    const clean = String(rawUnit || '').replace(/^\.+|\.+$/g, '').trim();
-    titleEl.innerText = clean ? clean.toUpperCase() : '…………..';
+    syncPl02UnitCodeFromUnitName(rawUnit);
 }
 
 function extractPl02UnitCodeHint(rawUnit) {
+    if (typeof getUnitCodeByName === 'function') {
+        return getUnitCodeByName(rawUnit);
+    }
     const s = String(rawUnit || '').trim();
     if (!s) return '';
     const mBracket = s.match(/\[([A-Za-z0-9._-]{2,15})\]/);
@@ -1343,6 +1343,17 @@ function extractPl02UnitCodeHint(rawUnit) {
     const mPrefix = s.match(/^([0-9]{2,6})\s*[-–]/);
     if (mPrefix) return mPrefix[1];
     return '';
+}
+
+function syncPl02UnitCodeFromUnitName(rawUnit) {
+    const unitCodeEl = document.getElementById('p_unit_code');
+    if (!unitCodeEl) return;
+    const clean = String(rawUnit || '').replace(/^\.+|\.+$/g, '').trim();
+    const resolved = extractPl02UnitCodeHint(clean);
+    if (resolved) {
+        unitCodeEl.innerText = resolved;
+        unitCodeEl.setAttribute('data-unit-for', clean);
+    }
 }
 
 function isPl02ImmediateFixedItem(err) {
@@ -2259,8 +2270,7 @@ async function buildCldvPdfDocDefinition() {
     const rawDvkd = (document.getElementById('inp_dvkd')?.value || '').trim();
     const rawDate = document.getElementById('inp_date')?.value || '';
     const displayDvkd = sanitizePdfText(readDomOrInput('p_dvkd', 'inp_dvkd', '……………………………'));
-    const displayDvkdTitle = sanitizePdfText(readDomOrInput('p_dvkd_title', 'inp_dvkd', '…………..')).toUpperCase();
-    const displayUnitCode = sanitizePdfText(readDomOrInput('p_unit_code', null, '')) || '……………………';
+    const displayUnitCode = sanitizePdfText(readDomOrInput('p_unit_code', null, extractPl02UnitCodeHint(rawDvkd))) || '……………………';
     const displayDate = sanitizePdfText(readDomOrInput('p_date', null, rawDate ? rawDate.split('-').reverse().join('/') : '...../...../2026'));
     const displayUser = sanitizePdfText(readDomOrInput('p_user', 'inp_user', '……………………………'));
     const scoreMetrics = calculateScoreMetrics();
@@ -2390,12 +2400,10 @@ async function buildCldvPdfDocDefinition() {
 
     const content = [];
 
-    // 1. TIÊU ĐỀ CHUẨN PHỤ LỤC 02
+    // 1. TIÊU ĐỀ BIÊN BẢN ĐÁNH GIÁ CLDV
     content.push({
         stack: [
-            { text: 'PHỤ LỤC 02', bold: true, fontSize: 11.5, alignment: 'center' },
-            { text: 'BIÊN BẢN ĐÁNH GIÁ CLDV TRỰC TIẾP', bold: true, fontSize: 12, alignment: 'center', margin: [0, 1, 0, 1] },
-            { text: `TẠI ${displayDvkdTitle}`, bold: true, fontSize: 12, alignment: 'center', margin: [0, 0, 0, 3] },
+            { text: 'BIÊN BẢN ĐÁNH GIÁ CLDV TẠI ĐƠN VỊ KINH DOANH', bold: true, fontSize: 12.5, alignment: 'center', margin: [0, 2, 0, 4] },
             { text: displayDecisionRef, italics: true, fontSize: 10.2, alignment: 'center', lineHeight: 1.28 }
         ],
         margin: [0, 0, 0, 10]
@@ -2924,7 +2932,7 @@ async function buildCldvPdfDocDefinition() {
         info: {
             title: baseFilename,
             author: displayUser,
-            subject: 'PL02 - Biên bản Đánh giá Chất lượng Dịch vụ trực tiếp — VietABank'
+            subject: 'Biên bản Đánh giá CLDV tại Đơn vị Kinh doanh — VietABank'
         },
         images: pdfImages,
         pageSize: 'A4',
@@ -2937,7 +2945,7 @@ async function buildCldvPdfDocDefinition() {
             color: '#000000'
         },
         header: function(currentPage) {
-            // Trang 1: Dùng Header trụ sở chính đầy đủ (giống header2.xml mẫu PL02)
+            // Trang 1: Dùng Header trụ sở chính đầy đủ
             if (currentPage === 1) {
                 if (pdfImages.hdr_banner) {
                     return {
@@ -2948,19 +2956,19 @@ async function buildCldvPdfDocDefinition() {
                 return {
                     stack: [
                         { text: 'NGÂN HÀNG TMCP VIỆT Á (VIETABANK)', bold: true, fontSize: 12, color: '#003380', alignment: 'center' },
-                        { text: 'PL02: Biên bản đánh giá Chất lượng dịch vụ trực tiếp', italics: true, fontSize: 9, color: '#334155', alignment: 'center' }
+                        { text: 'Biên bản đánh giá CLDV tại Đơn vị kinh doanh', italics: true, fontSize: 9, color: '#334155', alignment: 'center' }
                     ],
                     margin: [46, 18, 40, 0]
                 };
             }
-            // Trang 2 trở đi: Tiêu đề gọn PL02 bên trái + Logo VietABank bên phải (giống header1.xml mẫu PL02)
+            // Trang 2 trở đi: Tiêu đề gọn bên trái + Logo VietABank bên phải
             return {
                 margin: [46, 20, 40, 0],
                 table: {
                     widths: ['*', 112],
                     body: [[
                         {
-                            text: 'PL02: Biên bản đánh giá Chất lượng dịch vụ trực tiếp',
+                            text: 'Biên bản đánh giá CLDV tại Đơn vị kinh doanh',
                             fontSize: 9.5,
                             color: '#1e293b',
                             margin: [0, 8, 0, 2]
