@@ -124,7 +124,7 @@
                 </button>
                 <button type="button" class="ws-unit-trigger" id="topbar_center_btn" onclick="handleTopbarCenterAction()" title="Chạm để sửa nhanh thông tin ĐVKD / Ngày / Cán bộ">
                     <span class="ws-unit-name" id="topbar_v2_title">Chưa chọn ĐVKD</span>
-                    <span class="ws-unit-metrics" id="topbar_v2_sub">100/100 · 0 lỗi · 0/70</span>
+                    <span class="ws-unit-metrics" id="topbar_v2_sub">0 lỗi · 0/70</span>
                 </button>
             </div>
             <div class="ws-topbar-right">
@@ -332,7 +332,7 @@
             <span id="exp_sig_mgr_status"></span>
             <button type="button" id="btn_preset_full"></button>
             <button type="button" id="btn_preset_compact"></button>
-            <input type="checkbox" id="exp_opt_sec_overview" checked>
+            <input type="checkbox" id="exp_opt_sec_overview">
             <input type="checkbox" id="exp_opt_std_quote" checked>
             <input type="checkbox" id="exp_opt_images" checked>
             <input type="checkbox" id="exp_opt_appendix" checked>
@@ -356,9 +356,9 @@
         </div>
         <label class="a4-pop-row">
             <span>Mục II: Bảng Nội dung đánh giá</span>
-            <input type="checkbox" id="chk_show_sec_overview" checked onchange="togglePreviewOption('sec_overview', this.checked)">
+            <input type="checkbox" id="chk_show_sec_overview" onchange="togglePreviewOption('sec_overview', this.checked)">
         </label>
-        <div class="a4-pop-row" id="row_pl02_eval_mode">
+        <div class="a4-pop-row" id="row_pl02_eval_mode" style="display:none;">
             <span>Kiểu bảng Mục II</span>
             <select id="sel_pl02_eval_mode" class="a4-pop-select" onchange="changePl02EvalTableMode(this.value)">
                 <option value="detail" selected>Chi tiết từng tiêu chí (PL02)</option>
@@ -392,7 +392,7 @@
         <div class="a4-pop-divider"></div>
         <div class="a4-pop-cta-grid">
             <button type="button" class="a4-pop-primary-btn" id="btn_pop_view_report" onclick="toggleMobilePreviewOptions(false)">
-                <span>Xem biên bản</span>
+                <span>Xem trước biên bản</span>
             </button>
             <button type="button" class="a4-pop-export-btn" id="btn_confirm_export_pdf" onclick="executePrint()">
                 <svg class="ic-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -400,9 +400,7 @@
             </button>
         </div>
         <div class="a4-pop-actions">
-            <button type="button" class="a4-pop-act-btn" id="btn_share_pdf_native" style="display:none;" onclick="executePrint({ preferShare: true })">Chia sẻ PDF (Zalo)</button>
-            <button type="button" class="a4-pop-act-btn" id="btn_copy_zalo_summary" onclick="toggleMobilePreviewOptions(false); copyZaloSummaryReport();">Copy báo cáo Zalo</button>
-            <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); exportSingleUnitToExcelCSV();">Xuất Excel (.csv)</button>
+            <button type="button" class="a4-pop-act-btn" id="btn_share_pdf_native" style="display:none;" onclick="executePrint({ preferShare: true })">Chia sẻ PDF</button>
             <button type="button" class="a4-pop-act-btn" onclick="toggleMobilePreviewOptions(false); saveCurrentToBasketAndNextUnit();">Lưu Giỏ &amp; ĐV tiếp</button>
         </div>
     </div>
@@ -488,12 +486,12 @@
                                 <div id="print_summary_board"></div>
                             </div>
 
-                            <!-- MỤC II: NỘI DUNG ĐÁNH GIÁ (BẢNG 4 CỘT CHUẨN PL02) -->
-                            <div class="pl02-section" id="print_sec_overview_wrap"></div>
+                            <!-- MỤC II: NỘI DUNG ĐÁNH GIÁ (MẶC ĐỊNH ẨN — BẬT TRONG TÙY CHỌN) -->
+                            <div class="pl02-section" id="print_sec_overview_wrap" style="display:none;"></div>
 
-                            <!-- MỤC III: CHI TIẾT CÁC TỒN ĐỌNG CẦN XỬ LÝ/THEO DÕI (BẢNG 5 CỘT CHUẨN PL02) -->
+                            <!-- MỤC CHI TIẾT CÁC TỒN ĐỌNG CẦN XỬ LÝ/THEO DÕI (BẢNG 5 CỘT) -->
                             <div class="pl02-section">
-                                <div class="pl02-sec-heading">III. Chi tiết các tồn đọng cần xử lý/theo dõi</div>
+                                <div class="pl02-sec-heading" id="pl02_heading_issues">II. Chi tiết các tồn đọng cần xử lý/theo dõi</div>
                                 <table class="report-table pl02-issues-table" id="print_error_table">
                                     <thead>
                                         <tr>
@@ -509,21 +507,21 @@
                                 <div id="print_error_none" class="no-eval-note" style="text-align:center; display:none;"></div>
                             </div>
 
-                            <!-- KHỐI ẨN TƯƠNG THÍCH NGƯỢC CHO BẢNG NHÂN SỰ (GỘP HIỂN THỊ TRONG MỤC III CHUẨN PL02) -->
+                            <!-- KHỐI ẨN TƯƠNG THÍCH NGƯỢC CHO BẢNG NHÂN SỰ (GỘP HIỂN THỊ TRONG BẢNG TỒN ĐỌNG) -->
                             <div style="display:none;" aria-hidden="true">
                                 <table id="print_staff_table"><tbody id="print_staff_body"></tbody></table>
                                 <div id="print_staff_none"></div>
                             </div>
 
-                            <!-- MỤC IV, MỤC V: Ý KIẾN HAI BÊN & CHỮ KÝ CHUẨN PL02 -->
+                            <!-- Ý KIẾN HAI BÊN & CHỮ KÝ -->
                             <div class="signature-container pl02-opinions-wrap">
                                 <div class="signature-block">
-                                    <div class="pl02-sec-heading">IV. Ý kiến của Đánh giá viên:</div>
+                                    <div class="pl02-sec-heading" id="pl02_heading_eval_note">III. Ý kiến của Đánh giá viên:</div>
                                     <div id="p_evaluator" contenteditable="true" class="editable-print-field pl02-opinion-box" oninput="syncPrintFieldBack('evaluator', this.innerText)"></div>
                                 </div>
 
                                 <div class="signature-block">
-                                    <div class="pl02-sec-heading">V. Ý kiến của Đơn vị:</div>
+                                    <div class="pl02-sec-heading" id="pl02_heading_unit_note">IV. Ý kiến của Đơn vị:</div>
                                     <div id="p_manager" contenteditable="true" class="editable-print-field pl02-opinion-box" oninput="syncPrintFieldBack('manager', this.innerText)"></div>
                                 </div>
 
@@ -550,9 +548,6 @@
                                     </tbody>
                                 </table>
                             </div>
-
-                            <!-- QUY TẮC TÍNH ĐIỂM & XỬ LÝ VI PHẠM CHUẨN PL02 -->
-                            <div class="pl02-rules-block" id="print_pl02_rules_wrap"></div>
 
                             <!-- PHỤ LỤC HÌNH ẢNH MINH CHỨNG PHÓNG TO -->
                             <div id="print_photo_appendix_wrap"></div>
@@ -1133,7 +1128,6 @@
                     <button type="button" class="staff-mode-btn" id="tab_basket_dash_btn" onclick="switchBasketModalTab('dashboard')">Thống kê &amp; Top lỗi</button>
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button type="button" class="btn-outline-sm" onclick="exportBasketToExcelCSV()">Xuất Excel</button>
                     <button type="button" class="btn-outline-sm" onclick="exportBasketBackupJSON()">Sao lưu</button>
                     <label class="btn-outline-sm">Nạp Giỏ<input type="file" accept=".json" style="display:none;" onchange="importBasketBackupJSON(event)"></label>
                 </div>

@@ -74,15 +74,20 @@ function generateSmartEvaluatorSummary(silent = false) {
         || document.getElementById('staff_eval_status')?.value === 'Yes';
     const activeStaff = isStaffEval ? staffList : [];
 
-    let text = `Qua kiểm tra thực tế Chất lượng dịch vụ tại ${dvkd}, Điểm tuân thủ CLDV đạt ${m.remainingScore}/${m.baseScore} điểm (${m.rankLabel}). `;
+    let text = `Qua kiểm tra thực tế Chất lượng dịch vụ tại ${dvkd}, `;
 
     if (activeErrs.length === 0 && activeStaff.length === 0) {
-        text += `Đơn vị duy trì rất tốt quy chuẩn nhận diện thương hiệu, không gian giao dịch 5S sạch sẽ, gọn gàng và tác phong CBNV chuyên nghiệp. Đề nghị Đơn vị tiếp tục phát huy.`;
+        text += `toàn bộ các hạng mục kiểm tra đều Đạt quy chuẩn. Đơn vị duy trì rất tốt quy chuẩn nhận diện thương hiệu, không gian giao dịch 5S sạch sẽ, gọn gàng và tác phong CBNV chuyên nghiệp. Đề nghị Đơn vị tiếp tục phát huy.`;
     } else {
-        let parts = [];
+        const parts = [];
         if (activeErrs.length > 0) parts.push(`${activeErrs.length} tồn tại về CSVC/Nhận diện & 5S`);
         if (activeStaff.length > 0) parts.push(`${activeStaff.length} ghi nhận về diện mạo/tác phong nhân sự`);
-        text += `Ghi nhận ${parts.join(' và ')} (trong đó trừ ${m.totalDeductPoints} điểm tuân thủ, nhắc nhở ${m.failRemindCount} mục, theo dõi ${m.followUpCount} mục). Đề nghị Lãnh đạo Đơn vị chỉ đạo khắc phục dứt điểm các hạng mục đã nêu trong biên bản đúng thời hạn cam kết.`;
+        const detailParts = [];
+        if (m.totalDeductPoints > 0) detailParts.push(`trừ ${m.totalDeductPoints} điểm CLDV`);
+        if (m.failRemindCount > 0) detailParts.push(`nhắc nhở ${m.failRemindCount} mục`);
+        if (m.followUpCount > 0) detailParts.push(`theo dõi ${m.followUpCount} mục`);
+        const detailStr = detailParts.length > 0 ? ` (${detailParts.join(', ')})` : '';
+        text += `ghi nhận ${parts.join(' và ')}${detailStr}. Đề nghị Lãnh đạo Đơn vị chỉ đạo khắc phục dứt điểm các hạng mục đã nêu trong biên bản đúng thời hạn cam kết.`;
     }
     const evalEl = document.getElementById('inp_evaluator');
     if (evalEl) evalEl.value = text;
@@ -2205,13 +2210,16 @@ function renderBasketList() {
         const activeStaffCnt = (Array.isArray(item.staffList) && item.staffList.length > 0) ? item.staffList.length : 0;
         const totalIssues = activeErrCnt + activeStaffCnt;
         const safeKey = escJsInAttr(key);
+        const deductNote = (m.totalDeductPoints > 0)
+            ? `Điểm trừ: <b style="color:#dc2626;">-${m.totalDeductPoints} điểm</b> | `
+            : '';
         return `
             <div class="basket-item">
                 <div class="basket-item-info">
                     <b style="color:#0f172a; font-size:14px;">🏢 ${escapeHtml(item.dvkd || 'Chưa đặt tên')}</b>
                     <span style="color:#64748b; font-size:11.5px;">(Ngày: ${escapeHtml(dStr)} • CB: ${escapeHtml(item.user || item.ownerFullName || 'N/A')} • Lưu: ${escapeHtml(item.savedDateFull || item.savedAt)})</span><br>
                     <span style="font-size:12px; color:#1e3a8a;">
-                        Điểm CLDV: <b>${m.remainingScore}/${baseVal}</b> (-${m.totalDeductPoints}đ) | Tồn tại: <b style="color:#dc2626;">${totalIssues}</b>
+                        ${deductNote}Tồn tại: <b style="color:${totalIssues > 0 ? '#dc2626' : '#059669'};">${totalIssues}</b>
                     </span>
                 </div>
                 <div class="basket-item-btns">

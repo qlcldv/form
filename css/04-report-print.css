@@ -298,9 +298,11 @@
 }
 
 .a4-pop-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
     gap: 8px;
+}
+.a4-pop-actions .a4-pop-act-btn {
+    flex: 1;
 }
 
 /* Cụm 2 nút gọn ngay dưới chân tờ Biên bản A4 (tự ẩn khi in PDF) */
@@ -542,21 +544,44 @@ table.report-table tr.pl02-group-row td { background-color: #f1f5f9 !important; 
     margin: 8px 0 5px 0;
     line-height: 1.35;
 }
-.pl02-summary-list {
-    margin: 2px 0 10px 0;
-    padding: 0;
-    font-size: 11.5pt;
-    line-height: 1.5;
+.pl02-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 12px 0;
+    table-layout: fixed;
+    font-size: 10.5pt;
 }
-.pl02-summary-line {
-    margin: 2px 0;
-    padding-left: 14px;
-    text-indent: -10px;
+.pl02-summary-table th,
+.pl02-summary-table td {
+    border: 1px solid #000;
+    padding: 6px 6px;
+    text-align: center;
+    vertical-align: middle;
+    color: #000;
+    word-break: normal;
+    overflow-wrap: break-word;
 }
-.pl02-summary-sub {
-    margin: 2px 0;
-    padding-left: 28px;
-    text-indent: -12px;
+.pl02-summary-table th {
+    background-color: #f1f5f9 !important;
+    font-weight: bold;
+    font-size: 10pt;
+    line-height: 1.3;
+}
+.pl02-summary-table td {
+    font-size: 12.5pt;
+    font-weight: bold;
+    padding: 8px 6px;
+}
+.pl02-summary-table td .pl02-sum-sub {
+    display: block;
+    font-size: 9pt;
+    font-weight: normal;
+    font-style: italic;
+    margin-top: 2px;
+    color: #334155;
+}
+.pl02-summary-table td.pl02-deduct-val {
+    color: #b91c1c;
 }
 .pl02-opinions-wrap {
     margin-top: 10px;
@@ -1033,9 +1058,13 @@ table.report-table td:first-child {
         page-break-inside: auto !important;
         break-inside: auto !important;
     }
-    .summary-board th, .summary-board td {
+    .summary-board th, .summary-board td,
+    .pl02-summary-table th, .pl02-summary-table td {
         padding: 5px 5px !important;
-        font-size: 10pt !important;
+        font-size: 9.8pt !important;
+    }
+    .pl02-summary-table td {
+        font-size: 11.5pt !important;
     }
     .val-highlight {
         font-size: 13pt !important;

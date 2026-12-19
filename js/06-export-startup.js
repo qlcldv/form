@@ -793,6 +793,7 @@ function togglePreviewOption(type, checked) {
         if (el) el.style.display = checked ? 'block' : 'none';
         const modeRow = document.getElementById('row_pl02_eval_mode');
         if (modeRow) modeRow.style.display = checked ? '' : 'none';
+        if (typeof syncPl02DynamicSectionNumbers === 'function') syncPl02DynamicSectionNumbers(checked);
         const expEl = document.getElementById('exp_opt_sec_overview');
         if (expEl) expEl.checked = checked;
     } else if (type === 'images') {
@@ -1636,17 +1637,42 @@ function changePl02EvalTableMode() {
     updateA4MobileScale();
 }
 
-function buildPl02RulesHtml(baseScore = 100) {
+function syncPl02DynamicSectionNumbers(showSecOverview) {
+    const show = !!showSecOverview;
+    const hIssues = document.getElementById('pl02_heading_issues');
+    const hEval = document.getElementById('pl02_heading_eval_note');
+    const hUnit = document.getElementById('pl02_heading_unit_note');
+    if (hIssues) hIssues.innerText = `${show ? 'III' : 'II'}. Chi tiết các tồn đọng cần xử lý/theo dõi`;
+    if (hEval) hEval.innerText = `${show ? 'IV' : 'III'}. Ý kiến của Đánh giá viên:`;
+    if (hUnit) hUnit.innerText = `${show ? 'V' : 'IV'}. Ý kiến của Đơn vị:`;
+}
+
+function buildPl02SummaryTableHtml(pl02Sum) {
+    const hasDeduct = pl02Sum.totalDeductPoints > 0;
+    const naSubHtml = pl02Sum.totalNA > 0
+        ? `<span class="pl02-sum-sub">(${pl02Sum.totalNA} không có)</span>`
+        : '';
     return `
-        <p>Quy tắc:</p>
-        <p>Lỗi vi phạm được định nghĩa là những nội dung của tiêu chí không đúng với quy định của VAB trong từng thời kỳ. Tùy tình hình thực tế nội dung vi phạm, nhân sự đánh giá có thể lựa chọn một trong hai hình thức xử lý tại cột “Hình thức xử lý”:</p>
-        <p class="pl02-rule-bullet">- <b>Nhắc nhở</b>: Nhân sự đánh giá chỉ nhắc nhở đơn vị khắc phục, không trừ điểm CLDV</p>
-        <p class="pl02-rule-bullet">- <b>Trừ điểm CLDV</b>: Nhân sự thực hiện trừ điểm CLDV</p>
-        <p class="pl02-rule-bullet">- Nguyên tắc Trừ điểm CLDV:</p>
-        <p class="pl02-rule-sub">+ Mỗi lỗi vi phạm bị trừ 01 điểm CLDV, không giới hạn điểm trừ ở mỗi nội dung vi phạm.</p>
-        <p class="pl02-rule-sub">+ Đối với lỗi Cơ sở vật chất: Cùng 01 nội dung vi phạm nhưng xảy ra ở những khu vực khác nhau thì được tính là những lỗi vi phạm khác nhau (VD: Lỗi tường nhà bị ố vàng xảy ra ở sảnh giao dịch và phía trước Đơn vị thì được tính là 02 lỗi vi phạm)</p>
-        <p class="pl02-rule-sub">+ Đối với lỗi lặp lại lần thứ <b>n</b> trong kỳ đánh giá, điểm trừ lần thứ <b>n</b> được tính như sau: <b>1*n</b> (lỗi lặp lại là những lỗi cùng 01 nội dung vi phạm nhưng xảy ra tại các ngày/các khu vực/các Khách hàng khác nhau trong kỳ đánh giá).</p>
-        <p class="pl02-rule-bullet">- Điểm đánh giá CLDV = ${baseScore} – tổng điểm trừ CLDV.</p>
+        <table class="pl02-summary-table">
+            <thead>
+                <tr>
+                    <th>Tổng số tiêu chí<br>kiểm tra</th>
+                    <th>Hạng mục ghi nhận<br>chưa đạt</th>
+                    <th>Đã khắc phục<br>(xử lý ngay)</th>
+                    <th>Đang theo dõi /<br>cần xử lý</th>
+                    ${hasDeduct ? '<th>Tổng điểm trừ<br>ghi nhận</th>' : ''}
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>${pl02Sum.totalChecked}${naSubHtml}</td>
+                    <td>${pl02Sum.totalIssues}</td>
+                    <td>${pl02Sum.fixedNow}</td>
+                    <td>${pl02Sum.trackingCount}</td>
+                    ${hasDeduct ? `<td class="pl02-deduct-val">-${pl02Sum.totalDeductPoints} điểm</td>` : ''}
+                </tr>
+            </tbody>
+        </table>
     `;
 }
 
@@ -1757,26 +1783,17 @@ function openPreview(skipUnitCheck = false, options = {}) {
     const rankEl = document.getElementById('p_rank_label');
     if (rankEl) rankEl.innerText = scoreMetrics.rankLabel;
 
-    // MỤC I: TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CLDV (CHUẨN PHỤ LỤC 02)
+    // MỤC I: TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CLDV (DẠNG KẺ BẢNG, CHỈ HIỆN ĐIỂM TRỪ KHI > 0)
     const pl02Sum = computePl02ReportSummary(scoreMetrics, activeErrList, activeStaffList);
-    const checkedLabel = pl02Sum.totalNA > 0
-        ? `${pl02Sum.totalChecked} tiêu chí (${pl02Sum.totalNA} không có)`
-        : `${pl02Sum.totalChecked} tiêu chí`;
-    const summaryBoard = `
-        <div class="pl02-summary-list">
-            <div class="pl02-summary-line">- Tổng số tiêu chí kiểm tra: <b>${escapeHtml(checkedLabel)}</b></div>
-            <div class="pl02-summary-sub">+ Tổng hạng mục ghi nhận chưa đạt: <b>${pl02Sum.totalIssues}</b></div>
-            <div class="pl02-summary-sub">+ Tổng hạng mục đã khắc phục (xử lý ngay): <b>${pl02Sum.fixedNow}</b></div>
-            <div class="pl02-summary-sub">+ Tổng hạng mục đang theo dõi/cần xử lý: <b>${pl02Sum.trackingCount}</b></div>
-            <div class="pl02-summary-line">- Tổng điểm trừ ghi nhận: <b>${pl02Sum.totalDeductPoints} điểm</b> (Điểm đánh giá CLDV: <b>${pl02Sum.remainingScore}/${pl02Sum.baseScore} điểm</b>)</div>
-        </div>
-    `;
-    document.getElementById('print_summary_board').innerHTML = summaryBoard;
+    document.getElementById('print_summary_board').innerHTML = buildPl02SummaryTableHtml(pl02Sum);
 
-    // MỤC II: NỘI DUNG ĐÁNH GIÁ (BẢNG 4 CỘT CHUẨN PL02)
+    // MỤC II: NỘI DUNG ĐÁNH GIÁ (MẶC ĐỊNH ẨN — BẬT TRONG TÙY CHỌN)
     document.getElementById('print_sec_overview_wrap').innerHTML = buildPl02EvalTableHtml(scoreMetrics, activeStaffList);
+    const showSecOverviewPreview = document.getElementById('chk_show_sec_overview')?.checked === true;
+    const previewIssuesRoman = showSecOverviewPreview ? 'III' : 'II';
+    syncPl02DynamicSectionNumbers(showSecOverviewPreview);
 
-    // MỤC III: CHI TIẾT CÁC TỒN ĐỌNG CẦN XỬ LÝ/THEO DÕI (BẢNG 5 CỘT HỢP NHẤT CSVC + NHÂN SỰ)
+    // MỤC CHI TIẾT CÁC TỒN ĐỌNG CẦN XỬ LÝ/THEO DÕI (BẢNG 5 CỘT HỢP NHẤT CSVC + NHÂN SỰ)
     const errTable = document.getElementById('print_error_table');
     const errBody = document.getElementById('print_error_body');
     const errNone = document.getElementById('print_error_none');
@@ -1833,7 +1850,7 @@ function openPreview(skipUnitCheck = false, options = {}) {
             const tagsArr = e.imgTags || (e.linkedCriteriaId && inlineCriteriaImgTags[e.linkedCriteriaId]) || [];
             const hasAfterTag = tagsArr.some(t => t === 'Sau KP');
             const gridClass = imgsArr.length === 1 ? 'print-img-grid single-img' : 'print-img-grid';
-            const safeErrImgCap = escJsInAttr(`Hình ảnh ghi nhận Mục III.${curStt}`);
+            const safeErrImgCap = escJsInAttr(`Hình ảnh ghi nhận Mục ${previewIssuesRoman}.${curStt}`);
             const imgsHtml = imgsArr.length > 0
                 ? `<div class="${gridClass}">${imgsArr.map((img, idxImg) => {
                     const tag = tagsArr[idxImg];
@@ -1864,7 +1881,7 @@ function openPreview(skipUnitCheck = false, options = {}) {
                 if (st.title) metaParts.push(st.title);
                 const metaStr = metaParts.length > 0 ? ` (${escapeHtml(metaParts.join(' - '))})` : '';
                 const formattedStaffLevel = formatPl02HandlingHtml(st.levelType || 'Nhắc nhở (không trừ điểm)', st.levelDetail);
-                const safeCaption = escJsInAttr(`Nhân sự Mục III.${curStt} - ${st.name || ''}`);
+                const safeCaption = escJsInAttr(`Nhân sự Mục ${previewIssuesRoman}.${curStt} - ${st.name || ''}`);
 
                 const staffDescHtml = `
                     <div>
@@ -1894,12 +1911,6 @@ function openPreview(skipUnitCheck = false, options = {}) {
         }
     }
 
-    // KHỐI QUY TẮC CHUẨN PL02 CUỐI BIÊN BẢN
-    const rulesWrap = document.getElementById('print_pl02_rules_wrap');
-    if (rulesWrap) {
-        rulesWrap.innerHTML = buildPl02RulesHtml(pl02Sum.baseScore);
-    }
-
     // PHỤ LỤC HÌNH ẢNH MINH CHỨNG PHÓNG TO (NẾU BẬT)
     const appendixWrap = document.getElementById('print_photo_appendix_wrap');
     if (appendixWrap) {
@@ -1918,15 +1929,15 @@ function openPreview(skipUnitCheck = false, options = {}) {
 
                 imgsArr.forEach((imgSrc, imgIdx) => {
                     const tagLabel = tagsArr[imgIdx] ? ` (${tagsArr[imgIdx]})` : '';
-                    const safeCap = escJsInAttr(`Mục III.${appendixSeq} - Ảnh ${imgIdx + 1}${tagLabel}`);
+                    const safeCap = escJsInAttr(`Mục ${previewIssuesRoman}.${appendixSeq} - Ảnh ${imgIdx + 1}${tagLabel}`);
                     appendixCards.push(`
                         <div class="appendix-card">
                             <div class="appendix-card-header">
-                                <b>Mục III.${appendixSeq} — Ảnh ${imgIdx + 1}${escapeHtml(tagLabel)}:</b> ${escapeHtml(titleText)}<br>
+                                <b>Mục ${previewIssuesRoman}.${appendixSeq} — Ảnh ${imgIdx + 1}${escapeHtml(tagLabel)}:</b> ${escapeHtml(titleText)}<br>
                                 ${noteText ? `<span style="color:#334155;"><i>Ghi nhận: ${escapeHtml(noteText)}</i></span>` : ''}
                             </div>
                             <div class="appendix-img-box">
-                                <img src="${imgSrc}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh phóng to Mục III.${appendixSeq}">
+                                <img src="${imgSrc}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh phóng to Mục ${previewIssuesRoman}.${appendixSeq}">
                             </div>
                         </div>
                     `);
@@ -1938,15 +1949,15 @@ function openPreview(skipUnitCheck = false, options = {}) {
             activeStaffList.forEach((st) => {
                 appendixSeq++;
                 if (!st.img) return;
-                const safeCap = escJsInAttr(`Nhân sự Mục III.${appendixSeq} - ${st.name || ''}`);
+                const safeCap = escJsInAttr(`Nhân sự Mục ${previewIssuesRoman}.${appendixSeq} - ${st.name || ''}`);
                 appendixCards.push(`
                     <div class="appendix-card">
                         <div class="appendix-card-header">
-                            <b>Mục III.${appendixSeq} (Nhân sự): ${escapeHtml(st.name || '')}</b> (${escapeHtml(st.title || 'CBNV')})<br>
+                            <b>Mục ${previewIssuesRoman}.${appendixSeq} (Nhân sự): ${escapeHtml(st.name || '')}</b> (${escapeHtml(st.title || 'CBNV')})<br>
                             <span style="color:#334155;"><i>Nội dung: ${escapeHtml(st.fault || '')}</i></span>
                         </div>
                         <div class="appendix-img-box">
-                            <img src="${st.img}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh nhân sự Mục III.${appendixSeq}">
+                            <img src="${st.img}" onclick="openReportImageLightbox(this.src, '${safeCap}')" alt="Ảnh nhân sự Mục ${previewIssuesRoman}.${appendixSeq}">
                         </div>
                     </div>
                 `);
@@ -2283,7 +2294,10 @@ async function buildCldvPdfDocDefinition() {
     const rawDecisionText = rawDecisionEl ? (rawDecisionEl.innerText || '').replace(/\r\n/g, '\n').trim() : '';
     const displayDecisionRef = rawDecisionText || '(Ban hành kèm theo Quy định số         /2026/QĐ-TGĐ ngày       /      /2026\ncủa Tổng Giám đốc Ngân hàng TMCP Việt Á)';
 
-    const showSecOverview = document.getElementById('chk_show_sec_overview')?.checked !== false;
+    const showSecOverview = document.getElementById('chk_show_sec_overview')?.checked === true;
+    const issuesSecRoman = showSecOverview ? 'III' : 'II';
+    const evalSecRoman = showSecOverview ? 'IV' : 'III';
+    const unitSecRoman = showSecOverview ? 'V' : 'IV';
     const pl02EvalMode = document.getElementById('sel_pl02_eval_mode')?.value || 'detail';
     const showStdQuote = document.getElementById('chk_show_std_quote')?.checked !== false;
     const showImages = document.getElementById('chk_show_images')?.checked !== false;
@@ -2336,7 +2350,7 @@ async function buildCldvPdfDocDefinition() {
                     conv.push({ imgKey, tag });
                     if (showAppendix) {
                         appendixItems.push({
-                            header: `Mục III.${appendixSeq} — Ảnh ${j + 1}${tag ? ` (${tag})` : ''}: ${sanitizePdfText(titleText)}`,
+                            header: `Mục ${issuesSecRoman}.${appendixSeq} — Ảnh ${j + 1}${tag ? ` (${tag})` : ''}: ${sanitizePdfText(titleText)}`,
                             note: noteText ? `Ghi nhận: ${sanitizePdfText(noteText)}` : '',
                             imgKey
                         });
@@ -2360,7 +2374,7 @@ async function buildCldvPdfDocDefinition() {
                     normalizedStaffImgs.push(imgKey);
                     if (showAppendix) {
                         appendixItems.push({
-                            header: `Mục III.${appendixSeq} (Nhân sự): ${sanitizePdfText(st.name || '')} (${sanitizePdfText(st.title || 'CBNV')})`,
+                            header: `Mục ${issuesSecRoman}.${appendixSeq} (Nhân sự): ${sanitizePdfText(st.name || '')} (${sanitizePdfText(st.title || 'CBNV')})`,
                             note: st.fault ? `Nội dung: ${sanitizePdfText(st.fault)}` : '',
                             imgKey
                         });
@@ -2429,37 +2443,44 @@ async function buildCldvPdfDocDefinition() {
         margin: [0, 0, 0, 8]
     });
 
-    // 3. MỤC I: TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CLDV
-    const checkedLabel = pl02Sum.totalNA > 0
-        ? `${pl02Sum.totalChecked} tiêu chí (${pl02Sum.totalNA} không có)`
-        : `${pl02Sum.totalChecked} tiêu chí`;
+    // 3. MỤC I: TỔNG HỢP KẾT QUẢ ĐÁNH GIÁ CLDV (DẠNG KẺ BẢNG, CHỈ HIỆN ĐIỂM TRỪ KHI > 0)
+    const hasDeductPdf = pl02Sum.totalDeductPoints > 0;
+    const sumWidths = hasDeductPdf ? ['20%', '20%', '20%', '20%', '20%'] : ['25%', '25%', '25%', '25%'];
+    const sumHeaderRow = [
+        { text: 'Tổng số tiêu chí\nkiểm tra', bold: true, alignment: 'center', fillColor: '#f1f5f9', fontSize: 9.2 },
+        { text: 'Hạng mục ghi nhận\nchưa đạt', bold: true, alignment: 'center', fillColor: '#f1f5f9', fontSize: 9.2 },
+        { text: 'Đã khắc phục\n(xử lý ngay)', bold: true, alignment: 'center', fillColor: '#f1f5f9', fontSize: 9.2 },
+        { text: 'Đang theo dõi /\ncần xử lý', bold: true, alignment: 'center', fillColor: '#f1f5f9', fontSize: 9.2 }
+    ];
+    const checkedCellStack = [{ text: String(pl02Sum.totalChecked), bold: true, fontSize: 11.5, alignment: 'center' }];
+    if (pl02Sum.totalNA > 0) {
+        checkedCellStack.push({ text: `(${pl02Sum.totalNA} không có)`, italics: true, fontSize: 8.2, color: '#334155', alignment: 'center', margin: [0, 1, 0, 0] });
+    }
+    const sumValueRow = [
+        { stack: checkedCellStack, alignment: 'center', margin: [0, 2, 0, 2] },
+        { text: String(pl02Sum.totalIssues), bold: true, fontSize: 11.5, alignment: 'center', margin: [0, 2, 0, 2] },
+        { text: String(pl02Sum.fixedNow), bold: true, fontSize: 11.5, alignment: 'center', margin: [0, 2, 0, 2] },
+        { text: String(pl02Sum.trackingCount), bold: true, fontSize: 11.5, alignment: 'center', margin: [0, 2, 0, 2] }
+    ];
+    if (hasDeductPdf) {
+        sumHeaderRow.push({ text: 'Tổng điểm trừ\nghi nhận', bold: true, alignment: 'center', fillColor: '#f1f5f9', fontSize: 9.2 });
+        sumValueRow.push({ text: `-${pl02Sum.totalDeductPoints} điểm`, bold: true, fontSize: 11.5, color: '#b91c1c', alignment: 'center', margin: [0, 2, 0, 2] });
+    }
 
     content.push({
         text: 'I. Tổng hợp kết quả đánh giá CLDV',
         bold: true,
         fontSize: 10.8,
-        margin: [0, 2, 0, 4]
+        margin: [0, 2, 0, 5]
     });
     content.push({
-        stack: [
-            { text: [{ text: '- Tổng số tiêu chí kiểm tra: ' }, { text: checkedLabel, bold: true }], margin: [8, 1, 0, 1] },
-            { text: [{ text: '+ Tổng hạng mục ghi nhận chưa đạt: ' }, { text: String(pl02Sum.totalIssues), bold: true }], margin: [22, 1, 0, 1] },
-            { text: [{ text: '+ Tổng hạng mục đã khắc phục (xử lý ngay): ' }, { text: String(pl02Sum.fixedNow), bold: true }], margin: [22, 1, 0, 1] },
-            { text: [{ text: '+ Tổng hạng mục đang theo dõi/cần xử lý: ' }, { text: String(pl02Sum.trackingCount), bold: true }], margin: [22, 1, 0, 1] },
-            {
-                text: [
-                    { text: '- Tổng điểm trừ ghi nhận: ' },
-                    { text: `${pl02Sum.totalDeductPoints} điểm`, bold: true },
-                    { text: ' (Điểm đánh giá CLDV: ' },
-                    { text: `${pl02Sum.remainingScore}/${pl02Sum.baseScore} điểm`, bold: true },
-                    { text: ')' }
-                ],
-                margin: [8, 1, 0, 1]
-            }
-        ],
-        fontSize: 10.3,
-        lineHeight: 1.35,
-        margin: [0, 0, 0, 8]
+        table: {
+            dontBreakRows: true,
+            widths: sumWidths,
+            body: [sumHeaderRow, sumValueRow]
+        },
+        layout: borderedLayout,
+        margin: [0, 0, 0, 10]
     });
 
     // 4. MỤC II: NỘI DUNG ĐÁNH GIÁ (BẢNG 4 CỘT CHUẨN PL02)
@@ -2573,9 +2594,9 @@ async function buildCldvPdfDocDefinition() {
         });
     }
 
-    // 5. MỤC III: CHI TIẾT CÁC TỒN ĐỌNG CẦN XỬ LÝ/THEO DÕI (BẢNG 5 CỘT HỢP NHẤT CSVC + NHÂN SỰ)
+    // 5. MỤC CHI TIẾT CÁC TỒN ĐỌNG CẦN XỬ LÝ/THEO DÕI (BẢNG 5 CỘT HỢP NHẤT CSVC + NHÂN SỰ)
     content.push({
-        text: 'III. Chi tiết các tồn đọng cần xử lý/theo dõi',
+        text: `${issuesSecRoman}. Chi tiết các tồn đọng cần xử lý/theo dõi`,
         bold: true,
         fontSize: 10.8,
         margin: [0, 2, 0, 5]
@@ -2801,12 +2822,12 @@ async function buildCldvPdfDocDefinition() {
         margin: [0, 0, 0, 6]
     });
 
-    content.push(opinionBox('IV. Ý kiến của Đánh giá viên:', displayEvalNote));
+    content.push(opinionBox(`${evalSecRoman}. Ý kiến của Đánh giá viên:`, displayEvalNote));
 
     content.push({
         unbreakable: true,
         stack: [
-            opinionBox('V. Ý kiến của Đơn vị:', displayMgrNote),
+            opinionBox(`${unitSecRoman}. Ý kiến của Đơn vị:`, displayMgrNote),
             {
                 table: {
                     widths: ['50%', '50%'],
@@ -2841,39 +2862,7 @@ async function buildCldvPdfDocDefinition() {
         ]
     });
 
-    // 7. QUY TẮC TÍNH ĐIỂM & XỬ LÝ VI PHẠM CHUẨN PL02
-    content.push({
-        unbreakable: true,
-        margin: [0, 10, 0, 4],
-        fontSize: 9.6,
-        italics: true,
-        lineHeight: 1.38,
-        alignment: 'justify',
-        stack: [
-            { text: 'Quy tắc:', margin: [0, 0, 0, 2] },
-            { text: 'Lỗi vi phạm được định nghĩa là những nội dung của tiêu chí không đúng với quy định của VAB trong từng thời kỳ. Tùy tình hình thực tế nội dung vi phạm, nhân sự đánh giá có thể lựa chọn một trong hai hình thức xử lý tại cột “Hình thức xử lý”:', margin: [0, 0, 0, 2] },
-            { text: [{ text: '- ' }, { text: 'Nhắc nhở', bold: true }, { text: ': Nhân sự đánh giá chỉ nhắc nhở đơn vị khắc phục, không trừ điểm CLDV' }], margin: [10, 1, 0, 1] },
-            { text: [{ text: '- ' }, { text: 'Trừ điểm CLDV', bold: true }, { text: ': Nhân sự thực hiện trừ điểm CLDV' }], margin: [10, 1, 0, 1] },
-            { text: '- Nguyên tắc Trừ điểm CLDV:', margin: [10, 1, 0, 1] },
-            { text: '+ Mỗi lỗi vi phạm bị trừ 01 điểm CLDV, không giới hạn điểm trừ ở mỗi nội dung vi phạm.', margin: [22, 1, 0, 1] },
-            { text: '+ Đối với lỗi Cơ sở vật chất: Cùng 01 nội dung vi phạm nhưng xảy ra ở những khu vực khác nhau thì được tính là những lỗi vi phạm khác nhau (VD: Lỗi tường nhà bị ố vàng xảy ra ở sảnh giao dịch và phía trước Đơn vị thì được tính là 02 lỗi vi phạm)', margin: [22, 1, 0, 1] },
-            {
-                text: [
-                    { text: '+ Đối với lỗi lặp lại lần thứ ' },
-                    { text: 'n', bold: true },
-                    { text: ' trong kỳ đánh giá, điểm trừ lần thứ ' },
-                    { text: 'n', bold: true },
-                    { text: ' được tính như sau: ' },
-                    { text: '1*n', bold: true },
-                    { text: ' (lỗi lặp lại là những lỗi cùng 01 nội dung vi phạm nhưng xảy ra tại các ngày/các khu vực/các Khách hàng khác nhau trong kỳ đánh giá).' }
-                ],
-                margin: [22, 1, 0, 1]
-            },
-            { text: `- Điểm đánh giá CLDV = ${pl02Sum.baseScore} – tổng điểm trừ CLDV.`, margin: [10, 1, 0, 0] }
-        ]
-    });
-
-    // 8. PHỤ LỤC HÌNH ẢNH MINH CHỨNG PHÓNG TO (SANG TRANG MỚI VỚI HEADER/FOOTER CHUẨN PL02)
+    // 7. PHỤ LỤC HÌNH ẢNH MINH CHỨNG PHÓNG TO (SANG TRANG MỚI VỚI HEADER/FOOTER)
     if (showImages && showAppendix && appendixItems.length > 0) {
         content.push({
             text: `PHỤ LỤC HÌNH ẢNH MINH CHỨNG HIỆN TRƯỜNG CHI TIẾT (${appendixItems.length} ẢNH)`,
